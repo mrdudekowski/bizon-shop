@@ -373,6 +373,11 @@
   border-radius: var(--radius-card);
   background: var(--color-surface-muted);
 }
+.emptyState[data-selection-feedback] {
+  box-sizing: border-box;
+  max-width: min(100%, 76rem);
+  padding: clamp(1.5rem, 4vw, 3.5rem);
+}
 .emptyState h2 { max-width: 18ch; min-width: 0; margin: 0; overflow-wrap: break-word; font-size: var(--type-title); line-height: 1.02; letter-spacing: var(--tracking-display); }
 .emptyState > p:not(.eyebrow) { max-width: 42rem; margin: 0; color: var(--color-muted); line-height: var(--leading-body); }
 .emptyActions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }

@@ -126,7 +126,7 @@ export function TireDirectionPage({
         ) : models.length ? (
           <div className={styles.modelGrid}>{models.map((model) => <TireModelCard key={model.id} model={model} />)}</div>
         ) : (
-          <div className={styles.emptyState}>
+          <div className={styles.emptyState} data-selection-feedback>
             <p className={styles.eyebrow}>Нужна проверка специалиста</p>
             <CatalogSelectionFeedback kind="tire" returnHref={pagePath} filters={[
               { label: "Применение", value: getTireCategoryByValue(effectiveFilters.application ?? "")?.name },

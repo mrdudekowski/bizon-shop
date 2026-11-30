@@ -77,7 +77,21 @@ test("tire filters combine, survive reload, and report an empty result", async (
 
   await page.goto("/models/tbr/?application=long_haul&axle=drive&size=315%2F80R22.5");
   await expect(page.locator("[data-tire-result-count]")).toHaveText("0 моделей");
-  await expect(page.locator("[data-tire-no-results]")).toBeVisible();
+  const emptyFeedback = page.locator("[data-selection-feedback]");
+  await expect(emptyFeedback).toBeVisible();
+  const emptyFeedbackLayout = await emptyFeedback.evaluate((emptyState) => {
+    const form = emptyState.querySelector("form")!;
+    const heading = form.querySelector("h2")!;
+    return {
+      emptyStateWidth: emptyState.getBoundingClientRect().width,
+      formWidth: form.getBoundingClientRect().width,
+      headingClientWidth: heading.clientWidth,
+      headingScrollWidth: heading.scrollWidth,
+    };
+  });
+  expect(emptyFeedbackLayout.emptyStateWidth).toBeGreaterThan(700);
+  expect(emptyFeedbackLayout.formWidth).toBeGreaterThan(400);
+  expect(emptyFeedbackLayout.headingScrollWidth).toBeLessThanOrEqual(emptyFeedbackLayout.headingClientWidth);
   await page.getByRole("link", { name: "Сбросить фильтры" }).click();
   await expect(page.locator("[data-tire-model-card]:visible")).toHaveCount(1);
 });
