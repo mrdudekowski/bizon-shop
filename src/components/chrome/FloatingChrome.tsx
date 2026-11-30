@@ -13,6 +13,7 @@ type FloatingChromeProps = {
   ariaLabel: string;
   menuOpen: boolean;
   onMenuToggle(open: boolean): void;
+  menuLabel?: boolean;
   brand: ReactNode;
   startNavigation?: ReactNode;
   navigation?: ReactNode;
@@ -50,6 +51,7 @@ export function FloatingChrome({
   ariaLabel,
   menuOpen,
   onMenuToggle,
+  menuLabel = false,
   brand,
   startNavigation,
   navigation,
@@ -99,6 +101,7 @@ export function FloatingChrome({
               isOpen={menuOpen}
               onToggle={onMenuToggle}
               inverted={tone === "dark"}
+              showLabel={menuLabel}
             />
           </div>
           {startNavigation ? <div className={`${styles.navigation} ${styles.startNavigation}`}>{startNavigation}</div> : null}

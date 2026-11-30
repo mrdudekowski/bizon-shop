@@ -177,6 +177,7 @@ export function ShopChrome({ menuOpen, onMenuToggle, cartCount, onCartOpen, cate
       ariaLabel="Навигация BIZON Shop"
       menuOpen={menuOpen}
       onMenuToggle={onMenuToggle}
+      menuLabel
       rootRef={rootRef}
       brand={(
         <span

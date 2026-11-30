@@ -25,6 +25,7 @@ export function MainChrome({
       ariaLabel="Навигация BIZON Tires"
       menuOpen={menuOpen}
       onMenuToggle={onMenuToggle}
+      menuLabel
       brand={
         <Link href={ROUTES.home} aria-label="Bizon Tires — на главную">
           <ChromeWordmark />

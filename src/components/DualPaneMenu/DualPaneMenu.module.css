@@ -2,8 +2,12 @@
   --menu-link-hover: var(--color-accent-coral);
   --pane-left-width: clamp(280px, 34vw, 340px);
   --pane-right-width: clamp(340px, 44vw, 440px);
-  --menu-duration: 240ms;
-  --menu-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --menu-duration: 600ms;
+  --menu-open-ease: cubic-bezier(0, 0, 0.2, 1);
+  --menu-close-ease: cubic-bezier(0.4, 0, 0.5, 1);
+  --menu-content-duration: 250ms;
+  --menu-backdrop-duration: 250ms;
+  --menu-backdrop-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
   position: fixed;
   inset: 0;
   display: grid;
@@ -29,7 +33,7 @@
   inset: 0;
   background: var(--color-overlay);
   opacity: 0;
-  transition: opacity var(--menu-duration) var(--menu-ease);
+  transition: opacity var(--menu-backdrop-duration) var(--menu-backdrop-ease);
 }
 
 .menuOpen .menuBackdrop {
@@ -46,11 +50,12 @@
   min-width: 0;
   height: 100%;
   transform: translateX(-100%);
-  transition: transform var(--menu-duration) var(--menu-ease);
+  transition: transform var(--menu-duration) var(--menu-close-ease);
 }
 
 .menuOpen .menuShell {
   transform: translateX(0);
+  transition-timing-function: var(--menu-open-ease);
 }
 
 .menuPanel {
@@ -581,7 +586,7 @@
 .menuOpen .featuredLink,
 .menuOpen .cartLink,
 .menuOpen .sectionList > li {
-  animation: menuItemIn var(--menu-duration) var(--menu-ease) both;
+  animation: menuItemIn var(--menu-content-duration) var(--menu-backdrop-ease) both;
 }
 
 .menuOpen .featuredLink {
@@ -635,7 +640,7 @@
     width: 200%;
     max-width: none;
     grid-template-columns: minmax(0, 50%) minmax(0, 50%);
-    transition: transform var(--transition-premium);
+    transition: transform 250ms var(--menu-backdrop-ease);
     transform: translateX(0);
   }
 
