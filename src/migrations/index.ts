@@ -32,6 +32,12 @@ import { articleImageAltMigration } from "./0040-article-image-alt";
 import { requestEmailOutboxMigration } from "./0041-request-email-outbox";
 import { requestSourceFormCartMigration } from "./0042-request-source-form-cart";
 import { requestTelegramOutboxMigration } from "./0043-request-telegram-outbox";
+import { bizonCenterPageKeyMigration } from "./0044-bizon-center-page-key";
+import { bizonCenterPageMigration } from "./0045-bizon-center-page";
+import { requestSourceFormBizonCenterMigration } from "./0046-request-source-form-bizon-center";
+import { recoveryCarouselMigration } from "./0047-recovery-carousel";
+import { bizonCenterTemporaryCopyMigration } from "./0048-bizon-center-temporary-copy";
+import { tireIqCategoriesMigration } from "./0049-tire-iq-categories";
 import type { Migration } from "../migrationRunner";
 import { cmsEditorSchemaMigration } from "./0001-cms-editor-schema";
 import { shopCategoryCarouselMigration } from "./0002-shop-category-carousel";
@@ -87,6 +93,12 @@ export const MIGRATIONS: readonly Migration[] = [
   requestEmailOutboxMigration,
   requestSourceFormCartMigration,
   requestTelegramOutboxMigration,
+  bizonCenterPageKeyMigration,
+  bizonCenterPageMigration,
+  requestSourceFormBizonCenterMigration,
+  recoveryCarouselMigration,
+  bizonCenterTemporaryCopyMigration,
+  tireIqCategoriesMigration,
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS.at(-1)?.version ?? "0";

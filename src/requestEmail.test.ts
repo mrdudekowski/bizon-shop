@@ -9,6 +9,55 @@ function occurrences(value: string, search: string): number {
 }
 
 describe("buildRequestEmail", () => {
+  it("labels BIZON Center requests in the shared email and Telegram notification body", () => {
+    const text = buildRequestNotificationText({ id: 700, source_form: "bizon_center", source_page: "/contact" });
+    expect(text).toContain("Источник: BIZON Center");
+  });
+  it("includes INN and selected model in the contact request notification", () => {
+    const text = buildRequestNotificationText({
+      id: 613,
+      source_form: "tire_selection",
+      source_page: "/contact",
+      name: "Анна Тест",
+      phone: "+7 900 000-00-00",
+      inn: "7707083893",
+      items: [{
+        item_type: "tire",
+        item_name: "BIZON DSR188",
+        item_slug: "dsr188",
+        parent_slug: "tbr",
+        quantity: 1,
+        url: "/models/tbr/dsr188",
+      }],
+    });
+
+    expect(text).toContain("Источник: Подбор шин");
+    expect(text).toContain("ИНН: 7707083893");
+    expect(text).toContain("1. BIZON DSR188");
+    expect(text).toContain("Страница товара: /models/tbr/dsr188");
+  });
+
+  it("includes the exact tire model number and model page in the shared notification body", () => {
+    const text = buildRequestNotificationText({
+      id: 612,
+      source_form: "product_quick_order",
+      source_page: "/models/view/?type=tbr&model=dsr158",
+      name: "Тестовая проверка",
+      items: [{
+        item_type: "tire",
+        item_name: "BIZON DSR158",
+        item_slug: "dsr158",
+        parent_slug: "tbr",
+        quantity: 1,
+        url: "/models/view/?type=tbr&model=dsr158",
+      }],
+    }, { siteUrl: "https://www.bizontop.ru" });
+
+    expect(text).toContain("Источник: Быстрый заказ");
+    expect(text).toContain("1. BIZON DSR158");
+    expect(text).toContain("Страница товара: /models/view/?type=tbr&model=dsr158");
+  });
+
   it("uses the shared notification body without changing the email text contract", () => {
     const data = {
       id: 421,

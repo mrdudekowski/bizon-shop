@@ -88,6 +88,28 @@ describe("mapStubPatch", () => {
       cta: null,
     });
   });
+
+  it("maps the ordered recovery carousel and keeps slides without an image available to CMS", () => {
+    expect(mapStubPatch({
+      stub_hero_configured: true,
+      stub_hero_title: "Восстановление и утилизация шин",
+      stub_hero_lead: "Текст о направлении",
+      editorial_configured: true,
+      editorial_notice_configured: true,
+      editorial_notice: "Скоро / Coming soon",
+      recovery_carousel: [
+        { id: "slide-1", title: "Модель 1", image_url: "https://cdn.example/1.jpg", image_alt: "Шина модели 1" },
+        { id: "slide-2", title: "Модель 2", image_url: null, image_alt: "" },
+      ],
+    })).toMatchObject({
+      hero: { title: "Восстановление и утилизация шин", lead: "Текст о направлении" },
+      notice: { body: "Скоро / Coming soon" },
+      recoveryCarousel: [
+        { id: "slide-1", title: "Модель 1", imageUrl: "https://cdn.example/1.jpg", imageAlt: "Шина модели 1" },
+        { id: "slide-2", title: "Модель 2", imageUrl: null, imageAlt: "" },
+      ],
+    });
+  });
 });
 
 describe("mapHomePatch", () => {

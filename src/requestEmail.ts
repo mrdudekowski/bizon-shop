@@ -49,6 +49,7 @@ const SOURCE_LABELS: Record<string, string> = {
   contact: "Форма контактов",
   tire_selection: "Подбор шин",
   wheel_selection: "Подбор дисков",
+  bizon_center: "BIZON Center",
   branding: "Брендирование",
   supplier: "Стать поставщиком",
   delivery_quote: "Расчёт доставки",

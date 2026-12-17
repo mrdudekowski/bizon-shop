@@ -179,6 +179,33 @@ describe("published catalog readers", () => {
 });
 
 describe("published content readers", () => {
+  it("publishes Recovery slides in CMS order and omits the carousel query for other pages", async () => {
+    const { db, calls } = createRecordingDb((sql) => {
+      if (sql.includes("pages_recovery_carousel_slides")) return [
+        { id: "second", title: "DSR 2", image_alt: "Шина DSR 2", image_url: "https://cdn.example/2.jpg" },
+        { id: "first", title: "DSR 1", image_alt: "Шина DSR 1", image_url: null },
+      ];
+      if (sql.includes("pages_editorial_features") || sql.includes("pages_editorial_sections")) return [];
+      if (sql.includes("FROM cms_image_focal_positions")) return [];
+      if (sql.includes("cms_document_links")) return [];
+      return [{ id: 41, stub_hero_configured: true, stub_hero_title: "Восстановление и утилизация шин", stub_hero_lead: "Текст", editorial_configured: true, editorial_notice_configured: true, editorial_notice: "Скоро / Coming soon" }];
+    });
+
+    await expect(readStubPatch(db, "delivery")).resolves.toMatchObject({
+      hero: { title: "Восстановление и утилизация шин", lead: "Текст" },
+      notice: { body: "Скоро / Coming soon" },
+      recoveryCarousel: [
+        { id: "second", title: "DSR 2", imageUrl: "https://cdn.example/2.jpg" },
+        { id: "first", title: "DSR 1", imageUrl: null },
+      ],
+    });
+    expect(calls.find((call) => call.sql.includes("pages_recovery_carousel_slides"))?.params).toEqual([41]);
+
+    calls.length = 0;
+    await readStubPatch(db, "about");
+    expect(calls.some((call) => call.sql.includes("pages_recovery_carousel_slides"))).toBe(false);
+  });
+
   it("reads the CMS hero ownership flag so explicitly cleared copy stays empty", async () => {
     const { db, calls } = createRecordingDb(() => [{
       id: 41,

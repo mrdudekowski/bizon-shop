@@ -24,6 +24,7 @@ export const TIRE_CATEGORIES = [
   { value: "off_road", name: "Off-Road" },
   { value: "construction", name: "Construction" },
   { value: "urban", name: "Urban" },
+  { value: "winter", name: "Winter" },
 ] as const;
 
 export type VehicleType = (typeof VEHICLE_TYPE_OPTIONS)[number]["value"];

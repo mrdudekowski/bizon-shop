@@ -1,6 +1,8 @@
 import type { IncomingRequestBody, RequestValidationError } from "./types";
+import { isValidRussianInn } from "./inn";
 
 const HONEYPOT_FIELD = "website";
+const FEEDBACK_FORMS = new Set(["contact", "tire_selection", "procurement", "branding", "supplier", "delivery_quote", "warranty", "shop_delivery", "shop_warranty", "shop_supplier", "wheel_selection", "bizon_center", "hero_cta", "footer_cta"]);
 
 function cleanString(value: unknown, maxLength = 500): string | undefined {
   if (typeof value !== "string") return undefined;
@@ -42,6 +44,10 @@ export function validateRequest(body: IncomingRequestBody): ValidationResult {
   const phone = cleanString(body.phone, 40);
   const email = cleanString(body.email, 120);
   const sourceForm = cleanString(body.sourceForm, 40) ?? "custom";
+  const inn = cleanString(body.inn, 20);
+  if (FEEDBACK_FORMS.has(sourceForm) && body.privacyConsent !== true && body.privacyConsent !== "true") {
+    return { ok: false, error: "missing_required_fields", message: "Please accept the personal data processing consent" };
+  }
 
   if (!name) {
     return {
@@ -52,8 +58,16 @@ export function validateRequest(body: IncomingRequestBody): ValidationResult {
   }
 
   const isQuickOrder = sourceForm === "product_quick_order";
+  const requiresInn = ["contact", "tire_selection", "procurement", "branding", "supplier", "warranty", "wheel_selection", "bizon_center"].includes(sourceForm);
+  if (requiresInn && (!inn || !isValidRussianInn(inn))) {
+    return {
+      ok: false,
+      error: "missing_required_fields",
+      message: "Please provide a valid INN",
+    };
+  }
   const isCart = sourceForm === "cart" || sourceForm === "tire_cart" || sourceForm === "shop_cart";
-  const requiresPhone = isQuickOrder || sourceForm === "contact" || sourceForm === "tire_selection" || sourceForm === "wheel_selection";
+  const requiresPhone = isQuickOrder || requiresInn;
 
   if (isCart) {
     if (!Array.isArray(body.items) || body.items.length === 0) {

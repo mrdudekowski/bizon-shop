@@ -53,6 +53,10 @@ const harness = vi.hoisted(() => {
       const page = pages.get(String(params[0]));
       return page ? [{ ...page }] : [];
     }
+    if (text === "SELECT id FROM pages WHERE key='delivery'") {
+      const page = pages.get("delivery");
+      return page ? [{ id: page.id }] : [];
+    }
     if (text.startsWith("SELECT id FROM pages WHERE key")) {
       const page = pages.get(String(params[0]));
       return page ? [{ id: page.id }] : [];
@@ -63,7 +67,7 @@ const harness = vi.hoisted(() => {
       return [];
     }
     if (text.startsWith("UPDATE pages") && text.includes("editorial_configured")) return [];
-    if (text.includes("pages_editorial_") || text.includes("cms_document_links") || text.includes("cms_image_focal_positions") || text.includes("page_forms") || text.includes("page_form_fields")) {
+    if (text.includes("pages_recovery_carousel_slides") || text.includes("pages_editorial_") || text.includes("cms_document_links") || text.includes("cms_image_focal_positions") || text.includes("page_forms") || text.includes("page_form_fields")) {
       return [];
     }
     if (text.includes("SELECT draft FROM cms_drafts")) {

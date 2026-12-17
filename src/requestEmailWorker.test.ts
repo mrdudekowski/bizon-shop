@@ -6,6 +6,26 @@ import { SOURCE_FORMS } from "./types/requestItem";
 const config = { from: "Bizon <noreply@bizontop.ru>", to: "info@bizontop.ru" };
 
 describe("request email outbox worker", () => {
+  it("sends the exact tire model number from a quick-order request through the SMTP transport", async () => {
+    const query = vi.fn(async (sql: string) => {
+      if (sql.includes("RETURNING n.id")) return [{ id: 3, request_id: 612, attempt_count: 1 }];
+      if (sql.includes("SELECT * FROM requests WHERE")) {
+        return [{ id: 612, source_form: "product_quick_order", source_page: "/models/view/?type=tbr&model=dsr158", name: "Тестовая проверка", phone: "+70000000000" }];
+      }
+      if (sql.includes("SELECT * FROM requests_items")) {
+        return [{ item_type: "tire", item_name: "BIZON DSR158", item_slug: "dsr158", parent_slug: "tbr", quantity: 1, url: "/models/view/?type=tbr&model=dsr158" }];
+      }
+      return [];
+    });
+    const sendMail = vi.fn(async () => ({ messageId: "mail-612" }));
+
+    await runRequestEmailWorkerStep(query, { sendMail }, config, new Date("2026-01-01T00:00:00Z"));
+
+    expect(sendMail.mock.calls[0]?.[0].text).toContain("Источник: Быстрый заказ");
+    expect(sendMail.mock.calls[0]?.[0].text).toContain("1. BIZON DSR158");
+    expect(query.mock.calls.at(-1)?.[0]).toContain("accepted_by_smtp");
+  });
+
   it("claims queued work and records SMTP acceptance", async () => {
     const query = vi.fn(async (sql: string) => {
       if (sql.includes("RETURNING n.id")) return [{ id: 3, request_id: 81, attempt_count: 1 }];

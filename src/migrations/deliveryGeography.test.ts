@@ -5,6 +5,10 @@ import { MIGRATIONS } from "./index";
 import { deliveryGeographyEnumValueMigration } from "./0026-delivery-geography-page";
 import { deliveryGeographyPageMigration } from "./0027-delivery-geography-page";
 import { requestSourceFormDeliveryQuoteMigration } from "./0028-request-source-form-delivery-quote";
+import { bizonCenterPageKeyMigration } from "./0044-bizon-center-page-key";
+import { bizonCenterPageMigration } from "./0045-bizon-center-page";
+import { requestSourceFormBizonCenterMigration } from "./0046-request-source-form-bizon-center";
+import { bizonCenterTemporaryCopyMigration } from "./0048-bizon-center-temporary-copy";
 
 const quoted = (text: string): string => `'${text.replaceAll("'", "''")}'`;
 
@@ -63,5 +67,26 @@ describe("delivery geography page migrations", () => {
   it("is idempotent", () => {
     expect(deliveryGeographyPageMigration.sql).not.toMatch(/\bDELETE\b/);
     expect(deliveryGeographyPageMigration.sql).toMatch(/WHERE NOT EXISTS|ON CONFLICT/);
+  });
+});
+
+describe("BIZON Center technical setup", () => {
+  it("registers the page key before the draft page row and request source", () => {
+    const keyIndex = MIGRATIONS.indexOf(bizonCenterPageKeyMigration);
+    expect(keyIndex).toBeGreaterThanOrEqual(0);
+    expect(MIGRATIONS.indexOf(bizonCenterPageMigration)).toBe(keyIndex + 1);
+    expect(MIGRATIONS.indexOf(requestSourceFormBizonCenterMigration)).toBe(keyIndex + 2);
+    expect(bizonCenterPageKeyMigration.sql).toContain("enum_pages_key ADD VALUE IF NOT EXISTS 'bizon-center'");
+    expect(bizonCenterPageMigration.sql).toContain("'bizon-center', 'BIZON Center', 'draft'");
+    expect(requestSourceFormBizonCenterMigration.sql).toContain("enum_requests_source_form ADD VALUE IF NOT EXISTS 'bizon_center'");
+  });
+
+  it("seeds only the approved copy into an otherwise blank draft and leaves publication to the CMS", () => {
+    expect(MIGRATIONS).toContain(bizonCenterTemporaryCopyMigration);
+    expect(bizonCenterTemporaryCopyMigration.sql).toContain("status = 'draft'");
+    expect(bizonCenterTemporaryCopyMigration.sql).toContain("stub_hero_configured, false) = false");
+    expect(bizonCenterTemporaryCopyMigration.sql).toContain("AND stub_hero_image_id IS NULL");
+    expect(bizonCenterTemporaryCopyMigration.sql).toContain("BIZON CENTER — новое направление развития бренда BIZON.");
+    expect(bizonCenterTemporaryCopyMigration.sql).not.toContain("status = 'published'");
   });
 });

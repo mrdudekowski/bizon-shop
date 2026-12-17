@@ -153,6 +153,9 @@ export function normalizeRequest(
     city: cleanString(body.city, 120),
     companyName: cleanString(body.companyName, 200),
     inn: cleanString(body.inn, 20),
+    formAnswers: body.privacyConsent === true || body.privacyConsent === "true"
+      ? { "Согласие на обработку персональных данных": "Дано", "Документы согласия": "Согласие на обработку персональных данных; Политика конфиденциальности" }
+      : undefined,
     position: cleanString(body.position, 120),
     purchaseVolume: cleanString(body.purchaseVolume, 120),
     preferredContact: normalizePreferredContact(body.preferredContact),
@@ -182,6 +185,7 @@ export function toPayloadRequestData(data: NormalizedRequest) {
     city: data.city,
     companyName: data.companyName,
     inn: data.inn,
+    formAnswers: data.formAnswers,
     position: data.position,
     purchaseVolume: data.purchaseVolume,
     preferredContact: data.preferredContact,

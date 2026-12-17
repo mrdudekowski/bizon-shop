@@ -26,6 +26,7 @@ import type {
   AdminSession,
   AdminUser,
   ArticleDraft,
+  TireIqCategoryDraft,
   ChangeSet,
   DocumentLink,
   EntityRecord,
@@ -90,6 +91,7 @@ const DECIDABLE_PAGE_KEYS = new Set<string>([
   "shop-payment",
   "shop-warranty",
   "shop-become-a-supplier",
+  "bizon-center",
 ]);
 
 /** Stub pages whose editorial blocks are saved on the page row and read back the same way. */
@@ -107,6 +109,7 @@ const EDITORIAL_STUB_PAGE_KEYS = new Set([
   "shop-payment",
   "shop-warranty",
   "shop-become-a-supplier",
+  "bizon-center",
 ]);
 
 function databaseUri(): string {
@@ -471,6 +474,36 @@ function sameJson(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
+const MAX_RECOVERY_CAROUSEL_SLIDES = 5;
+
+function validateRecoveryCarousel(draft: PageDraft, forPublish = false): void {
+  if (draft.id !== "delivery") return;
+  const slides = draft.recoveryCarousel ?? [];
+  if (!Array.isArray(slides) || slides.length > MAX_RECOVERY_CAROUSEL_SLIDES) {
+    throw new AdminClientError("publish_blocked");
+  }
+  const ids = new Set<string>();
+  for (const slide of slides) {
+    if (!slide || typeof slide.id !== "string" || !slide.id.trim() || ids.has(slide.id)) {
+      throw new AdminClientError("publish_blocked");
+    }
+    ids.add(slide.id);
+    if (typeof slide.title !== "string" || slide.title.length > 120) {
+      throw new AdminClientError("publish_blocked");
+    }
+    if (slide.image) {
+      if (typeof slide.image !== "object" || typeof slide.image.alt !== "string" || slide.image.alt.length > 300) {
+        throw new AdminClientError("publish_blocked");
+      }
+      const mediaId = Number(slide.image.assetId);
+      if (!Number.isSafeInteger(mediaId) || mediaId <= 0) throw new AdminClientError("publish_blocked");
+    } else if (forPublish) {
+      throw new AdminClientError("publish_blocked");
+    }
+    if (forPublish && !slide.title.trim()) throw new AdminClientError("publish_blocked");
+  }
+}
+
 function isUniqueViolation(error: unknown): boolean {
   return error != null && typeof error === "object" && "code" in error && error.code === "23505";
 }
@@ -795,6 +828,7 @@ function mapArticle(row: Row): ArticleDraft {
     gallery: [],
     showInMenu: Boolean(row.show_in_menu),
     menuOrder: num(row.menu_order) ?? 0,
+    categoryId: row.tire_iq_category_id == null ? null : str(row.tire_iq_category_id),
     taxonomy,
   };
 }
@@ -807,6 +841,9 @@ async function mapPage(row: Row): Promise<PageDraft> {
   const key = str(row.key) as PageKey;
   const seoTitle = str(row.seo_seo_title);
   const seoDescription = str(row.seo_seo_description);
+  const recoveryCarousel = key === "delivery"
+    ? await query("SELECT id, title, alt, image_id FROM pages_recovery_carousel_slides WHERE _parent_id=$1 ORDER BY _order, id", [row.id])
+    : null;
   if (key === "home") {
     return {
       id: "home",
@@ -932,6 +969,13 @@ async function mapPage(row: Row): Promise<PageDraft> {
   };
   return {
     ...editorial,
+    ...(recoveryCarousel ? {
+      recoveryCarousel: recoveryCarousel.map((slide) => ({
+        id: str(slide.id),
+        title: str(slide.title),
+        image: placement(slide.image_id, str(slide.alt)) ?? null,
+      })),
+    } : {}),
     id: key as Exclude<PageKey, "home" | "shop-home">,
     seoTitle,
     seoDescription,
@@ -1074,7 +1118,7 @@ async function writeTireModel(client: PoolClient, draft: TireModelDraft, status:
           section_width, section_width_mm, tread_depth_mm, pressure_single_kpa, pressure_dual_kpa,
           max_load_single_kg, max_load_dual_kg, recommended_rim, standard_rim_in, sort_order, status, published_at
         )
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28, CASE WHEN $28='published' THEN now() ELSE NULL END)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28, CASE WHEN $28::enum_tire_variants_status='published' THEN now() ELSE NULL END)
         RETURNING id`,
         [id, ...fields],
       );
@@ -1254,8 +1298,8 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
       const slug = slugifyTitle(input.name);
       if (!isValidSlug(slug)) throw new AdminClientError("invalid_slug");
       const rows = await query(
-        "INSERT INTO tire_types (name, slug, status) VALUES ($1, $2, 'draft') RETURNING *",
-        [input.name.trim(), slug],
+        "INSERT INTO tire_types (name, slug, show_in_menu, status) VALUES ($1, $2, $3, 'draft') RETURNING *",
+        [input.name.trim(), slug, true],
       );
       const record = await present("tire-directions", str(rows[0].id), await mapDirection(rows[0]), "draft");
       await rememberMutation({
@@ -2383,6 +2427,8 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
     },
     async savePage(key, draft, expectedSavedDraft?: unknown) {
       requirePermission("edit_site_pages");
+      if (draft.id !== key) throw new AdminClientError("publish_blocked");
+      validateRecoveryCarousel(draft);
       const current = await this.getPage(key);
       assertDraftVersion(expectedSavedDraft, current.savedDraft);
       const stored = key === "contact" && draft.id === "contact" && current.draft.id === "contact" && draft.siteProfile && current.draft.siteProfile
@@ -2425,6 +2471,7 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
       requirePermission("publish");
       const current = await this.getPage(key);
       const draft = assertSaved(current);
+      validateRecoveryCarousel(draft, true);
       await applyPendingMediaReplacements(draft);
       await writePage(draft);
       await clearOverlay("pages", key, true);
@@ -2459,9 +2506,74 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
           hasUnpublishedDraft: record.publishedSnapshot != null && !sameJson(record.draft, record.publishedSnapshot),
           imageAssetId: record.draft.image?.assetId ?? null,
           menuOrder: record.draft.menuOrder ?? 0,
+          categoryId: record.draft.categoryId ?? null,
         });
       }
       return items.sort((a, b) => (a.menuOrder ?? 0) - (b.menuOrder ?? 0) || a.title.localeCompare(b.title, "ru"));
+    },
+    async listTireIqCategories() {
+      requirePermission("edit_site_pages");
+      const rows = await query("SELECT id, name, slug, sort_order, status FROM tire_iq_categories ORDER BY sort_order, name, id");
+      const categories: TireIqCategoryDraft[] = [];
+      for (const row of rows) {
+        const id = str(row.id);
+        const base = { id, name: str(row.name), slug: str(row.slug), sortOrder: num(row.sort_order) ?? 0 };
+        const record = await present("tire-iq-categories", id, base, str(row.status));
+        categories.push({ ...record.draft, status: documentStatus(record), hasUnpublishedDraft: record.publishedSnapshot != null && !sameJson(record.draft, record.publishedSnapshot) });
+      }
+      return categories;
+    },
+    async createTireIqCategory(input) {
+      requirePermission("edit_site_pages");
+      const name = input.name.trim();
+      const slug = input.slug?.trim() || slugifyTitle(name);
+      if (!name || !isValidSlug(slug)) throw new AdminClientError("invalid_slug");
+      const sortOrder = Math.trunc(input.sortOrder ?? 0);
+      const [row] = await query("INSERT INTO tire_iq_categories (name, slug, sort_order) VALUES ($1, $2, $3) RETURNING id, name, slug, sort_order, status", [name, slug, sortOrder]);
+      return { id: str(row.id), name: str(row.name), slug: str(row.slug), sortOrder: num(row.sort_order) ?? 0, status: "draft" };
+    },
+    async saveTireIqCategory(id, draft) {
+      requirePermission("edit_site_pages");
+      const name = draft.name.trim();
+      if (!name || !isValidSlug(draft.slug)) throw new AdminClientError("invalid_slug");
+      const [current] = await query("SELECT status FROM tire_iq_categories WHERE id=$1", [Number(id)]);
+      if (!current) throw new AdminClientError("not_found");
+      const next = { id, name, slug: draft.slug, sortOrder: Math.trunc(draft.sortOrder) };
+      if (str(current.status) === "published") {
+        await writeOverlay("tire-iq-categories", id, next);
+        return { ...next, status: "on_site" as const, hasUnpublishedDraft: true };
+      }
+      const [row] = await query("UPDATE tire_iq_categories SET name=$2, slug=$3, sort_order=$4, updated_at=now() WHERE id=$1 RETURNING id, name, slug, sort_order, status", [Number(id), name, draft.slug, Math.trunc(draft.sortOrder)]);
+      if (!row) throw new AdminClientError("not_found");
+      return { id: str(row.id), name: str(row.name), slug: str(row.slug), sortOrder: num(row.sort_order) ?? 0, status: str(row.status) === "published" ? "on_site" : str(row.status) === "archived" ? "hidden" : "draft", hasUnpublishedDraft: false };
+    },
+    async publishTireIqCategory(id) {
+      requirePermission("publish");
+      const [current] = await query("SELECT id, name, slug, sort_order, status FROM tire_iq_categories WHERE id=$1", [Number(id)]);
+      if (!current) throw new AdminClientError("not_found");
+      const base = { id: str(current.id), name: str(current.name), slug: str(current.slug), sortOrder: num(current.sort_order) ?? 0 };
+      const record = await present("tire-iq-categories", id, base, str(current.status));
+      const draft = record.draft;
+      if (!draft.name.trim() || !isValidSlug(draft.slug)) throw new AdminClientError("publish_blocked");
+      const [row] = await query("UPDATE tire_iq_categories SET name=$2, slug=$3, sort_order=$4, status='published', published_at=COALESCE(published_at, now()), updated_at=now() WHERE id=$1 RETURNING id, name, slug, sort_order, status", [Number(id), draft.name.trim(), draft.slug, Math.trunc(draft.sortOrder)]);
+      if (!row) throw new AdminClientError("not_found");
+      await clearOverlay("tire-iq-categories", id);
+      return { id: str(row.id), name: str(row.name), slug: str(row.slug), sortOrder: num(row.sort_order) ?? 0, status: "on_site" };
+    },
+    async hideTireIqCategory(id) {
+      requirePermission("hide");
+      const children = await query("SELECT id FROM tire_iq_articles WHERE tire_iq_category_id=$1 AND status='published' LIMIT 1", [Number(id)]);
+      if (children.length) throw new AdminClientError("publish_blocked");
+      const [row] = await query("UPDATE tire_iq_categories SET status='archived', updated_at=now() WHERE id=$1 RETURNING id, name, slug, sort_order", [Number(id)]);
+      if (!row) throw new AdminClientError("not_found");
+      return { id: str(row.id), name: str(row.name), slug: str(row.slug), sortOrder: num(row.sort_order) ?? 0, status: "hidden" };
+    },
+    async deleteTireIqCategory(id) {
+      requirePermission("delete");
+      const children = await query("SELECT id FROM tire_iq_articles WHERE tire_iq_category_id=$1 LIMIT 1", [Number(id)]);
+      if (children.length) throw new AdminClientError("publish_blocked");
+      const [row] = await query("DELETE FROM tire_iq_categories WHERE id=$1 RETURNING id", [Number(id)]);
+      if (!row) throw new AdminClientError("not_found");
     },
     async getMaterial(id) {
       requirePermission("edit_site_pages");
@@ -2478,10 +2590,15 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
       requirePermission("edit_site_pages");
       const slug = slugifyTitle(input.title);
       if (!isValidSlug(slug)) throw new AdminClientError("invalid_slug");
-      const rows = await query("INSERT INTO tire_iq_articles (title, slug, content, status) VALUES ($1, $2, $3::jsonb, 'draft') RETURNING *", [
+      if (input.categoryId) {
+        const [category] = await query("SELECT id FROM tire_iq_categories WHERE id=$1", [Number(input.categoryId)]);
+        if (!category) throw new AdminClientError("publish_blocked");
+      }
+      const rows = await query("INSERT INTO tire_iq_articles (title, slug, content, status, tire_iq_category_id) VALUES ($1, $2, $3::jsonb, 'draft', $4) RETURNING *", [
         input.title.trim(),
         slug,
         JSON.stringify(lexical("")),
+        input.categoryId ? Number(input.categoryId) : null,
       ]);
       const id = `article-${rows[0].id}`;
       const record = await present("materials", id, await mapArticle(rows[0]), "draft");
@@ -2498,6 +2615,10 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
     async saveMaterial(id, draft, expectedSavedDraft?: unknown) {
       requirePermission("edit_site_pages");
       if (!isValidSlug(draft.slug)) throw new AdminClientError("invalid_slug");
+      if (draft.categoryId) {
+        const [category] = await query("SELECT id FROM tire_iq_categories WHERE id=$1", [Number(draft.categoryId)]);
+        if (!category) throw new AdminClientError("publish_blocked");
+      }
       const current = await this.getMaterial(id);
       assertDraftVersion(expectedSavedDraft, current.savedDraft);
       const next = { ...draft, id };
@@ -2517,19 +2638,15 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
       const current = await this.getMaterial(id);
       const draft = assertSaved(current);
       if (articlePublishBlockers(draft).length > 0) throw new AdminClientError("publish_blocked");
+      if (!draft.categoryId) throw new AdminClientError("publish_blocked");
+      const [category] = await query("SELECT id FROM tire_iq_categories WHERE id=$1 AND status='published'", [Number(draft.categoryId)]);
+      if (!category) throw new AdminClientError("publish_blocked");
       await applyPendingMediaReplacements(draft);
       const rawId = id.slice("article-".length);
       await query(
-        "UPDATE tire_iq_articles SET title=$2, slug=$3, excerpt=$4, content=$5::jsonb, featured_image_id=$6, featured_image_alt=$7, featured_image_configured=$8, show_in_menu=$9, menu_order=$10, status='published', published_at=COALESCE(published_at, now()), updated_at=now() WHERE id=$1",
-        [Number(rawId), draft.title, draft.slug, draft.excerpt, JSON.stringify(articleBodyToLexical(draft.body)), draft.image ? Number(draft.image.assetId) : null, draft.image?.alt ?? null, draft.imageConfigured, draft.showInMenu, draft.menuOrder],
+        "UPDATE tire_iq_articles SET title=$2, slug=$3, excerpt=$4, content=$5::jsonb, featured_image_id=$6, featured_image_alt=$7, featured_image_configured=$8, show_in_menu=$9, menu_order=$10, tire_iq_category_id=$11, status='published', published_at=COALESCE(published_at, now()), updated_at=now() WHERE id=$1",
+        [Number(rawId), draft.title, draft.slug, draft.excerpt, JSON.stringify(articleBodyToLexical(draft.body)), draft.image ? Number(draft.image.assetId) : null, draft.image?.alt ?? null, draft.imageConfigured, draft.showInMenu, draft.menuOrder, Number(draft.categoryId)],
       );
-      const allowedTaxonomy = new Set(["selection", "wear", "pressure", "load", "axles", "quarry", "construction", "tco", "diagnostics"]);
-      const taxonomy = [...new Set(Array.isArray(draft.taxonomy) ? draft.taxonomy : [])]
-        .filter((value): value is string => typeof value === "string" && allowedTaxonomy.has(value));
-      await query('DELETE FROM tire_iq_articles_taxonomy WHERE parent_id = $1', [Number(rawId)]);
-      for (const [index, value] of taxonomy.entries()) {
-        await query('INSERT INTO tire_iq_articles_taxonomy (parent_id, "order", value) VALUES ($1, $2, $3)', [Number(rawId), index, value]);
-      }
       await clearOverlay("materials", id, true);
       await releaseLocks("material", id);
       return this.getMaterial(id);
@@ -3236,6 +3353,17 @@ async function writePage(draft: PageDraft) {
     for (const [index, feature] of (draft.features ?? []).entries()) await query("INSERT INTO pages_editorial_features (id, _parent_id, _order, title, text) VALUES ($1,$2,$3,$4,$5)", [feature.id, parent.id, index, feature.title, feature.text]);
     await query("DELETE FROM pages_editorial_sections WHERE _parent_id=$1", [parent.id]);
     for (const [index, item] of (draft.sections ?? []).entries()) await query("INSERT INTO pages_editorial_sections (id, _parent_id, _order, heading, body) VALUES ($1,$2,$3,$4,$5)", [item.id, parent.id, index, item.heading, item.body]);
+  }
+  if (draft.id === "delivery") {
+    const [parent] = await query("SELECT id FROM pages WHERE key='delivery'");
+    if (!parent) throw new AdminClientError("publish_blocked");
+    await query("DELETE FROM pages_recovery_carousel_slides WHERE _parent_id=$1", [parent.id]);
+    for (const [index, slide] of (draft.recoveryCarousel ?? []).entries()) {
+      await query(
+        "INSERT INTO pages_recovery_carousel_slides (id, _parent_id, _order, title, alt, image_id) VALUES ($1,$2,$3,$4,$5,$6)",
+        [slide.id, parent.id, index, slide.title.trim(), slide.image?.alt ?? "", slide.image ? Number(slide.image.assetId) : null],
+      );
+    }
   }
   if (draft.id === "contact" && draft.siteProfile) {
     const profile = draft.siteProfile;

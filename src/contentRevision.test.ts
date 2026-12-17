@@ -36,6 +36,7 @@ describe("readPublishedContentSnapshot", () => {
         home: null,
         shopHome: null,
         articles: [],
+        tireIqCategories: [],
         tires: { types: [], models: [] },
         wheels: { types: [], byType: [] },
         shop: { categories: [], products: [] },
@@ -56,7 +57,24 @@ describe("readPublishedContentSnapshot", () => {
       "shop-payment",
       "shop-warranty",
       "shop-become-a-supplier",
+      "bizon-center",
     ]);
+  });
+
+  it("changes the revision when a published Tire IQ category without articles changes", async () => {
+    let name = "News";
+    const database: ReadDatabase = {
+      query: async (sql) => sql.includes("FROM tire_iq_categories categories")
+        ? [{ id: 1, name, slug: "news", sort_order: 2, article_count: 0 }]
+        : [],
+      withReadSnapshot: (run) => run(database),
+    };
+    const before = await readPublishedContentSnapshot(database);
+    expect(before.content).toMatchObject({
+      tireIqCategories: [{ id: "1", name, slug: "news", sortOrder: 2, articleCount: 0 }],
+    });
+    name = "Industry news";
+    expect((await readPublishedContentSnapshot(database)).revision).not.toBe(before.revision);
   });
 
   it("requires repeatable-read support", async () => {

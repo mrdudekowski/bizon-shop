@@ -17,6 +17,8 @@ type ArticleRow = {
   show_in_menu: boolean;
   menu_order: number;
   taxonomy?: string[];
+  category_slug?: string | null;
+  category_name?: string | null;
 };
 
 export type CmsArticle = {
@@ -34,6 +36,16 @@ export type CmsArticle = {
   showInMenu: boolean;
   menuOrder: number;
   taxonomy: string[];
+  categorySlug?: string;
+  categoryName?: string;
+};
+
+export type CmsTireIqCategory = {
+  id: string;
+  name: string;
+  slug: string;
+  sortOrder: number;
+  articleCount: number;
 };
 
 export function mapArticle(row: ArticleRow): CmsArticle {
@@ -52,5 +64,7 @@ export function mapArticle(row: ArticleRow): CmsArticle {
     showInMenu: row.show_in_menu,
     menuOrder: toFiniteNumber(row.menu_order) ?? 0,
     taxonomy: row.taxonomy ?? [],
+    ...(row.category_slug ? { categorySlug: row.category_slug } : {}),
+    ...(row.category_name ? { categoryName: row.category_name } : {}),
   };
 }

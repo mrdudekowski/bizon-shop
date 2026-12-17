@@ -116,10 +116,11 @@ export function shopProductPublishBlockers(product: ShopProductDraft, parentExis
   return blockers;
 }
 
-export function articlePublishBlockers(draft: { title: string; slug: string; body: unknown }): string[] {
+export function articlePublishBlockers(draft: { title: string; slug: string; body: unknown; categoryId?: string | null }): string[] {
   const blockers: string[] = [];
   if (draft.title.trim().length === 0) blockers.push("title");
   if (draft.slug.trim().length === 0) blockers.push("slug");
   if (!articleBodyHasText(draft.body)) blockers.push("body");
+  if (!draft.categoryId) blockers.push("category");
   return blockers;
 }

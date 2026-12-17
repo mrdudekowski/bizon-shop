@@ -7,6 +7,7 @@ import {
   readShopHomePatch,
   readShopProducts,
   readStubPatch,
+  readTireIqCategories,
   readTireModelsByType,
   readTireTypes,
   readTireVariants,
@@ -38,11 +39,12 @@ export function publishedContentFailureDetails(error: unknown): { errorClass: st
 }
 
 async function readPublishedSnapshot(db: ReadDatabase): Promise<unknown> {
-  const [home, shopHome, stubs, articles, tireTypes, wheelTypes, shopCategories, shopProducts] = await Promise.all([
+  const [home, shopHome, stubs, articles, tireIqCategories, tireTypes, wheelTypes, shopCategories, shopProducts] = await Promise.all([
     readHomePatch(db),
     readShopHomePatch(db),
     Promise.all(PUBLIC_STUB_PAGE_KEYS.map(async (key) => [key, await readStubPatch(db, key)] as const)),
     readArticles(db),
+    readTireIqCategories(db),
     readTireTypes(db),
     readWheelTypes(db),
     readShopCategories(db),
@@ -66,6 +68,7 @@ async function readPublishedSnapshot(db: ReadDatabase): Promise<unknown> {
     shopHome,
     stubs: Object.fromEntries(stubs),
     articles,
+    tireIqCategories,
     tires: { types: tireTypes, models: tireModels },
     wheels: { types: wheelTypes, byType: wheelModels },
     shop: { categories: shopCategories, products: shopProducts },

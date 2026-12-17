@@ -34,7 +34,7 @@ describe("insertRequest", () => {
     expect(calls.indexOf(calls[4])).toBeLessThan(calls.indexOf(calls[5]));
   });
 
-  it.each(["procurement", "tire_cart", "shop_cart"])("preserves the %s source", async (sourceForm) => {
+  it.each(["procurement", "tire_selection", "tire_cart", "shop_cart", "bizon_center"])("preserves the %s source", async (sourceForm) => {
     const calls: { sql: string; params?: unknown[] }[] = [];
     const db = {
       async query(sql: string, params?: unknown[]) {

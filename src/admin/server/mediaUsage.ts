@@ -183,6 +183,13 @@ export const mediaUsageSql = `
     FROM shop_category_carousel AS slides JOIN shop_categories AS categories ON categories.id = slides.shop_category_id
     WHERE slides.image_id = ANY($1::int[])
     UNION ALL
+    SELECT slides.image_id, 'pages_recovery_carousel_slides|image_id|' || slides.id::text,
+      'site', 'BIZON', 'delivery', 'Восстановление и утилизация шин', 'recovery.carousel.image', 'Recovery → изображение карусели',
+      CASE WHEN pages.status = 'published' THEN 'published' ELSE 'hidden' END,
+      false, NULL::text, true, 'pages_recovery_carousel_slides|image_id|' || slides.id::text
+    FROM pages_recovery_carousel_slides AS slides JOIN pages ON pages.id = slides._parent_id
+    WHERE slides.image_id = ANY($1::int[])
+    UNION ALL
     SELECT links.media_id, 'cms_document_links|' || links.id::text, 'site', 'Сайт',
       CASE WHEN links.entity_type = 'page' THEN links.entity_id ELSE links.entity_type || ':' || links.entity_id END,
       COALESCE(pages.key::text, tire_models.name, wheel_models.name, links.entity_type || ':' || links.entity_id),

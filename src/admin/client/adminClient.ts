@@ -2,6 +2,7 @@ import type {
   AdminSession,
   AdminUser,
   ArticleDraft,
+  TireIqCategoryDraft,
   ChangeSet,
   ChangeSetStatus,
   PublicationDraftRef,
@@ -72,6 +73,12 @@ export type AdminClient = {
   publishShopCategory(id: string): Promise<EntityRecord<ShopCategoryDraft>>;
   hideShopCategory(id: string): Promise<EntityRecord<ShopCategoryDraft>>;
   deleteShopCategory(id: string): Promise<void>;
+  listTireIqCategories(): Promise<TireIqCategoryDraft[]>;
+  createTireIqCategory(input: { name: string; slug?: string; sortOrder?: number }): Promise<TireIqCategoryDraft>;
+  saveTireIqCategory(id: string, draft: TireIqCategoryDraft): Promise<TireIqCategoryDraft>;
+  publishTireIqCategory(id: string): Promise<TireIqCategoryDraft>;
+  hideTireIqCategory(id: string): Promise<TireIqCategoryDraft>;
+  deleteTireIqCategory(id: string): Promise<void>;
   listShopSubcategories(categoryId: string): Promise<ShopSubcategoryDraft[]>;
   createShopSubcategory(input: { categoryId: string; name: string; slug: string }): Promise<ShopSubcategoryDraft>;
   saveShopSubcategory(id: string, input: { name: string; slug: string }): Promise<ShopSubcategoryDraft>;
@@ -105,10 +112,11 @@ export type AdminClient = {
       status: DocumentStatus;
       hasUnpublishedDraft: boolean;
       menuOrder?: number;
+      categoryId?: string | null;
     }[]
   >;
   getMaterial(id: string): Promise<EntityRecord<ArticleDraft>>;
-  createMaterial(input: { title: string; kind: "article" }): Promise<EntityRecord<ArticleDraft>>;
+  createMaterial(input: { title: string; kind: "article"; categoryId?: string | null }): Promise<EntityRecord<ArticleDraft>>;
   saveMaterial(id: string, draft: ArticleDraft): Promise<EntityRecord<ArticleDraft>>;
   publishMaterial(id: string): Promise<EntityRecord<ArticleDraft>>;
   hideMaterial(id: string): Promise<EntityRecord<ArticleDraft>>;

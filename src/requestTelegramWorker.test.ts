@@ -97,6 +97,31 @@ describe("Telegram Bot API transport", () => {
 });
 
 describe("request Telegram outbox worker", () => {
+  it("delivers the stored tire model code from a quick-order request to the Bot transport", async () => {
+    const query = vi.fn(async (sql: string) => {
+      if (sql.includes("RETURNING n.id")) {
+        return [{ id: 3, request_id: 612, attempt_count: 1, next_part_index: 0, telegram_message_ids: [] }];
+      }
+      if (sql.includes("SELECT * FROM requests WHERE")) {
+        return [{ id: 612, source_form: "product_quick_order", source_page: "/models/view/?type=tbr&model=dsr158", name: "Тестовая проверка", phone: "+70000000000" }];
+      }
+      if (sql.includes("SELECT * FROM requests_items")) {
+        return [{ item_type: "tire", item_name: "BIZON DSR158", item_slug: "dsr158", parent_slug: "tbr", quantity: 1, url: "/models/view/?type=tbr&model=dsr158" }];
+      }
+      return [];
+    });
+    const sendMessage = vi.fn(async () => ({ messageId: 612 }));
+
+    await runRequestTelegramWorkerStep(query, { sendMessage }, config, now, async () => {});
+
+    expect(sendMessage).toHaveBeenCalledWith({
+      chatId: config.chatId,
+      text: expect.stringContaining("1. BIZON DSR158"),
+    });
+    expect(sendMessage.mock.calls[0]?.[0].text).toContain("Источник: Быстрый заказ");
+    expect(query.mock.calls.at(-1)?.[0]).toContain("accepted_by_telegram");
+  });
+
   it("claims the request, sends the shared notification body, and records Telegram acceptance", async () => {
     const { query, calls } = workerQuery();
     const sendMessage = vi.fn(async () => ({ messageId: 101 }));

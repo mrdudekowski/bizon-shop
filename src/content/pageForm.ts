@@ -144,7 +144,7 @@ export function trustedAttachmentUrl(url: string | undefined, publicBase: string
 
 export function requestFromAnswers(
   answers: Record<string, string>,
-  meta: Pick<StoredRequestInput, "sourceForm" | "sourcePage" | "sourceIpHash" | "userAgent" | "attachmentUrl">,
+  meta: Pick<StoredRequestInput, "sourceForm" | "sourcePage" | "sourceIpHash" | "userAgent" | "attachmentUrl" | "formAnswers">,
 ): StoredRequestInput {
   return {
     ...meta,
@@ -153,7 +153,7 @@ export function requestFromAnswers(
     phone: answers.phone,
     email: answers.email,
     city: answers.region,
-    formAnswers: answers,
+    formAnswers: { ...answers, ...meta.formAnswers },
   };
 }
 

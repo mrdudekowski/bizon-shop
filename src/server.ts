@@ -51,6 +51,9 @@ import { serializeClientQueries } from "./databaseTransaction";
 import {
   readArticleBySlug,
   readArticles,
+  readTireIqCategories,
+  readTireIqCategoryArticles,
+  readTireIqArticleInCategory,
   readHomePatch,
   readShopHomePatch,
   readShopProductBySlug,
@@ -682,6 +685,10 @@ async function handleRequest(
         const values = stringValues(parsed.body as Record<string, unknown>);
         createStage = "validate_configured_form";
         const { answers, missing } = answersFromFields(form.fields, values);
+        if (parsed.body.privacyConsent !== true && parsed.body.privacyConsent !== "true") {
+          sendJson(res, 400, { ok: false, error: "missing_required_fields", message: "Please accept the personal data processing consent" });
+          return;
+        }
         if (missing.length > 0) {
           sendJson(res, 400, { ok: false, error: "missing_required_fields", message: "Please fill the required fields", missing });
           return;
@@ -693,6 +700,11 @@ async function handleRequest(
           sourceIpHash: hashSourceIp(configuredAddress),
           userAgent: req.headers["user-agent"]?.slice(0, 300),
           attachmentUrl: values.attachmentUrl,
+          formAnswers: {
+            ...answers,
+            "Согласие на обработку персональных данных": "Дано",
+            "Документы согласия": "Согласие на обработку персональных данных; Политика конфиденциальности",
+          },
         });
         createStage = "persist_configured_request";
         const configuredRequestId = await configuredDatabase.transaction((query) => insertRequest({ query }, stored));
@@ -890,6 +902,26 @@ async function handleRequest(
     if (path === "/v1/articles") {
       sendPublishedJson(res, 200, await readArticles(database));
       return;
+    }
+
+    if (path === "/v1/tire-iq/categories") {
+      sendPublishedJson(res, 200, await readTireIqCategories(database));
+      return;
+    }
+
+    {
+      const nestedArticle = path.match(/^\/v1\/tire-iq\/categories\/([^/]+)\/articles\/([^/]+)$/);
+      if (nestedArticle) {
+        const article = await readTireIqArticleInCategory(database, decodeURIComponent(nestedArticle[1]), decodeURIComponent(nestedArticle[2]));
+        if (!article) { sendJson(res, 404, { ok: false }); return; }
+        sendPublishedJson(res, 200, article);
+        return;
+      }
+      const category = path.match(/^\/v1\/tire-iq\/categories\/([^/]+)$/);
+      if (category) {
+        sendPublishedJson(res, 200, await readTireIqCategoryArticles(database, decodeURIComponent(category[1])));
+        return;
+      }
     }
 
     {

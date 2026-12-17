@@ -1,6 +1,6 @@
 import { isPageFormKey, loadPageForm } from "./content/pageForm";
 import { readSiteProfile } from "./content/siteProfile";
-import { mapArticle, type CmsArticle } from "./mapArticle";
+import { mapArticle, type CmsArticle, type CmsTireIqCategory } from "./mapArticle";
 import { articleBodyMediaIds, normalizeArticleBody } from "./articleBody";
 import { mapHomePatch, mapShopHomePatch, mapStubPatch, publishedShopCampaignFrames, type HomePatch, type ShopHomePatch, type StubPatch } from "./mapPage";
 import {
@@ -127,6 +127,7 @@ export const PUBLIC_STUB_PAGE_KEYS = [
   "shop-payment",
   "shop-warranty",
   "shop-become-a-supplier",
+  "bizon-center",
 ] as const;
 
 function readStringColumn(rows: Record<string, unknown>[], column: string): string[] {
@@ -504,16 +505,70 @@ export async function readShopHomePatch(db: ReadDatabase): Promise<ShopHomePatch
 export async function readArticles(db: ReadDatabase): Promise<CmsArticle[]> {
   const articleRows = await db.query(`
     SELECT tire_iq_articles.*, media.url AS image_url,
+      tire_iq_categories.slug AS category_slug, tire_iq_categories.name AS category_name,
       COALESCE(tire_iq_articles.featured_image_alt, media.alt, '') AS image_alt,
       ARRAY(SELECT taxonomy.value FROM tire_iq_articles_taxonomy taxonomy
         WHERE taxonomy.parent_id = tire_iq_articles.id ORDER BY taxonomy."order") AS taxonomy
     FROM tire_iq_articles
     LEFT JOIN media ON media.id = tire_iq_articles.featured_image_id
+    LEFT JOIN tire_iq_categories ON tire_iq_categories.id = tire_iq_articles.tire_iq_category_id
     WHERE tire_iq_articles.status = 'published'
     ORDER BY COALESCE(tire_iq_articles.menu_order, 0), tire_iq_articles.published_at DESC NULLS LAST, tire_iq_articles.id
   `);
 
   return Promise.all(articleRows.map((articleRow) => mapPublishedArticle(db, articleRow)));
+}
+
+export async function readTireIqCategories(db: ReadDatabase): Promise<CmsTireIqCategory[]> {
+  const rows = await db.query(`
+    SELECT categories.id, categories.name, categories.slug, categories.sort_order,
+      COUNT(articles.id)::int AS article_count
+    FROM tire_iq_categories categories
+    LEFT JOIN tire_iq_articles articles
+      ON articles.tire_iq_category_id = categories.id AND articles.status = 'published'
+    WHERE categories.status = 'published'
+    GROUP BY categories.id
+    ORDER BY categories.sort_order, categories.name, categories.id
+  `);
+  return rows.map((row) => ({
+    id: String(row.id),
+    name: String(row.name ?? ""),
+    slug: String(row.slug ?? ""),
+    sortOrder: Number(row.sort_order ?? 0),
+    articleCount: Number(row.article_count ?? 0),
+  }));
+}
+
+export async function readTireIqCategoryArticles(db: ReadDatabase, categorySlug: string): Promise<CmsArticle[]> {
+  const rows = await db.query(`
+    SELECT articles.*, media.url AS image_url,
+      COALESCE(articles.featured_image_alt, media.alt, '') AS image_alt,
+      categories.slug AS category_slug, categories.name AS category_name,
+      ARRAY(SELECT taxonomy.value FROM tire_iq_articles_taxonomy taxonomy
+        WHERE taxonomy.parent_id = articles.id ORDER BY taxonomy."order") AS taxonomy
+    FROM tire_iq_articles articles
+    JOIN tire_iq_categories categories ON categories.id = articles.tire_iq_category_id
+    LEFT JOIN media ON media.id = articles.featured_image_id
+    WHERE categories.status = 'published' AND categories.slug = $1 AND articles.status = 'published'
+    ORDER BY COALESCE(articles.menu_order, 0), articles.published_at DESC NULLS LAST, articles.id
+  `, [categorySlug]);
+  return Promise.all(rows.map((row) => mapPublishedArticle(db, row)));
+}
+
+export async function readTireIqArticleInCategory(db: ReadDatabase, categorySlug: string, articleSlug: string): Promise<CmsArticle | null> {
+  const [row] = await db.query(`
+    SELECT articles.*, media.url AS image_url,
+      COALESCE(articles.featured_image_alt, media.alt, '') AS image_alt,
+      categories.slug AS category_slug, categories.name AS category_name,
+      ARRAY(SELECT taxonomy.value FROM tire_iq_articles_taxonomy taxonomy
+        WHERE taxonomy.parent_id = articles.id ORDER BY taxonomy."order") AS taxonomy
+    FROM tire_iq_articles articles
+    JOIN tire_iq_categories categories ON categories.id = articles.tire_iq_category_id
+    LEFT JOIN media ON media.id = articles.featured_image_id
+    WHERE categories.status = 'published' AND categories.slug = $1
+      AND articles.slug = $2 AND articles.status = 'published'
+  `, [categorySlug, articleSlug]);
+  return row ? mapPublishedArticle(db, row) : null;
 }
 
 async function mapPublishedArticle(db: ReadDatabase, row: Record<string, unknown>): Promise<CmsArticle> {
@@ -540,10 +595,12 @@ export async function readArticleBySlug(
     `
       SELECT tire_iq_articles.*, media.url AS image_url,
         COALESCE(tire_iq_articles.featured_image_alt, media.alt, '') AS image_alt,
+        tire_iq_categories.slug AS category_slug, tire_iq_categories.name AS category_name,
         ARRAY(SELECT taxonomy.value FROM tire_iq_articles_taxonomy taxonomy
           WHERE taxonomy.parent_id = tire_iq_articles.id ORDER BY taxonomy."order") AS taxonomy
       FROM tire_iq_articles
       LEFT JOIN media ON media.id = tire_iq_articles.featured_image_id
+      LEFT JOIN tire_iq_categories ON tire_iq_categories.id = tire_iq_articles.tire_iq_category_id
       WHERE tire_iq_articles.status = 'published' AND tire_iq_articles.slug = $1
     `,
     [slug],
@@ -576,6 +633,14 @@ export async function readStubPatch(db: ReadDatabase, key: string): Promise<Stub
   const proofFocal = focalByPath.get("proof.image");
   const features = row.editorial_configured ? await db.query(`SELECT id, title, text FROM pages_editorial_features WHERE _parent_id = $1 ORDER BY _order, id`, [row.id]) : [];
   const sections = row.editorial_configured ? await db.query(`SELECT id, heading, body FROM pages_editorial_sections WHERE _parent_id = $1 ORDER BY _order, id`, [row.id]) : [];
+  const recoveryCarousel = key === "delivery" ? await db.query(
+    `SELECT slides.id, slides.title, slides.alt AS image_alt, media.url AS image_url
+     FROM pages_recovery_carousel_slides AS slides
+     LEFT JOIN media ON media.id = slides.image_id
+     WHERE slides._parent_id = $1
+     ORDER BY slides._order, slides.id`,
+    [row.id],
+  ) : undefined;
   const documents = await readPublishedDocuments(db, "page", key);
   const siteProfile = key === "contact" ? await readSiteProfile(db) : undefined;
   const pageForm = isPageFormKey(key) ? await loadPageForm(db, key) : undefined;
@@ -595,6 +660,7 @@ export async function readStubPatch(db: ReadDatabase, key: string): Promise<Stub
     } : {}),
     features,
     sections,
+    ...(recoveryCarousel === undefined ? {} : { recovery_carousel: recoveryCarousel }),
     documents,
   } as unknown as Parameters<typeof mapStubPatch>[0]);
   if (key === "payment") return { ...patch, cartPath: "/cart" };

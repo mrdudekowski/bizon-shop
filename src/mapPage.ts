@@ -275,6 +275,7 @@ export type StubPatch = {
   sections?: { id: string; heading: string; body: string }[];
   documents?: { url: string; title: string }[];
   notice?: { body: string } | null;
+  recoveryCarousel?: { id: string; title: string; imageUrl: string | null; imageAlt: string }[];
   proof?: { imageUrl: string | null; imageAlt: string; imageFocalX?: number; imageFocalY?: number; imageFocalByViewport?: FocalByViewport; title: string; text: string } | null;
   cta?: { label: string; href: string; secondaryLabel?: string; secondaryHref?: string } | null;
   footerContact?: {
@@ -325,6 +326,7 @@ type StubRow = {
   editorial_proof_image_focal_x?: number | null;
   editorial_proof_image_focal_y?: number | null;
   editorial_proof_image_focal_by_viewport?: FocalByViewport | null;
+  recovery_carousel?: { id: string; title: string; image_url?: string | null; image_alt?: string | null }[];
   editorial_cta_label?: string | null;
   editorial_cta_href?: string | null;
   editorial_secondary_label?: string | null;
@@ -388,6 +390,14 @@ export function mapStubPatch(row: StubRow): StubPatch {
   };
   return {
     ...(row.documents !== undefined ? { documents: row.documents } : {}),
+    ...(row.recovery_carousel !== undefined ? {
+      recoveryCarousel: row.recovery_carousel.map((slide) => ({
+        id: slide.id,
+        title: slide.title,
+        imageUrl: publicImageUrl(slide.image_url) ?? null,
+        imageAlt: slide.image_alt ?? "",
+      })),
+    } : {}),
     ...(Object.keys(footerContact).length > 0 ? { footerContact } : {}),
     ...(row.site_profile ? { siteProfile: row.site_profile } : {}),
     ...(row.page_form ? { form: row.page_form } : {}),

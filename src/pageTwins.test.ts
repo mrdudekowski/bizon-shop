@@ -69,6 +69,7 @@ const harness = vi.hoisted(() => {
       const page = pages.get(String(params[0]));
       return page?.status === "published" ? [columns(page)] : [];
     }
+    if (text.includes("pages_recovery_carousel_slides")) return [];
     if (text.includes("pages_editorial_features")) {
       if (/^(UPDATE|INSERT|DELETE)\b/i.test(text)) throw new Error(`unexpected feature write: ${text}`);
       return [];
@@ -188,7 +189,7 @@ afterAll(() => {
 });
 
 const TWIN_TITLES = [
-  ["delivery", "Доставка"],
+  ["delivery", "Восстановление и утилизация"],
   ["payment", "Оплата"],
   ["shop-delivery", "Доставка"],
   ["shop-payment", "Оплата"],
@@ -254,7 +255,8 @@ describe("page twin keys", () => {
     expect(rowSql).toMatch(/WHERE NOT EXISTS/);
     expect(rowSql).toContain("'published'");
     for (const [key, title] of TWIN_TITLES) {
-      expect(seededTitle(rowSql, key)).toBe(title);
+      // The historical page-row seed remains "Доставка"; its current CMS and public label is recovery.
+      expect(seededTitle(rowSql, key)).toBe(key === "delivery" ? "Доставка" : title);
     }
   });
 

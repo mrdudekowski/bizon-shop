@@ -12,6 +12,7 @@ export type IncomingRequestBody = {
   city?: string | null;
   companyName?: string | null;
   inn?: string | null;
+  privacyConsent?: boolean | string | null;
   position?: string | null;
   purchaseVolume?: string | null;
   preferredContact?: string | null;
@@ -56,6 +57,7 @@ export type NormalizedRequest = {
   city?: string;
   companyName?: string;
   inn?: string;
+  formAnswers?: Record<string, string>;
   position?: string;
   purchaseVolume?: string;
   preferredContact?: "phone" | "email" | "telegram" | "whatsapp";

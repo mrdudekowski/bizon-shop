@@ -32,6 +32,15 @@ describe("mergeLegacyPageOverlay", () => {
     expect(result).toMatchObject({ sections: [{ id: "old", heading: "Published", body: "Keep it" }] });
   });
 
+  it("preserves Recovery slides when a legacy page overlay omits the new field", () => {
+    const result = mergeLegacyPageOverlay(
+      { id: "delivery", documents: [], recoveryCarousel: [{ id: "slide-1", title: "DSR 158", image: { assetId: "11" } }] },
+      { id: "delivery", documents: [], hero: { title: "Recovery" } },
+    );
+
+    expect(result).toMatchObject({ recoveryCarousel: [{ id: "slide-1", title: "DSR 158" }] });
+  });
+
   it("keeps migrated Shop tile captions and icons when an older page draft omits them", () => {
     const result = mergeLegacyPageOverlay(
       {

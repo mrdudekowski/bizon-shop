@@ -14,6 +14,7 @@ export const SOURCE_FORMS = [
   { label: "Поставщик", value: "supplier" },
   { label: "Гарантия", value: "warranty" },
   { label: "Подбор дисков", value: "wheel_selection" },
+  { label: "BIZON Center", value: "bizon_center" },
   { label: "Быстрый заказ товара", value: "product_quick_order" },
   { label: "Корзина", value: "cart" },
   { label: "Корзина Bizon", value: "tire_cart" },

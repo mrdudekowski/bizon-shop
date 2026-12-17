@@ -357,6 +357,7 @@ export const PAGE_KEYS = [
   "shop-payment",
   "shop-warranty",
   "shop-become-a-supplier",
+  "bizon-center",
 ] as const;
 
 export type PageKey = (typeof PAGE_KEYS)[number];
@@ -400,6 +401,7 @@ export type StubPageDraft = {
   features?: { id: string; title: string; text: string }[];
   sections?: { id: string; heading: string; body: string }[];
   notice?: { body: string } | null;
+  recoveryCarousel?: { id: string; title: string; image?: ImagePlacement | null }[];
   proof?: { image?: ImagePlacement | null; title: string; text: string } | null;
   cta?: (PageCta & { secondaryLabel?: string; secondaryHref?: string }) | null;
   siteProfile?: SiteProfileDraft;
@@ -500,7 +502,18 @@ export type ArticleDraft = {
   gallery: ImagePlacement[];
   showInMenu: boolean;
   menuOrder: number;
+  categoryId?: string | null;
+  /** Read-only migration aid for legacy records; new writes use categoryId. */
   taxonomy: string[];
+};
+
+export type TireIqCategoryDraft = {
+  id: string;
+  name: string;
+  slug: string;
+  sortOrder: number;
+  status: DocumentStatus;
+  hasUnpublishedDraft?: boolean;
 };
 
 export type MediaUsageState = "published-visible" | "draft-unpublished" | "hidden-not-rendered";

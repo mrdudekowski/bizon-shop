@@ -64,6 +64,7 @@ const PUBLIC_SITE_DEPLOY_METHODS = new Set([
   "publishShopProduct",
   "publishPage",
   "publishMaterial",
+  "publishTireIqCategory",
   "publishChangeSet",
   "publishSavedDrafts",
   "decidePageEntry",
@@ -76,6 +77,7 @@ const PUBLIC_SITE_DEPLOY_METHODS = new Set([
   "hideShopCategory",
   "hideShopProduct",
   "hideMaterial",
+  "hideTireIqCategory",
   "hidePage",
   // These admin actions update published read-model data directly, outside draft/publish.
   "deleteAsset",
