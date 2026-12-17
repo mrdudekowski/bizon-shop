@@ -4,9 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { ROUTES } from "@/constants/navigation";
 import type { ContactIntent } from "@/lib/requests/contactIntent";
 import { submitRequest } from "@/lib/requests/submitRequest";
 import { HONEYPOT_FIELD } from "@/lib/requests/validateRequest";
+import { isValidRussianInn } from "@/lib/requests/inn";
+import { matchResponsiveBreakpoint } from "@/lib/responsiveBreakpoints";
 
 import styles from "./ContextualContactForm.module.css";
 
@@ -15,9 +18,11 @@ type FormValues = {
   phone: string;
   email: string;
   company: string;
+  inn: string;
   comment: string;
   size: string;
   quantity: string;
+  privacyConsent: boolean;
   axle: string;
   region: string;
   desiredTerm: string;
@@ -27,9 +32,11 @@ const EMPTY_VALUES: FormValues = {
   phone: "",
   email: "",
   company: "",
+  inn: "",
   comment: "",
   size: "",
   quantity: "",
+  privacyConsent: false,
   axle: "",
   region: "",
   desiredTerm: "",
@@ -47,12 +54,12 @@ export function ContextualContactForm({
   intent = DEFAULT_INTENT,
   introCopy,
   selectionDetails,
-  successHref,
+  showIntentSummary = true,
 }: {
   intent?: ContactIntent;
   introCopy?: { heading: string; description: string };
   selectionDetails?: string;
-  successHref?: string;
+  showIntentSummary?: boolean;
 }) {
   const pathname = usePathname();
   const isProcurement = intent.subject === "procurement";
@@ -64,20 +71,31 @@ export function ContextualContactForm({
   const confirmationRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setOptionalExpanded(window.matchMedia("(min-width: 768px)").matches);
+    const tabletLayout = matchResponsiveBreakpoint("tablet-layout", "at-or-above");
+    setOptionalExpanded(tabletLayout?.matches ?? false);
   }, []);
 
   useEffect(() => {
     if (status === "success" && requestId != null) confirmationRef.current?.focus();
   }, [status, requestId]);
 
-  const setValue = (key: keyof FormValues, value: string) =>
+  const setValue = (key: keyof FormValues, value: string | boolean) =>
     setValues((current) => ({ ...current, [key]: value }));
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     if (formData.get(HONEYPOT_FIELD)) return;
+    if (!values.privacyConsent) {
+      setError("Подтвердите согласие на обработку персональных данных");
+      setStatus("error");
+      return;
+    }
+    if (!isValidRussianInn(values.inn.trim())) {
+      setError("Укажите ИНН из 10 или 12 цифр с корректными контрольными цифрами");
+      setStatus("error");
+      return;
+    }
     setStatus("loading");
     setError("");
     try {
@@ -90,6 +108,9 @@ export function ContextualContactForm({
           phone: values.phone,
           email: values.email,
           companyName: values.company,
+          inn: values.inn.trim(),
+          privacyConsent: values.privacyConsent,
+          ...(intent.item ? { items: [intent.item] } : {}),
           message: selectionDetails?.trim()
             ? [selectionDetails.trim(), values.comment.trim()].filter(Boolean).join("\n\n")
             : values.comment,
@@ -125,38 +146,14 @@ export function ContextualContactForm({
         aria-live="polite"
         tabIndex={-1}
       >
-        <p className={styles.eyebrow}>Запрос зарегистрирован</p>
-        <h2>Заявка {requestId} принята</h2>
+        <h2>Спасибо за вашу заявку!</h2>
+        <p>Ваша заявка успешно отправлена. Наш менеджер свяжется с вами в ближайшее время.</p>
         <p>
-          Специалист BIZON получил ваши контакты и контекст. Следующий шаг — проверить задачу и
-          связаться с вами.
+          А пока приглашаем вас познакомиться поближе с сообществом <strong>BIZON</strong> и заглянуть в{" "}
+          <strong>BIZON SHOP</strong> — пространство фирменных товаров и аксессуаров.
         </p>
-        <dl>
-          <div>
-            <dt>Имя</dt>
-            <dd>{values.name}</dd>
-          </div>
-          {values.phone && (
-            <div>
-              <dt>Телефон</dt>
-              <dd>{values.phone}</dd>
-            </div>
-          )}
-          {values.email && (
-            <div>
-              <dt>Email</dt>
-              <dd>{values.email}</dd>
-            </div>
-          )}
-          {intent.summaryLabel && (
-            <div>
-              <dt>Тема</dt>
-              <dd>{intent.summaryLabel}</dd>
-            </div>
-          )}
-        </dl>
         <div className={styles.confirmationLinks}>
-          <Link className="btn-accent" href={successHref ?? "/models"}>Вернуться в каталог</Link>
+          <Link className="btn-accent" href={ROUTES.shop}>Перейти в бизон шоп</Link>
         </div>
       </div>
     );
@@ -164,11 +161,11 @@ export function ContextualContactForm({
 
   return (
     <div className={styles.layout}>
-      {intent.summaryLabel ? (
+      {showIntentSummary && intent.summaryLabel ? (
         <aside className={styles.intentSummary} aria-label="Контекст заявки">
           <p className={styles.eyebrow}>Контекст</p>
           <p>
-            <strong>{intent.summaryLabel}</strong>
+            <strong>{intent.item?.name ?? intent.summaryLabel}</strong>
           </p>
         </aside>
       ) : null}
@@ -214,7 +211,7 @@ export function ContextualContactForm({
               <input name="company" autoComplete="organization" value={values.company} onChange={(event) => setValue("company", event.target.value)} />
             </label> : null}
           <label>
-            <span>Телефон</span>
+            <span>Телефон *</span>
             <input
               name="phone"
               type="tel"
@@ -223,6 +220,20 @@ export function ContextualContactForm({
               required
               value={values.phone}
               onChange={(event) => setValue("phone", event.target.value)}
+            />
+          </label>
+          <label>
+            <span>ИНН *</span>
+            <input
+              name="inn"
+              required
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={12}
+              pattern="[0-9]{10}|[0-9]{12}"
+              value={values.inn}
+              onChange={(event) => setValue("inn", event.target.value.replace(/\D/g, "").slice(0, 12))}
+              aria-describedby={status === "error" ? "contact-form-error" : undefined}
             />
           </label>
           <label>
@@ -259,8 +270,21 @@ export function ContextualContactForm({
             onChange={(event) => setValue("comment", event.target.value)}
           />
         </label>}
+        <label className={styles.consent}>
+          <input
+            type="checkbox"
+            name="privacyConsent"
+            required
+            checked={values.privacyConsent}
+            onChange={(event) => setValue("privacyConsent", event.target.checked)}
+          />
+          <span>
+            Я даю <Link href={ROUTES.personalDataConsent}>согласие на обработку персональных данных</Link> и ознакомлен(а) с{" "}
+            <Link href={ROUTES.privacyPolicy}>Политикой конфиденциальности</Link>.
+          </span>
+        </label>
         {status === "error" && (
-          <p className={styles.error} role="alert">
+          <p id="contact-form-error" className={styles.error} role="alert">
             {error}. Проверьте данные и попробуйте ещё раз.
           </p>
         )}

@@ -22,8 +22,6 @@ import { responsiveFocalStyle } from "@/lib/content/responsiveFocalPosition";
 export const FORM_SOURCE_BY_PAGE: Record<string, ConfiguredSourceForm | undefined> = {
   "become-a-supplier": "supplier",
   "shop-become-a-supplier": "shop_supplier",
-  delivery: "delivery_quote",
-  "delivery-geography": "delivery_quote",
   "shop-delivery": "shop_delivery",
   branding: "branding",
   warranty: "warranty",
@@ -35,9 +33,38 @@ const REQUEST_FORM_PAGE_KEYS = new Set(["contact", ...Object.keys(FORM_SOURCE_BY
 const LOCKED_CTA_HREF_BY_PAGE: Record<string, string> = {
   payment: ROUTES.cart,
   "shop-payment": ROUTES.shopCart,
+  "bizon-center": `${ROUTES.contact}?subject=bizon-center`,
 };
 
 const DEFAULT_PAYMENT_CTA_LABEL = "Перейти к заявке";
+
+function renderPolicyParagraph(sectionId: string, value: string, index: number) {
+  const paragraph = value.trim();
+  const key = `${sectionId}-${index}`;
+
+  if (/^\d+\.\s+/.test(paragraph) && /[А-ЯЁ]/.test(paragraph) && paragraph === paragraph.toLocaleUpperCase("ru-RU")) {
+    return <h3 key={key} className={styles.policyHeading}>{paragraph}</h3>;
+  }
+
+  const numberedTitle = paragraph.match(/^(3\.\d+\.)(\s+)(.{1,120})$/u);
+  if (numberedTitle) {
+    return (
+      <h4 key={key} className={styles.policySubheading}>
+        <strong>{numberedTitle[1]}</strong>{numberedTitle[2]}{numberedTitle[3]}
+      </h4>
+    );
+  }
+
+  const numberedParagraph = paragraph.match(/^(\d+(?:\.\d+)+\.)(\s+)(.*)$/u);
+  const processingGoals = paragraph.match(/^(Цели обработки:)(.*)$/u);
+  const content = numberedParagraph ? (
+    <><strong className={styles.policyNumber}>{numberedParagraph[1]}</strong>{numberedParagraph[2]}{numberedParagraph[3]}</>
+  ) : processingGoals ? (
+    <><strong>{processingGoals[1]}</strong>{processingGoals[2]}</>
+  ) : paragraph;
+
+  return <p key={key} className={styles.policyParagraph}>{content}</p>;
+}
 
 const OMITTED_FEATURE_HEADINGS = new Set([
   "Как проходит первичное обращение",
@@ -128,7 +155,7 @@ export function ServicePage({
   const resolvedProof = resolveServicePageProof(activeEditorial, proof);
   const lockedCtaHref = LOCKED_CTA_HREF_BY_PAGE[runtimePageKey ?? ""];
   const resolvedCta: ServiceCta | undefined = lockedCtaHref
-    ? { href: lockedCtaHref, label: activeEditorial?.cta?.label?.trim() || DEFAULT_PAYMENT_CTA_LABEL }
+    ? { href: lockedCtaHref, label: runtimePageKey === "bizon-center" ? "Связаться с BIZON" : activeEditorial?.cta?.label?.trim() || DEFAULT_PAYMENT_CTA_LABEL }
     : resolveServicePageCta(activeEditorial, cta);
   const termsContext = termsContextOfPage(runtimePageKey);
   return (
@@ -188,14 +215,19 @@ export function ServicePage({
         {activeEditorial?.sections !== undefined ? (
           <>
             {activeEditorial.sections.map((section) => {
-              const paragraphs = section.body.split(/\r?\n\s*\r?\n/).map((paragraph) => paragraph.trim()).filter(Boolean);
+              const isPrivacyPolicy = runtimePageKey === "privacy-policy";
+              const paragraphs = isPrivacyPolicy
+                ? section.body.split(/\r?\n/).map((paragraph) => paragraph.trim()).filter(Boolean)
+                : section.body.split(/\r?\n\s*\r?\n/).map((paragraph) => paragraph.trim()).filter(Boolean);
               if (!section.heading.trim() && paragraphs.length === 0) return null;
               return (
-                <section key={section.id} className={styles.editorialSection}>
+                <section key={section.id} className={`${styles.editorialSection} ${isPrivacyPolicy ? styles.policySection : ""}`}>
                   {section.heading.trim() ? <h2>{section.heading}</h2> : null}
-                  {paragraphs.map((paragraph, index) => (
-                    <p key={`${section.id}-${index}`}>{paragraph}</p>
-                  ))}
+                  {isPrivacyPolicy
+                    ? paragraphs.map((paragraph, index) => renderPolicyParagraph(section.id, paragraph, index))
+                    : paragraphs.map((paragraph, index) => (
+                      <p key={`${section.id}-${index}`}>{paragraph}</p>
+                    ))}
                 </section>
               );
             })}

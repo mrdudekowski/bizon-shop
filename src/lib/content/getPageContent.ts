@@ -13,6 +13,7 @@ export type PublishedStubOverlay = {
   features?: { id: string; title: string; text: string }[];
   sections?: { id: string; heading: string; body: string }[];
   notice?: { body: string } | null;
+  recoveryCarousel?: { id: string; title: string; imageUrl?: string | null; imageAlt?: string }[];
   proof?: { imageUrl?: string | null; imageAlt?: string; imageFocalX?: number; imageFocalY?: number; imageFocalByViewport?: ResponsiveFocalMap; title: string; text: string } | null;
   cta?: { label: string; href: string; secondaryLabel?: string; secondaryHref?: string } | null;
   footerContact?: {
@@ -58,6 +59,7 @@ const STUB_KEYS = new Set([
   "shop-payment",
   "shop-warranty",
   "shop-become-a-supplier",
+  "bizon-center",
 ]);
 
 export async function getPublishedStubOverlay(key: string): Promise<PublishedStubOverlay | null> {

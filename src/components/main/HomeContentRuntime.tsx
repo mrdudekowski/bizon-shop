@@ -6,6 +6,7 @@ import { ExpertiseSupport } from "@/components/main/ExpertiseSupport";
 import { MainHero } from "@/components/main/MainHero";
 import { ShopCampaign } from "@/components/main/ShopCampaign";
 import { TireDirectionShowcase } from "@/components/main/TireDirectionShowcase";
+import { ScrollRevealRuntime } from "@/components/main/ScrollRevealRuntime";
 import type { TireCatalogReadModel } from "@/lib/catalog/tireReadModel";
 import { fetchBrowserPublishedJson } from "@/lib/content/browserPublishedClient";
 import { readPublishedRevision } from "@/lib/content/readPublishedRevision";
@@ -54,11 +55,12 @@ export function HomeContentRuntime({
 
   return (
     <div className={styles.homeShell} data-home-shell="" data-canvas-page="">
+      <ScrollRevealRuntime />
       <MainHero content={page.hero} />
-      <TireDirectionShowcase catalog={catalog} content={page.directions} />
+      <TireDirectionShowcase catalog={catalog} />
       <BrandingCampaign content={page.branding} />
-      <ShopCampaign content={page.shopCampaign} carouselItems={carouselItems} />
       <ExpertiseSupport content={page.expertise} />
+      <ShopCampaign content={page.shopCampaign} carouselItems={carouselItems} />
     </div>
   );
 }

@@ -6,11 +6,12 @@ import { useEffect, useRef, useState } from "react";
 
 import { CartHeaderButton } from "@/components/cart/CartHeaderButton";
 import { ChromeNavIcon } from "@/components/chrome/ChromeNavIcon";
-import { ChromeWordmark, FloatingChrome } from "@/components/chrome/FloatingChrome";
+import { ChromeSiteSwitcher, ChromeWordmark, FloatingChrome } from "@/components/chrome/FloatingChrome";
 import { useAdaptiveChrome } from "@/components/chrome/useAdaptiveChrome";
 import { SiteArrow } from "@/components/SiteArrow/SiteArrow";
 import { ROUTES } from "@/constants/navigation";
 import { shopCategoryCarouselIconUrl, shopCategoryIconUrl } from "@/lib/content/shopCategoryPresentation";
+import { matchResponsiveBreakpoint } from "@/lib/responsiveBreakpoints";
 
 import styles from "./ShopChrome.module.css";
 
@@ -30,36 +31,26 @@ function CatalogGridIcon() {
 export function ShopChrome({ menuOpen, onMenuToggle, cartCount, onCartOpen, categoryMarks = [] }) {
   const [iconsOpen, setIconsOpen] = useState(false);
   const [mobile, setMobile] = useState(false);
-  const [veryWide, setVeryWide] = useState(false);
   const rootRef = useRef(null);
   const mobileCategoryMarksRef = useRef(null);
-  const wideCategoryMarksRef = useRef(null);
   const mobileCatalogToggleRef = useRef(null);
-  const wideCatalogToggleRef = useRef(null);
   const lastScrollAtRef = useRef(null);
   const scrollGapBeforeEventRef = useRef(null);
   const ignoreActiveScrollRef = useRef(false);
   const { tone } = useAdaptiveChrome("data-shop-chrome-tone", "dark");
   const mobileMarks = categoryMarks.filter((mark) => mark.iconUrl || shopCategoryIconUrl(mark.slug));
   const showMobileCategoryMarks = mobile && iconsOpen;
-  const showWideCategoryMarks = veryWide && iconsOpen;
-  const showCategoryMarks = showMobileCategoryMarks || showWideCategoryMarks;
+  const showCategoryMarks = showMobileCategoryMarks;
 
   useEffect(() => {
-    const mobileQuery = window.matchMedia("(max-width: 767px)");
-    const veryWideQuery = window.matchMedia("(min-width: 1600px)");
+    const mobileQuery = matchResponsiveBreakpoint("tablet-layout", "below");
     const sync = () => {
-      setMobile(mobileQuery.matches);
-      setVeryWide(veryWideQuery.matches);
+      setMobile(mobileQuery?.matches ?? false);
       setIconsOpen(false);
     };
     sync();
-    mobileQuery.addEventListener("change", sync);
-    veryWideQuery.addEventListener("change", sync);
-    return () => {
-      mobileQuery.removeEventListener("change", sync);
-      veryWideQuery.removeEventListener("change", sync);
-    };
+    mobileQuery?.addEventListener("change", sync);
+    return () => mobileQuery?.removeEventListener("change", sync);
   }, []);
 
   useEffect(() => {
@@ -137,8 +128,7 @@ export function ShopChrome({ menuOpen, onMenuToggle, cartCount, onCartOpen, cate
   useEffect(() => {
     if (!iconsOpen) return undefined;
     const restoreCatalogFocus = () => {
-      const toggle = veryWide ? wideCatalogToggleRef.current : mobileCatalogToggleRef.current;
-      toggle?.focus();
+      mobileCatalogToggleRef.current?.focus();
     };
     const closeFromScroll = () => {
       if (
@@ -146,10 +136,7 @@ export function ShopChrome({ menuOpen, onMenuToggle, cartCount, onCartOpen, cate
         && (scrollGapBeforeEventRef.current ?? Number.POSITIVE_INFINITY) < SCROLL_IDLE_MS
       ) return;
       ignoreActiveScrollRef.current = false;
-      if (
-        mobileCategoryMarksRef.current?.contains(document.activeElement)
-        || wideCategoryMarksRef.current?.contains(document.activeElement)
-      ) restoreCatalogFocus();
+      if (mobileCategoryMarksRef.current?.contains(document.activeElement)) restoreCatalogFocus();
       setIconsOpen(false);
     };
     const closeFromPointer = (event) => {
@@ -170,7 +157,7 @@ export function ShopChrome({ menuOpen, onMenuToggle, cartCount, onCartOpen, cate
       document.removeEventListener("pointerdown", closeFromPointer);
       document.removeEventListener("keydown", closeFromEscape);
     };
-  }, [iconsOpen, veryWide]);
+  }, [iconsOpen]);
 
   return (
     <FloatingChrome
@@ -208,29 +195,10 @@ export function ShopChrome({ menuOpen, onMenuToggle, cartCount, onCartOpen, cate
             <ChromeNavIcon name="catalog" />
             <span>Каталог</span>
           </Link>
-          <button
-            type="button"
-            className={styles.wideCatalogToggle}
-            ref={wideCatalogToggleRef}
-            data-shop-catalog-toggle
-            aria-expanded={iconsOpen}
-            aria-controls="shop-wide-category-marks"
-            aria-label={iconsOpen ? "Скрыть категории магазина" : "Открыть каталог магазина"}
-            onClick={toggleCatalog}
-          >
-            <ChromeNavIcon name="catalog" />
-            <span>Каталог</span>
-          </button>
           <Link href="/shop/wheels/forged" onClick={() => setIconsOpen(false)}>
             <ChromeNavIcon name="disk" />
             <span>Диски</span>
           </Link>
-          {renderCategoryMarks(
-            wideCategoryMarksRef,
-            "shop-wide-category-marks",
-            `${styles.categoryMarks} ${styles.wideCategoryMarks}`,
-            showWideCategoryMarks,
-          )}
         </>
       }
       navigation={
@@ -268,6 +236,7 @@ export function ShopChrome({ menuOpen, onMenuToggle, cartCount, onCartOpen, cate
           <span className={styles.cartSlot}>
             <CartHeaderButton count={cartCount} onOpen={onCartOpen} />
           </span>
+          <ChromeSiteSwitcher />
         </>
       )}
       toneAttribute="data-shop-chrome-tone"

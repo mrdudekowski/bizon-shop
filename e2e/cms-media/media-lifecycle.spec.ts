@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
@@ -14,6 +14,7 @@ import {
   readCmsMediaE2EConfig,
 } from "../../scripts/e2e/cms-media/environment";
 import { preserveCmsMediaBuildOutput } from "../../scripts/e2e/cms-media/outputBackup";
+import { EMPTY_TIRE_IQ_SLUG } from "../../src/lib/content/tireIqStaticParams.js";
 
 const root = process.cwd();
 const config = readCmsMediaE2EConfig(loadCmsMediaE2EEnvironment(root));
@@ -579,6 +580,8 @@ test("Tire IQ cover selection and explicit removal survive CMS save, publish, an
   const runId = String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8);
   const title = "CMS E2E article " + runId;
   const slug = "cms-e2e-article-" + runId;
+  const categorySlug = "cms-e2e-category-" + runId;
+  let categoryId: string | null = null;
   let articleId: string | null = null;
   let asset: MediaAsset | undefined;
   let mutationStarted = false;
@@ -594,6 +597,11 @@ test("Tire IQ cover selection and explicit removal survive CMS save, publish, an
       .find((item) => item.mimeType.startsWith("image/") && item.usedBy.length === 0);
     expect(asset).toBeTruthy();
 
+    const category = await adminCall<{ id: string }>(request, "createTireIqCategory", [
+      { name: "CMS E2E category " + runId, slug: categorySlug },
+    ]);
+    categoryId = category.id;
+    await adminCall(request, "publishTireIqCategory", [categoryId]);
     const created = await adminCall<{ id: string; draft: ArticleDraft; savedDraft: ArticleDraft | null }>(
       request,
       "createMaterial",
@@ -612,6 +620,8 @@ test("Tire IQ cover selection and explicit removal survive CMS save, publish, an
 
     await page.goto(config.cmsUrl + "/materials/editor/?id=" + encodeURIComponent(articleId), { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Опубликовать", exact: true })).toBeDisabled();
+    await page.getByRole("combobox", { name: "Категория Tire IQ" }).selectOption(categoryId);
     await page.getByRole("button", { name: "Выбрать из галереи", exact: true }).click();
     const picker = page.getByRole("dialog", { name: "Выбрать изображение" });
     await picker.getByLabel("Поиск по имени").fill(asset!.name);
@@ -619,13 +629,21 @@ test("Tire IQ cover selection and explicit removal survive CMS save, publish, an
     await page.getByRole("button", { name: "Сохранить", exact: true }).click();
     await expect(page.getByText("Черновик сохранён", { exact: true })).toBeVisible();
     let reread = await adminCall<{ savedDraft: ArticleDraft }>(request, "getMaterial", [articleId]);
-    expect(reread.savedDraft).toMatchObject({ imageConfigured: true, image: { assetId: asset!.id } });
+    expect(reread.savedDraft).toMatchObject({ categoryId, imageConfigured: true, image: { assetId: asset!.id } });
 
     await page.getByRole("button", { name: "Опубликовать", exact: true }).click();
     await expect(page.getByText("Опубликовано в CMS.", { exact: true })).toBeVisible();
     let publicArticle = await request.get(`${config.apiUrl}/v1/articles/${encodeURIComponent(slug)}`);
     expect(publicArticle.status()).toBe(200);
     await expect(publicArticle.json()).resolves.toMatchObject({ imageUrl: asset!.dataUrl, imageConfigured: true });
+    const nested = await request.get(`${config.apiUrl}/v1/tire-iq/categories/${categorySlug}/articles/${slug}`);
+    expect(nested.status()).toBe(200);
+    await expect(nested.json()).resolves.toMatchObject({ slug, categorySlug, imageUrl: asset!.dataUrl });
+    const publication = await request.get(`${config.apiUrl}/v1/content/snapshot`);
+    await expect(publication.json()).resolves.toMatchObject({ content: {
+      tireIqCategories: expect.arrayContaining([expect.objectContaining({ slug: categorySlug, articleCount: 1 })]),
+      articles: expect.arrayContaining([expect.objectContaining({ slug, categorySlug })]),
+    } });
 
     await page.getByRole("button", { name: "Убрать фото", exact: true }).click();
     await page.getByRole("button", { name: "Сохранить", exact: true }).click();
@@ -654,6 +672,10 @@ test("Tire IQ cover selection and explicit removal survive CMS save, publish, an
         await adminCall(request, "unpublishDocument", ["material", articleId]);
         await adminCall(request, "deleteMaterial", [articleId]);
         articleId = null;
+      }
+      if (categoryId) {
+        await adminCall(request, "hideTireIqCategory", [categoryId]);
+        await adminCall(request, "deleteTireIqCategory", [categoryId]);
       }
       if (asset && mutationStarted) {
         const assets = await adminCall<MediaAsset[]>(request, "listAssets");
@@ -1225,6 +1247,7 @@ test("CMS media survives upload, gallery selection, save, publish, and public st
     publishedForBuild = true;
     await runPublicBuild();
     const outputDirectory = path.join(root, "out");
+    await expect(access(path.join(outputDirectory, "tire-iq", EMPTY_TIRE_IQ_SLUG))).rejects.toMatchObject({ code: "ENOENT" });
     const manifest = JSON.parse(await readFile(path.join(outputDirectory, "media-manifest.json"), "utf8")) as {
       revision: string;
       files: Array<{ sourceUrl: string; path: string; mimeType: string; byteSize: number; sha256: string }>;

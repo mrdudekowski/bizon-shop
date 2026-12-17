@@ -32,4 +32,14 @@ describe("patchFilterSearchParams", () => {
 
     expect(result).toBe("");
   });
+
+  it("writes repeated application values and preserves unrelated parameters", () => {
+    const result = patchFilterSearchParams(
+      new URLSearchParams("utm_source=mail&application=regional&axle=drive"),
+      ["application", "axle", "size"],
+      { application: ["long_haul", "regional"], axle: undefined, size: undefined },
+    );
+
+    expect(result).toBe("utm_source=mail&application=long_haul&application=regional");
+  });
 });

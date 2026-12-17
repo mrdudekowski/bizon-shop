@@ -21,6 +21,7 @@
   initial-value: 0;
 }
 .homeShell {
+  --container-max: clamp(1600px, 88vw, 2688px);
   --home-hero-pad-bottom: clamp(4rem, 8vw, 7rem);
   --home-mark-band: clamp(7rem, 11vw, 9rem);
   --home-feature-card-height: clamp(32rem, 42vw, 38rem);
@@ -47,12 +48,13 @@
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  min-height: min(100svh, 68rem);
+  min-height: 100vh;
+  min-height: 100dvh;
   margin-top: calc(var(--header-height) * -1);
   padding: clamp(8rem, 14vw, 12rem) 0 var(--home-hero-pad-bottom);
   overflow: hidden;
   color: var(--color-on-dark);
-  background: var(--bizon-black);
+  background: #000;
 }
 .hero .inner {
   position: relative;
@@ -64,28 +66,6 @@
   max-width: 100%;
   min-width: 0;
   pointer-events: none;
-}
-.heroMedia {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  overflow: hidden;
-}
-.heroMedia img {
-  object-fit: var(--media-fit-cover);
-  object-position: center right;
-}
-.heroOverlay {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--bizon-black) 55%, transparent) 0%, color-mix(in srgb, var(--bizon-black) 18%, transparent) 36%, transparent 58%),
-    linear-gradient(180deg, color-mix(in srgb, var(--bizon-black) 32%, transparent) 0%, transparent 26%);
 }
 .heroTires {
   position: absolute;
@@ -342,36 +322,6 @@
 .assortmentIntro .eyebrow {
   color: var(--color-muted);
 }
-.directionWatermark {
-  position: absolute;
-  top: calc(var(--home-section-lead) - var(--home-mark-band));
-  left: 0;
-  z-index: 0;
-  width: auto;
-  height: calc((var(--home-mark-band) + (100% - var(--home-section-lead)) / 3) * 1.55);
-  max-width: min(72vw, 44rem);
-  pointer-events: none;
-  user-select: none;
-  opacity: 0.22;
-  object-fit: contain;
-  object-position: left top;
-  filter: invert(var(--home-invert));
-}
-@keyframes direction-watermark-fade {
-  from { opacity: 0; }
-  to { opacity: 0.22; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .directionWatermark {
-    opacity: 0;
-    animation-name: direction-watermark-fade;
-    animation-duration: 1.2s;
-    animation-timing-function: ease-out;
-    animation-fill-mode: both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 80%;
-  }
-}
 .assortmentIntro h2 {
   max-width: 9ch;
   margin: 0;
@@ -401,13 +351,22 @@
   max-width: 100%;
   min-width: 0;
   min-height: 28rem;
+  overflow: visible;
+  color: var(--bizon-white);
+}
+.assortmentCardVisual {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--bizon-white) 12%, transparent);
   border-radius: 18px;
-  color: var(--bizon-white);
 }
-.assortmentCard:hover { border-color: color-mix(in srgb, var(--bizon-white) 28%, transparent); }
-.assortmentCard:focus-visible {
+.assortmentCard:hover .assortmentCardVisual { border-color: color-mix(in srgb, var(--bizon-white) 28%, transparent); }
+.assortmentCard:focus-visible .assortmentCardVisual {
   outline: var(--focus-outline);
   outline-offset: 4px;
 }
@@ -505,7 +464,7 @@
   transform: translate(2px, -2px);
 }
 @media (hover: none), (pointer: coarse) {
-  .assortmentCard:hover { border-color: color-mix(in srgb, var(--bizon-white) 12%, transparent); }
+  .assortmentCard:hover .assortmentCardVisual { border-color: color-mix(in srgb, var(--bizon-white) 12%, transparent); }
   .assortmentCard:hover .assortmentMedia :global(img) { transform: none; }
   .assortmentCard:hover .assortmentArrow {
     background: color-mix(in srgb, var(--bizon-white) 12%, transparent);
@@ -990,12 +949,17 @@
   }
 }
 @media (min-width: 1280px) {
-  .assortmentContent {
-    grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr);
-    align-items: start;
-    gap: clamp(24px, 4vw, 56px);
+  .assortmentCard { aspect-ratio: 1 / 1; }
+  .assortmentCard::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc(var(--loop-gap, 16px) / -2);
   }
-  .assortmentIntro { max-width: none; }
+  .assortmentContent {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
   .expertiseBannerWideBreak { display: initial; }
   .expertiseBannerContent h2 { text-wrap: wrap; }
 }
@@ -1004,6 +968,8 @@
 }
 @media (min-width: 1280px) {
   .hero { padding-bottom: calc(var(--home-hero-pad-bottom) + 4rem); }
+  .heroCopy { max-width: clamp(40rem, 42vw, 72rem); }
+  .heroCopy h1 { font-size: clamp(5.5rem, 4.5vw, 8rem); }
 }
 @media (min-width: 1024px) {
   :global(.section.section--dark).branding,
@@ -1015,6 +981,9 @@
     grid-template-rows: auto;
     padding-top: calc(var(--header-height) + 1.75rem);
     padding-bottom: clamp(2rem, 6vh, 4rem);
+  }
+  .heroCopy {
+    max-width: 44vw;
   }
   .heroCopy h1 {
     font-size: clamp(3.25rem, 5.2vw, 5.5rem);
@@ -1034,10 +1003,6 @@
     --home-section-lead: clamp(3rem, 6vw, 4.5rem);
     --home-section-gap: clamp(3rem, 6vw, 4.5rem);
     --home-feature-card-height: clamp(30rem, 80svh, 36rem);
-  }
-  .directionWatermark {
-    top: 0.75rem;
-    height: min(44vw, 13rem);
   }
   .assortmentIntro,
   .assortmentIntro h2 { width: 100%; max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
@@ -1088,9 +1053,10 @@
 }
 @media (max-width: 767px) {
   .hero {
-    grid-template-rows: minmax(0, 1fr);
+    grid-template-rows: auto minmax(18rem, 1fr);
     align-content: stretch;
-    padding-bottom: calc(62px + env(safe-area-inset-bottom, 0px) + 1.75rem);
+    padding-top: calc(var(--header-height) + 1rem);
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px) + 1rem);
   }
   .hero .inner {
     height: 100%;
@@ -1119,7 +1085,6 @@
     min-width: 0;
   }
   .heroCopy > p:not(.eyebrow) { margin-top: -0.85rem; }
-  .heroOverlay { background: linear-gradient(0deg, color-mix(in srgb, var(--bizon-black) 78%, transparent), color-mix(in srgb, var(--bizon-black) 12%, transparent) 68%), linear-gradient(180deg, color-mix(in srgb, var(--bizon-black) 28%, transparent), transparent 30%); }
   .brandingCompare { height: min(68vw, 20rem); }
   .assortmentCta,
   .brandingCta { justify-self: center; }
@@ -1182,6 +1147,149 @@
   .assortmentMedia :global(img) { transition: none; }
   .assortmentCard:hover .assortmentMedia :global(img),
   .assortmentCard:hover .assortmentArrow { transform: none; }
-  .directionWatermark { animation: none; opacity: 0.22; }
-  .heroCopy .heroActions { animation: none; }
+}
+
+@media (min-width: 1920px) {
+  .homeShell :is(.sectionHeading h2, .darkHeading h2, .resume h2) {
+    font-size: clamp(5.5rem, calc(2.5rem + 2.5vw), 6.5rem);
+  }
+  .homeShell .brandingCopy h2 {
+    font-size: clamp(3.25rem, calc(-0.5rem + 3.125vw), 4.5rem);
+  }
+  .homeShell .expertiseBannerContent h2 {
+    font-size: clamp(5.25rem, calc(1.5rem + 3.125vw), 6.5rem);
+  }
+  .homeShell .shopCampaignCopy h2 {
+    font-size: clamp(5rem, calc(0.5rem + 3.75vw), 6.5rem);
+  }
+  .homeShell :is(.sectionHeading > p:not(.eyebrow), .darkHeading > p:not(.eyebrow), .brandingCopy > p, .resume .inner > p, .shopCampaignCopy > p:not(.eyebrow), .expertiseBannerLead) {
+    font-size: clamp(1.25rem, calc(0.875rem + 0.3125vw), 1.375rem);
+  }
+  .homeShell :is(.sectionHeading > p:not(.eyebrow), .darkHeading > p:not(.eyebrow), .brandingCopy > p, .resume .inner > p) {
+    font-size: clamp(1.0625rem, calc(0.5rem + 0.46875vw), 1.25rem);
+  }
+  .homeShell :global(.btn-accent) {
+    min-height: clamp(44px, calc(8px + 1.875vw), 56px);
+    padding: clamp(13px, calc(4px + 0.46875vw), 16px) clamp(22px, calc(4px + 0.9375vw), 28px);
+    font-size: clamp(0.9375rem, calc(0.375rem + 0.46875vw), 1.125rem);
+  }
+  .homeShell .shopCampaign .shopCta {
+    min-height: clamp(52px, calc(16px + 1.875vw), 64px);
+    padding: clamp(16px, calc(4px + 0.625vw), 20px) clamp(28px, calc(4px + 1.25vw), 36px);
+    font-size: clamp(1rem, calc(0.375rem + 0.46875vw), 1.1875rem);
+  }
+}
+
+/* The homepage Hero has its own wide-screen composition. Keep its tire scale
+   tied to viewport width and place copy in the measured left safe area. */
+@media (min-width: 1280px) {
+  .hero {
+    --hero-copy-inset: clamp(2rem, 2.7vw, 6.25rem);
+    --hero-copy-width: 38vw;
+    align-content: start;
+    padding-top: calc(var(--header-height) + 0.5rem + clamp(1.125rem, 3vh, 2.25rem));
+    padding-bottom: clamp(2rem, 4vh, 4rem);
+  }
+
+  .hero .inner {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding-inline: var(--hero-copy-inset);
+  }
+
+  .heroCopy {
+    width: min(var(--hero-copy-width), 100%);
+    max-width: 100%;
+    gap: clamp(1rem, 1.25vw, 2rem);
+  }
+
+  .heroCopy h1 {
+    font-size: clamp(3.75rem, min(5vw, 11vh), 11.5rem);
+    text-wrap: balance;
+  }
+
+  .heroCopy > p:not(.eyebrow) {
+    max-width: 38ch;
+    font-size: clamp(1rem, min(1.3vw, 3vh), 3rem);
+    text-wrap: pretty;
+  }
+}
+
+@media (min-width: 1024px) {
+  .branding {
+    --home-feature-card-height: max(32rem, 42vw);
+    --branding-copy-gap: clamp(0.85rem, 0.944vw, 2.52rem);
+    --branding-lead-size: clamp(1rem, 1.111vw, 2.667rem);
+    --branding-caption-size: clamp(0.8125rem, 0.903vw, 2.167rem);
+    --branding-caption-gap: clamp(1rem, 1.111vw, 2.667rem);
+    --branding-caption-offset: clamp(1.5rem, 1.667vw, 4rem);
+    --branding-caption-rule: clamp(1.75rem, 1.944vw, 4.667rem);
+    --branding-divider-size: clamp(2px, 0.139vw, 5.33px);
+    --branding-knob-size: clamp(2.75rem, 3.056vw, 7.333rem);
+    --branding-knob-icon: clamp(1.35rem, 1.5vw, 3.6rem);
+    --branding-cta-height: clamp(44px, 3.056vw, 117px);
+    --branding-cta-block-padding: clamp(13px, 0.903vw, 34.7px);
+    --branding-cta-inline-padding: clamp(22px, 1.528vw, 58.7px);
+    --branding-cta-font-size: clamp(0.9375rem, 1.042vw, 2.5rem);
+  }
+
+  .branding .inner {
+    width: 100%;
+    max-width: 100%;
+    padding-inline: clamp(2rem, 4vw, 9rem);
+  }
+
+  .brandingCopy {
+    max-width: min(clamp(32rem, 42vw, 100rem), 100%);
+    gap: var(--branding-copy-gap);
+  }
+
+  .homeShell .branding .brandingCopy > p {
+    max-width: min(42vw, 100rem);
+    font-size: var(--branding-lead-size);
+  }
+
+  .homeShell .brandingCta {
+    min-height: var(--branding-cta-height);
+    padding-block: var(--branding-cta-block-padding);
+    padding-inline: var(--branding-cta-inline-padding);
+    font-size: var(--branding-cta-font-size);
+  }
+
+  .brandingCaptions {
+    bottom: var(--branding-caption-offset);
+    gap: var(--branding-caption-gap);
+    font-size: var(--branding-caption-size);
+  }
+
+  .brandingCaption,
+  .brandingCaptionAfter {
+    gap: clamp(0.75rem, 0.833vw, 2rem);
+  }
+
+  .brandingCaption::before,
+  .brandingCaptionAfter::before {
+    width: var(--branding-caption-rule);
+    flex: 0 0 auto;
+  }
+
+  .brandingHandle {
+    width: var(--branding-divider-size);
+  }
+
+  .brandingHandleKnob {
+    width: var(--branding-knob-size);
+    height: var(--branding-knob-size);
+  }
+
+  .brandingHandleKnob svg {
+    width: var(--branding-knob-icon);
+    height: var(--branding-knob-icon);
+  }
+
+  .homeShell .brandingCopy h2 {
+    font-size: clamp(3.25rem, 3.55vw, 10rem);
+    overflow-wrap: normal;
+  }
 }

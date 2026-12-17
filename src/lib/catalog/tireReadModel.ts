@@ -14,6 +14,17 @@ export type TireCatalogReadModel = {
   directions: TireCatalogDirection[];
 };
 
+export function formatTireModelCount(count: number): string {
+  const lastTwoDigits = Math.abs(count) % 100;
+  const lastDigit = Math.abs(count) % 10;
+  const noun = lastDigit === 1 && lastTwoDigits !== 11
+    ? "модель"
+    : lastDigit >= 2 && lastDigit <= 4 && (lastTwoDigits < 12 || lastTwoDigits > 14)
+      ? "модели"
+      : "моделей";
+  return `${count} ${noun}`;
+}
+
 export function getModelHref(model: CmsTireModel): string {
   const category = getModelApplicationCategories(model)[0];
   const categoryPath = category ? `/${category.slug}` : "";

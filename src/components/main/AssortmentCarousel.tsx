@@ -22,46 +22,48 @@ export function AssortmentCarousel({ models }: { models: TireCatalogModel[] }) {
         const modelHref = getRuntimeModelHref(model);
 
         return (
-          <Link className={styles.assortmentCard} href={modelHref}>
-            <span className={styles.assortmentMedia}>
-              <CatalogImage
-                src={model.imageUrl || model.gallery[0]}
-                alt={model.name}
-                fill
-                sizes="(max-width: 639px) 100vw, 28rem"
-                fallbackKey={model.slug}
-              />
-              {applications.length > 0 ? (
-                <ul className={styles.assortmentApplicationBadges} aria-label="Применение">
-                  {applications.map((application) => (
-                    <li key={application.icon}>
-                      <img
-                        src={application.icon}
-                        alt={application.name}
-                        title={application.name}
-                        width={40}
-                        height={40}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </span>
-            <span className={styles.assortmentCardHead}>
-              <span>
-                <strong>
-                  <BrandModelName name={model.name} />
-                </strong>
+          <Link className={styles.assortmentCard} href={modelHref} data-scroll-reveal="">
+            <span className={styles.assortmentCardVisual}>
+              <span className={styles.assortmentMedia}>
+                <CatalogImage
+                  src={model.imageUrl || model.gallery[0]}
+                  alt={model.name}
+                  fill
+                  sizes="(max-width: 639px) 100vw, 28rem"
+                  fallbackKey={model.slug}
+                />
+                {applications.length > 0 ? (
+                  <ul className={styles.assortmentApplicationBadges} aria-label="Применение">
+                    {applications.map((application) => (
+                      <li key={application.icon}>
+                        <img
+                          src={application.icon}
+                          alt={application.name}
+                          title={application.name}
+                          width={40}
+                          height={40}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </span>
-              <span className={styles.assortmentArrow} aria-hidden="true">
-                <SiteArrow />
-              </span>
-            </span>
-            <span className={styles.assortmentCardBody}>
-              <span className={styles.assortmentSpecs}>
+              <span className={styles.assortmentCardHead}>
                 <span>
-                  <span>Ось</span>
-                  {formatAxleLabels(model)}
+                  <strong>
+                    <BrandModelName name={model.name} />
+                  </strong>
+                </span>
+                <span className={styles.assortmentArrow} aria-hidden="true">
+                  <SiteArrow />
+                </span>
+              </span>
+              <span className={styles.assortmentCardBody}>
+                <span className={styles.assortmentSpecs}>
+                  <span>
+                    <span>Ось</span>
+                    {formatAxleLabels(model)}
+                  </span>
                 </span>
               </span>
             </span>

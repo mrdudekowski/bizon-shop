@@ -9,6 +9,7 @@ export function ExpertiseSupport({ content }: { content: HomeExpertiseContent })
     <section
       id={HOME_SHOP_ZONE_EXIT_ID}
       className={styles.expertise}
+      data-scroll-reveal-group=""
       data-main-chrome-tone="light"
       data-canvas-tone="light"
       aria-labelledby="expertise-support-title"

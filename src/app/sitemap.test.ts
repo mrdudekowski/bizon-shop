@@ -21,6 +21,11 @@ describe("sitemap during published API outage", () => {
 
     const entries = await sitemap();
     expect(entries.map((entry) => entry.url)).toContain("https://example.test/");
+    expect(entries.map((entry) => entry.url)).toContain("https://example.test/recovery/");
+    expect(entries.some((entry) => entry.url === "https://example.test/delivery/")).toBe(false);
+    expect(entries.map((entry) => entry.url)).toContain("https://example.test/homologation/");
+    expect(entries.map((entry) => entry.url)).toContain("https://example.test/bizon-center/");
+    expect(entries.some((entry) => entry.url === "https://example.test/branding/")).toBe(false);
     expect(entries.some((entry) => entry.url.includes("/shop/product/"))).toBe(false);
     expect(entries.some((entry) => entry.url.includes("/cart/"))).toBe(false);
     expect(entries.every((entry) => entry.lastModified === undefined)).toBe(true);

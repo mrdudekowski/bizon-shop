@@ -64,6 +64,21 @@ export function resolvePublishedSnapshotResponse(
     }
   }
 
+  if (area === "tire-iq" && kind === "categories") {
+    // Archived snapshots from before the category migration only have flat article routes.
+    const categories = array(content.tireIqCategories);
+    if (segments.length === 3) return found(categories);
+    const published = categories.some((item) => record(item)?.slug === identity);
+    const articles = published
+      ? array(content.articles).filter((item) => record(item)?.categorySlug === identity)
+      : [];
+    if (segments.length === 4) return found(articles);
+    if (segments.length === 6 && detail === "articles") {
+      const article = articles.find((item) => record(item)?.slug === segments[5]);
+      return article == null ? notFound() : found(article);
+    }
+  }
+
   if (area === "tires") {
     const tires = record(content.tires) ?? {};
     const types = array(tires.types);

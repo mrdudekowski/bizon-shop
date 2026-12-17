@@ -42,3 +42,13 @@ jobs:
 
       - name: Build
         run: npm run build:ci
+
+      - name: Verify tire categories against the CMS and backend release branches
+        run: |
+          git fetch --no-tags --depth=1 origin \
+            refs/heads/frontend-cms-push:refs/remotes/origin/frontend-cms-push \
+            refs/heads/backend-app:refs/remotes/origin/backend-app
+          mkdir -p frontend-cms/src/admin/domain backend-app/src/admin/domain
+          git show origin/frontend-cms-push:src/admin/domain/options.ts > frontend-cms/src/admin/domain/options.ts
+          git show origin/backend-app:src/admin/domain/options.ts > backend-app/src/admin/domain/options.ts
+          node --test scripts/tireCategoryContract.test.mjs

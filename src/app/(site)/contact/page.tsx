@@ -23,7 +23,7 @@ export default async function ContactPage() {
 
   return (
     <div data-main-chrome-tone="light">
-      <Suspense fallback={<PageHero kicker="BIZON · Заявка" title="Контакты" description="Расчёт, консультация по шинам и вопросы для fleet-операторов." breadcrumbs={[{ href: "/", label: "Главная" }, { href: "/contact", label: "Контакты" }]} />}>
+      <Suspense fallback={<PageHero kicker="BIZON · Заявка" title="Контакты" description="Расчёт и консультация по шинам." breadcrumbs={[{ href: "/", label: "Главная" }, { href: "/contact", label: "Контакты" }]} />}>
         <ContactExperience page={page} />
       </Suspense>
     </div>

@@ -1,12 +1,15 @@
+@reference "../../app/globals.css";
+
 .chrome {
-  --chrome-bg: color-mix(in srgb, var(--color-glass-light) 88%, transparent);
-  --chrome-border: color-mix(in srgb, var(--bizon-neutral-900) 14%, transparent);
+  --chrome-border: color-mix(in srgb, var(--bizon-neutral-900) 18%, transparent);
   --chrome-color: var(--bizon-neutral-900);
   --chrome-hover-color: var(--bizon-coral-500);
   position: sticky;
   top: var(--chrome-inset-top, 12px);
   z-index: var(--z-index-header);
-  width: min(1440px, calc(100% - 32px));
+  width: calc(100% - clamp(24px, 8vw, 144px));
+  max-width: 100%;
+  min-width: 0;
   height: var(--chrome-bar-height, 84px);
   margin: var(--chrome-inset-top, 12px) auto 0;
   pointer-events: none;
@@ -14,11 +17,37 @@
   transition: opacity 200ms ease;
 }
 
+.chrome::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  top: 0;
+  left: 50%;
+  width: 100vw;
+  height: calc(var(--chrome-inset-top, 12px) + var(--chrome-bar-height, 84px));
+  transform: translateX(-50%);
+  background: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 52%) 0%,
+    rgb(0 0 0 / 28%) 58%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
 .chrome[data-tone="dark"] {
-  --chrome-bg: color-mix(in srgb, var(--color-surface-home-dark) 68%, transparent);
-  --chrome-border: color-mix(in srgb, var(--bizon-white) 25%, transparent);
+  --chrome-border: color-mix(in srgb, var(--bizon-white) 18%, transparent);
   --chrome-color: color-mix(in srgb, var(--bizon-white) 92%, transparent);
   --chrome-hover-color: var(--bizon-coral-500);
+}
+
+.chrome[data-visibility="hidden"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chrome[data-visibility="hidden"] .bar {
+  pointer-events: none;
 }
 
 .bar {
@@ -30,30 +59,18 @@
   max-width: 100%;
   min-width: 0;
   border: 0;
-  border-radius: var(--radius-pill, 999px);
   position: relative;
   isolation: isolate;
   overflow: hidden;
   background: transparent;
-  box-shadow: var(--shadow-floating);
+  box-shadow: none;
   color: var(--chrome-color);
   padding: 12px 16px;
   pointer-events: auto;
   transition:
     background-color var(--transition-premium),
     border-color var(--transition-premium),
-    color var(--transition-premium),
-    opacity 200ms ease;
-}
-
-.bar::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--chrome-bg);
-  backdrop-filter: blur(20px) saturate(135%);
-  pointer-events: none;
+    color var(--transition-premium);
 }
 
 .bar > * {
@@ -81,6 +98,10 @@
   gap: 6px;
 }
 
+.action {
+  gap: 8px;
+}
+
 .burgerButton {
   justify-content: center;
 }
@@ -93,6 +114,7 @@
 }
 
 .wordmark {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   width: auto;
@@ -110,7 +132,6 @@
   object-fit: contain;
   object-position: center;
   pointer-events: none;
-  transition: opacity var(--transition-premium);
 }
 
 .wordmark img[data-on="dark"] {
@@ -125,7 +146,7 @@
   opacity: 1;
 }
 
-@media (max-width: 767px) {
+@media (width < theme(--breakpoint-tablet-layout)) {
   .bar {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
@@ -140,14 +161,6 @@
     justify-self: stretch;
   }
 
-  .chrome[data-visibility="hidden"] {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .chrome[data-visibility="hidden"] .bar {
-    pointer-events: none;
-  }
 }
 
 .brand :global(a),
@@ -224,6 +237,33 @@
   gap: 8px;
 }
 
+.siteSwitcher {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--chrome-color);
+  padding: 0;
+  cursor: pointer;
+  transition: color var(--transition-premium), background-color var(--transition-premium);
+}
+
+.siteSwitcher:hover {
+  background: transparent;
+  color: var(--bizon-coral-500);
+}
+
+.siteSwitcher :global([data-icon="globe"]) {
+  width: 22px;
+  height: 22px;
+  flex-basis: 22px;
+}
+
 .action :global(.chrome-primary > span:last-child) {
   display: none;
 }
@@ -241,7 +281,7 @@
   outline-offset: 3px;
 }
 
-@media (max-width: 1279px) {
+@media (width < theme(--breakpoint-wide-layout)) {
   .navigation,
   .utility {
     display: none;
@@ -280,7 +320,7 @@
   }
 }
 
-@media (min-width: 768px) and (max-width: 1023px) {
+@media (width >= theme(--breakpoint-tablet-layout)) and (width < theme(--breakpoint-desktop-layout)) {
   .chrome[data-shop-chrome] .end > .navigation {
     gap: 2px;
     font-size: var(--type-caption);
@@ -295,13 +335,13 @@
   }
 }
 
-@media (min-width: 1024px) and (max-width: 1279px) {
+@media (width >= theme(--breakpoint-desktop-layout)) and (width < theme(--breakpoint-wide-layout)) {
   .chrome[data-shop-chrome] .utility {
     display: flex;
   }
 }
 
-@media (max-width: 767px) {
+@media (width < theme(--breakpoint-tablet-layout)) {
   .chrome[data-shop-chrome] .startNavigation {
     display: none;
   }
@@ -312,37 +352,20 @@
 }
 
 @media (max-width: 560px) {
-  .chrome {
-    width: min(100% - 24px, 1440px);
-  }
-
   .bar {
     padding: 10px 12px;
   }
+
 }
 
 @media (min-width: 1600px) {
   .chrome[data-shop-chrome] .bar {
     overflow: visible;
   }
-
-  .chrome[data-shop-chrome] .startNavigation :global([data-shop-catalog-link]) {
-    display: none;
-  }
-
-  .chrome[data-shop-chrome] .startNavigation :global([data-shop-catalog-toggle]) {
-    display: inline-flex;
-  }
 }
 
-@media (min-width: 1280px) {
+@media (width >= theme(--breakpoint-wide-layout)) {
   .chrome[data-shop-chrome] .end > .navigation :global([data-shop-request]) {
-    display: none;
-  }
-}
-
-@media (max-width: 1599px) {
-  .chrome[data-shop-chrome] .startNavigation :global([data-shop-catalog-toggle]) {
     display: none;
   }
 }

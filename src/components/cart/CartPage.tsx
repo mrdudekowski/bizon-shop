@@ -45,7 +45,7 @@ function displayName(item: RequestItemInput): string {
 }
 
 function itemSourceLabel(item: RequestItemInput): string {
-  if (item.itemType === "tire") return "BIZON Tires";
+  if (item.itemType === "tire") return "Шины BIZON";
   if (item.itemType === "wheel") return "BIZON Forged";
   return "BIZON Shop";
 }
@@ -144,7 +144,7 @@ type CartPageProps = {
 
 export function CartPage({ kind, sourceForm, sourcePage, returnLinks, successHref, successLabel }: CartPageProps) {
   const cart = useCart(kind);
-  const requestLabel = kind === "shop" ? "заявку BIZON Shop" : "заявку Bizon";
+  const requestLabel = kind === "shop" ? "заявку BIZON Shop" : "заявки на покупку шин BIZON";
   const [clientType, setClientType] = useState<"individual" | "company">("individual");
   const [status, setStatus] = useState<SubmitStatus>("idle");
   const [message, setMessage] = useState("");
@@ -224,7 +224,7 @@ export function CartPage({ kind, sourceForm, sourcePage, returnLinks, successHre
         <CartCheckoutSuccess message={message} successHref={successHref} successLabel={successLabel} />
       ) : (
         <>
-          {tireItems.length > 0 && <CartItemsGroup title="Шины" items={tireItems} onRemove={cart.removeItem} onQuantityChange={cart.setQuantity} />}
+          {tireItems.length > 0 && <CartItemsGroup title="Шины BIZON" items={tireItems} onRemove={cart.removeItem} onQuantityChange={cart.setQuantity} />}
           {wheelItems.length > 0 && <CartItemsGroup title="Кованые диски" items={wheelItems} onRemove={cart.removeItem} onQuantityChange={cart.setQuantity} />}
           {shopItems.length > 0 && <CartItemsGroup title="Товары BIZON Shop" items={shopItems} onRemove={cart.removeItem} onQuantityChange={cart.setQuantity} />}
 

@@ -4,15 +4,23 @@ import { SiteArrow } from "@/components/SiteArrow/SiteArrow";
 import { BrandingCompare } from "./BrandingCompare";
 import { HOME_SHOP_ZONE_ENTER_ID } from "./homeShopZone";
 import type { HomeBrandingContent } from "@/lib/content/pages/types";
+import { ROUTES } from "@/constants/navigation";
 import styles from "./MainHome.module.css";
+
+const HOMOLOGATION_TITLE = "Омологация";
+const HOMOLOGATION_LEAD = "Адаптация под конкретные требования заказчика";
+const LEGACY_BRANDING_COPY = /бренд|узнаваемост|торговую марку/i;
 
 export function BrandingCampaign({ content }: { content: HomeBrandingContent }) {
   const hasComparison = Boolean(content.beforeImageUrl && content.afterImageUrl);
+  const title = LEGACY_BRANDING_COPY.test(content.title) ? HOMOLOGATION_TITLE : content.title;
+  const lead = LEGACY_BRANDING_COPY.test(content.lead) ? HOMOLOGATION_LEAD : content.lead;
 
   return (
     <section
       id={HOME_SHOP_ZONE_ENTER_ID}
       className={`section section--dark ${styles.branding}`}
+      data-scroll-reveal-group=""
       data-main-chrome-tone="dark"
       data-canvas-tone="dark"
       aria-labelledby="branding-heading"
@@ -31,11 +39,11 @@ export function BrandingCampaign({ content }: { content: HomeBrandingContent }) 
       />
       <div className={styles.brandingOverlay} aria-hidden="true" />
       <div className={styles.inner}>
-        <div className={styles.brandingCopy}>
+        <div className={styles.brandingCopy} data-scroll-reveal="">
           {content.eyebrow ? <p>{content.eyebrow}</p> : null}
-          <h2 id="branding-heading">{content.title}</h2>
-          <p>{content.lead}</p>
-          {content.cta.label && content.cta.href ? <Link className={`btn-accent ${styles.brandingCta}`} href={content.cta.href}>
+          <h2 id="branding-heading">{title}</h2>
+          <p>{lead}</p>
+          {content.cta.label ? <Link className={`btn-accent ${styles.brandingCta}`} href={ROUTES.homologation}>
             {content.cta.label} <SiteArrow />
           </Link> : null}
         </div>

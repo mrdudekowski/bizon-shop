@@ -1,0 +1,526 @@
+{
+  "measuredAt": "2026-11-19T05:01:31.636Z",
+  "origin": "https://mrdudekowski-bizon-shop-931a.twc1.net",
+  "timingNote": "Single sequential samples; decodedBytes is not wire transfer size. Route matches include serialized page data, not proof of browser download.",
+  "marker": {
+    "schema": 1,
+    "revision": "sha256:6480e0c20bc7b28cb5cca00ea2585fa6ee53d65c42920321b79b2c30b9bf7407",
+    "builtAt": "2026-11-19T04:02:36.274Z",
+    "mediaSnapshot": {
+      "manifestPath": "/media-manifest.json",
+      "manifestSha256": "5ca14c646ac6aa239029bd32585d8a6a4dd98c75584000e89ceca9bc69952f08",
+      "mediaCount": 46
+    },
+    "contentSnapshotPath": "/content-snapshot.json"
+  },
+  "pages": [
+    {
+      "path": "/",
+      "status": 200,
+      "decodedBytes": 73096,
+      "elapsedMs": 985,
+      "contentLength": "73096",
+      "encoding": null,
+      "cacheControl": null,
+      "lastModified": "Thu, 19 Nov 2026 04:02:35 GMT"
+    },
+    {
+      "path": "/tire-iq/",
+      "status": 200,
+      "decodedBytes": 93022,
+      "elapsedMs": 589,
+      "contentLength": "93022",
+      "encoding": null,
+      "cacheControl": null,
+      "lastModified": "Thu, 19 Nov 2026 04:02:35 GMT"
+    },
+    {
+      "path": "/models/",
+      "status": 200,
+      "decodedBytes": 51522,
+      "elapsedMs": 236,
+      "contentLength": "51522",
+      "encoding": null,
+      "cacheControl": null,
+      "lastModified": "Thu, 19 Nov 2026 04:02:35 GMT"
+    },
+    {
+      "path": "/shop/",
+      "status": 200,
+      "decodedBytes": 82461,
+      "elapsedMs": 237,
+      "contentLength": "82461",
+      "encoding": null,
+      "cacheControl": null,
+      "lastModified": "Thu, 19 Nov 2026 04:02:35 GMT"
+    }
+  ],
+  "byMime": {
+    "image/png": {
+      "count": 28,
+      "bytes": 53712081
+    },
+    "image/webp": {
+      "count": 16,
+      "bytes": 2294662
+    },
+    "image/jpeg": {
+      "count": 2,
+      "bytes": 311403
+    }
+  },
+  "totalMediaBytes": 56318146,
+  "media": [
+    {
+      "path": "/snapshot-media/49f7d35b2c355b956a4dee9d04c86152a052b01ade9d1eb27457a75cf08717fe.png",
+      "sourceKey": "bizon/media/5b612cb1-3b4d-44ef-9152-f9ee5d57c0e8.png",
+      "mimeType": "image/png",
+      "byteSize": 2854713,
+      "routes": [
+        "/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/bc8cb50c939f4eada1139b982357006110332f1289969f7e2a172c663169a55a.png",
+      "sourceKey": "bizon/media/2b28901b-2df3-4442-aae0-2fcd35c89228.png",
+      "mimeType": "image/png",
+      "byteSize": 2647425,
+      "routes": [
+        "/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/aa428003d09088c3e1f8cb3672b673f1ae0af03d77e0ba7a871cae7453ef96b6.png",
+      "sourceKey": "bizon/media/c425bfa5-4bb3-4ba6-a034-c07ff490d1d2.png",
+      "mimeType": "image/png",
+      "byteSize": 2633598,
+      "routes": [
+        "/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/58cb7fe65c317ca6bb80cbd2bfe886754111ff7711589255ae4b71962c284cbb.png",
+      "sourceKey": "bizon/media/d5fd4482-9651-4060-ba3f-d009540409e2.png",
+      "mimeType": "image/png",
+      "byteSize": 2547871,
+      "routes": [
+        "/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/1290306750797a72355b1d118737499d666172604c3581d9a0d9b1cfb824d46a.png",
+      "sourceKey": "bizon/media/bizon-bastion-detail.png",
+      "mimeType": "image/png",
+      "byteSize": 2368226,
+      "routes": [
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/2a856d269044672f654a5c0a143a97760c10cb58061aecfe70f53f11d9e7a4c5.png",
+      "sourceKey": "bizon/media/bizon-nomad-detail.png",
+      "mimeType": "image/png",
+      "byteSize": 2346245,
+      "routes": [
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/a62f2c5a252416df9ab41acbe83e32be907ba7a1c9ab2f43313ac2ae78795447.png",
+      "sourceKey": "bizon/media/bizon-ember-detail.png",
+      "mimeType": "image/png",
+      "byteSize": 2338687,
+      "routes": [
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/e74ba547fdce18c1a79d946091dc56d5dfeded9da1a6c8fb503a86f3d4654ee6.png",
+      "sourceKey": "bizon/media/bizon-nomad-front.png",
+      "mimeType": "image/png",
+      "byteSize": 2316966,
+      "routes": [
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/c5febcf8297f606eedf527d1ba1087b9650088b1bff00494f7f2d1e7190e7987.png",
+      "sourceKey": "bizon/media/040da2aa-3150-4fcc-930e-0bdce5f0ef7c.png",
+      "mimeType": "image/png",
+      "byteSize": 2271782,
+      "routes": [
+        "/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/e453a9e2215e0b3169cd5f4e35ce6e87b8969c4be6c1ea7165695cb52732ed6e.png",
+      "sourceKey": "bizon/media/bizon-ember-front.png",
+      "mimeType": "image/png",
+      "byteSize": 2251827,
+      "routes": [
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/ec0d54d9f17361b536f4efe177c12dea14172559308c2c2756ddb6366f5cff4e.png",
+      "sourceKey": "bizon/media/bizon-atlas-detail.png",
+      "mimeType": "image/png",
+      "byteSize": 2138139,
+      "routes": [
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/1c0a9beb7f2bfcd75ebef5478543344ea736369bb5e1aae9e051fdbb7e797aef.png",
+      "sourceKey": "bizon/media/bizon-nomad-hero-3q.png",
+      "mimeType": "image/png",
+      "byteSize": 2122869,
+      "routes": [
+        "/",
+        "/tire-iq/",
+        "/models/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/001da767691982a6c9b447e60869ed321073034cd3db0df268e39b392a556524.png",
+      "sourceKey": "bizon/media/bizon-bastion-front.png",
+      "mimeType": "image/png",
+      "byteSize": 2110445,
+      "routes": [
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/da793ea9bc3804ca5ca35b85db78a5091bde0aec36ac140e269f2812a11ff2f0.png",
+      "sourceKey": "bizon/media/bizon-atlas-front.png",
+      "mimeType": "image/png",
+      "byteSize": 2090228,
+      "routes": [
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/0202c3ffabe888d79f164f83789adb11e9c6dad5bc832e7b7b5dcc8c386a6f4f.png",
+      "sourceKey": "bizon/media/bizon-ember-depth-3q.png",
+      "mimeType": "image/png",
+      "byteSize": 2087125,
+      "routes": [
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/1761e9f5da4c5d64b1c2e950982daf1b0f2f4f9acb48a02e638c241e6fac85bc.png",
+      "sourceKey": "bizon/media/bizon-ember-hero-3q.png",
+      "mimeType": "image/png",
+      "byteSize": 2083593,
+      "routes": [
+        "/",
+        "/tire-iq/",
+        "/models/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/b319c37cc0d849eaf639a642da28d5dd6c4e44b1e3ce95cba47b8b80cdab14cd.png",
+      "sourceKey": "bizon/media/bizon-nomad-depth-3q.png",
+      "mimeType": "image/png",
+      "byteSize": 2061262,
+      "routes": [
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/9a6634235af03007575526cf31c6093234c922b1608037aadae04c6f35178464.png",
+      "sourceKey": "bizon/media/bizon-bastion-hero-3q.png",
+      "mimeType": "image/png",
+      "byteSize": 2022290,
+      "routes": [
+        "/",
+        "/tire-iq/",
+        "/models/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/f3b5ba81cc3f3858020deaf868702f8360107abfa4b18e8d76f69bd8bdcf8c59.png",
+      "sourceKey": "bizon/media/tire1.png",
+      "mimeType": "image/png",
+      "byteSize": 2014031,
+      "routes": [
+        "/",
+        "/models/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/bd48b3b867b776a3b6547008f48133aa9d41fd71d757df3e20ebbddd12bcf6bc.png",
+      "sourceKey": "bizon/media/bizon-bastion-depth-3q.png",
+      "mimeType": "image/png",
+      "byteSize": 2000404,
+      "routes": [
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/a7a4abb265fa25358efcd619f253ca3861d4adc5c7b8c419edac897b3e978fba.png",
+      "sourceKey": "bizon/media/bizon-atlas-hero-3q.png",
+      "mimeType": "image/png",
+      "byteSize": 1976310,
+      "routes": [
+        "/",
+        "/tire-iq/",
+        "/models/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/33ff73aab0a7bfb6ffe8b16d919ff82a010af4322504ae8ef410188b99ea5caf.png",
+      "sourceKey": "bizon/media/tire2.png",
+      "mimeType": "image/png",
+      "byteSize": 1954459,
+      "routes": [
+        "/",
+        "/models/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/c10b8653319cf04af5a4a4ef43d23ecf1917096a7d99ca18546142ee54dea3bc.png",
+      "sourceKey": "bizon/media/bizon-atlas-depth-3q.png",
+      "mimeType": "image/png",
+      "byteSize": 1904574,
+      "routes": [
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/767562795255f3e84721812e8035956f446cff8426c8841fb2e3645a0b3cf423.png",
+      "sourceKey": "bizon/media/tire3.png",
+      "mimeType": "image/png",
+      "byteSize": 1829234,
+      "routes": [
+        "/",
+        "/models/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/c507bd7a863fdb668badc7a55f056ee1714c4688c25381647d5d8a4f4246bd52.webp",
+      "sourceKey": "bizon/media/e4728ed8-86e9-4fc0-a945-0a1df79cc245.webp",
+      "mimeType": "image/webp",
+      "byteSize": 311410,
+      "routes": [
+        "/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/bf30d1edbf4a27329332c9d679c9a6bb7919a9713a1a8b156a420918c0f4f985.webp",
+      "sourceKey": "bizon/media/d8b9b247-c8db-483f-b517-cc59a17022e2.webp",
+      "mimeType": "image/webp",
+      "byteSize": 304434,
+      "routes": [
+        "/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/8a5e51b45582f7833da68a7cb73ffb6446af3eb08320daad2f3bfb120089244e.webp",
+      "sourceKey": "bizon/media/b9bb8a5c-eddd-4be6-b974-9ea9ac461c9e.webp",
+      "mimeType": "image/webp",
+      "byteSize": 270318,
+      "routes": [
+        "/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/cca4f0b8322362b57e84b218349efb8eb5a0e8d08d8afa0d76aef26ba7a10b98.webp",
+      "sourceKey": "bizon/media/dccb6100-dce8-4957-94eb-eed711276e9a.webp",
+      "mimeType": "image/webp",
+      "byteSize": 257434,
+      "routes": []
+    },
+    {
+      "path": "/snapshot-media/e5ab4e47cc9aa9afe9e342d4731c4aa05fbcd44775e6d2e2596abcde791d3963.webp",
+      "sourceKey": "bizon/media/be990356-a5b2-4642-a0f7-0020dec262c6.webp",
+      "mimeType": "image/webp",
+      "byteSize": 225572,
+      "routes": [
+        "/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/95ed87f3fbdb127b0f5a9d8b929dada7c39857ce53d92fc1d26cee72c65fffe8.webp",
+      "sourceKey": "bizon/media/88975ba9-ae64-45ab-8670-87c9a8de99f6.webp",
+      "mimeType": "image/webp",
+      "byteSize": 209230,
+      "routes": []
+    },
+    {
+      "path": "/snapshot-media/ebe4df93f638009e7dfa91dc8f1e3c2c2d2a8c91201e68d9a9aa2654e88b49aa.webp",
+      "sourceKey": "bizon/media/2ba825c9-4c17-4b9d-9251-6c7e5d1f2c64.webp",
+      "mimeType": "image/webp",
+      "byteSize": 207648,
+      "routes": [
+        "/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/8b4a0d801ebe923ab217654b77b013f002a471112ef7d036111d52e4c1f8605c.jpg",
+      "sourceKey": "bizon/media/e58d9d01-9c3f-45ed-9cea-75532c768ba7.jpg",
+      "mimeType": "image/jpeg",
+      "byteSize": 201816,
+      "routes": [
+        "/",
+        "/models/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/35f39a52e6adb516439f022a0a60a787465bd6a12968302c70164eb14d1f3289.png",
+      "sourceKey": "bizon/media/car-comfort.png",
+      "mimeType": "image/png",
+      "byteSize": 195363,
+      "routes": [
+        "/",
+        "/tire-iq/",
+        "/models/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/98eb0f9852c0331524f3223631797e166685ee4b833a272359807d4f7089b224.png",
+      "sourceKey": "bizon/media/oils-spare-parts.png",
+      "mimeType": "image/png",
+      "byteSize": 193662,
+      "routes": [
+        "/",
+        "/tire-iq/",
+        "/models/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/3077bdd54e7df7cea804da43f58c71f93689fed39453cc55c44d87728d942228.png",
+      "sourceKey": "bizon/media/trailers.png",
+      "mimeType": "image/png",
+      "byteSize": 193496,
+      "routes": [
+        "/",
+        "/tire-iq/",
+        "/models/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/cf659646140a0eb98186a03229bff72b320e02a559feb58424ab2ea996a2722d.webp",
+      "sourceKey": "bizon/media/d5aa8cef-7813-4bc8-8f1a-4d67f195afaf.webp",
+      "mimeType": "image/webp",
+      "byteSize": 161636,
+      "routes": [
+        "/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/624cad3df4b29f8026fc6a6db766fa24535fd72a0f626232940847567eb279d7.png",
+      "sourceKey": "bizon/media/camping-travel.png",
+      "mimeType": "image/png",
+      "byteSize": 157257,
+      "routes": [
+        "/",
+        "/tire-iq/",
+        "/models/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/61e817f99e74fec3ee6b6ef15f8dd9120de35bc41942425f3bb6b45abaac6a3a.webp",
+      "sourceKey": "bizon/media/30b05589-4a56-446b-b926-9e8f839e33e4.webp",
+      "mimeType": "image/webp",
+      "byteSize": 141470,
+      "routes": []
+    },
+    {
+      "path": "/snapshot-media/ce613f7c162c573992f76e55b0ab221dd388770631564e8b1cd5b7b882efc410.webp",
+      "sourceKey": "bizon/media/17176701-65d9-4782-af36-21545ab3a6cf.webp",
+      "mimeType": "image/webp",
+      "byteSize": 139268,
+      "routes": []
+    },
+    {
+      "path": "/snapshot-media/4ae1c2538ab6e104b7e119515917d9b856f7ef22ab37f623ad6b4ced4224e1f1.jpg",
+      "sourceKey": "bizon/media/8b12ca99-97b8-4624-94f7-95e8d579bb69.jpg",
+      "mimeType": "image/jpeg",
+      "byteSize": 109587,
+      "routes": [
+        "/",
+        "/models/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/ea2c23fe3e390ce7f7afac8f68ae65710ec03f06b0c391a3be83bcbd76b25812.webp",
+      "sourceKey": "bizon/media/1ec1bf72-5e46-4ec3-aa55-a2ba55029746.webp",
+      "mimeType": "image/webp",
+      "byteSize": 56034,
+      "routes": [
+        "/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/da2ce82f4413889a54a7394c135f87500a3f2c5ce4627667d83f8249d67e43f0.webp",
+      "sourceKey": "bizon/media/72b29316-a4d4-4204-86c6-8cca44914d00.webp",
+      "mimeType": "image/webp",
+      "byteSize": 2648,
+      "routes": [
+        "/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/5c314cc70d250e4694bc0130493fb07e62c2b329a41d4d43cb56d9cc2852f8e7.webp",
+      "sourceKey": "bizon/media/328ff1b7-f5bc-4faf-8fee-3232812ad0ed.webp",
+      "mimeType": "image/webp",
+      "byteSize": 2586,
+      "routes": [
+        "/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/bb1037edcf5cf96c08c850de0dd7d639765a97afc4e7d5e173eb09efa9542e00.webp",
+      "sourceKey": "bizon/media/cce6b172-3868-4c3d-a855-53caafca0fdf.webp",
+      "mimeType": "image/webp",
+      "byteSize": 2006,
+      "routes": [
+        "/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/fbcd08f859289f87f1931457de617c87702d50b76e214b498e7365b309c13f86.webp",
+      "sourceKey": "bizon/media/22f7b5c6-f4bd-4939-a469-e2c74da8b599.webp",
+      "mimeType": "image/webp",
+      "byteSize": 1932,
+      "routes": [
+        "/",
+        "/shop/"
+      ]
+    },
+    {
+      "path": "/snapshot-media/606b633938028d602a5895933f277e7b4c96c6572f49ea51474f8394a8829e51.webp",
+      "sourceKey": "bizon/media/04fb850e-6ca7-47ee-ad88-a1fce6f9884b.webp",
+      "mimeType": "image/webp",
+      "byteSize": 1036,
+      "routes": [
+        "/",
+        "/shop/"
+      ]
+    }
+  ]
+}

@@ -52,8 +52,8 @@ describe("wheel catalog filters", () => {
   it("combines filters on one variant and returns only its model", () => {
     expect(
       filterWheelModels(models, variants, {
-        diameter: "18",
-        pcd: "6×139.7",
+        diameter: ["18"],
+        pcd: ["6×139.7"],
       }).map((model) => model.id),
     ).toEqual(["atlas"]);
   });
@@ -61,8 +61,8 @@ describe("wheel catalog filters", () => {
   it("does not match a model by combining different variants", () => {
     expect(
       filterWheelModels(models, variants, {
-        diameter: "17",
-        offsetET: "10",
+        diameter: ["17"],
+        offsetET: ["10"],
       }),
     ).toEqual([]);
   });
@@ -77,13 +77,13 @@ describe("wheel catalog filters", () => {
 
   it("filters by model series even when no variant dimensions are published", () => {
     expect(
-      filterWheelModels(models, [], { series: "Bronze" }).map((model) => model.id),
+      filterWheelModels(models, [], { series: ["Bronze"] }).map((model) => model.id),
     ).toEqual(["ember"]);
   });
 
   it("combines model style with technical variant filters", () => {
     expect(
-      filterWheelModels(models, variants, { designStyle: "Street", diameter: "18" }),
+      filterWheelModels(models, variants, { designStyle: ["Street"], diameter: ["18"] }),
     ).toEqual([]);
   });
 
@@ -94,6 +94,6 @@ describe("wheel catalog filters", () => {
         models,
         variants,
       ),
-    ).toEqual({ diameter: "17" });
+    ).toEqual({ diameter: ["17"] });
   });
 });

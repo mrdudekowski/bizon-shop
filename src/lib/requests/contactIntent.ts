@@ -1,4 +1,4 @@
-import type { SourceForm } from "@/types/requestItem";
+import type { RequestItemInput, SourceForm } from "@/types/requestItem";
 
 export type ContactSubject =
   | "branding"
@@ -6,7 +6,8 @@ export type ContactSubject =
   | "warranty"
   | "tire-selection"
   | "procurement"
-  | "wheel-selection";
+  | "wheel-selection"
+  | "bizon-center";
 
 export type ContactIntent = {
   subject?: ContactSubject;
@@ -16,7 +17,40 @@ export type ContactIntent = {
   formEyebrow: string;
   formHeading: string;
   summaryLabel?: string;
+  item?: RequestItemInput;
 };
+
+export type TireInquiryLink = {
+  id: string | number;
+  slug: string;
+  typeSlug: string;
+  name: string;
+  modelPath: string;
+};
+
+export function buildTireInquiryHref(model: TireInquiryLink): string {
+  const query = [
+    ["subject", "tire-selection"],
+    ["modelId", String(model.id)],
+    ["model", model.slug],
+    ["type", model.typeSlug],
+    ["modelName", model.name],
+    ["modelPath", model.modelPath],
+  ].map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join("&");
+  return `/contact?${query}`;
+}
+
+function safeTireModelPath(value: string | null, typeSlug: string, modelSlug: string): string {
+  const fallback = `/models/${typeSlug}/${modelSlug}`;
+  if (!value) return fallback;
+  try {
+    const url = new URL(value, "https://bizon.invalid");
+    if (url.origin !== "https://bizon.invalid" || !url.pathname.startsWith("/models/")) return fallback;
+    return `${url.pathname}${url.search}`;
+  } catch {
+    return fallback;
+  }
+}
 
 const SUBJECT_MAP: Record<ContactSubject, Omit<ContactIntent, "subject">> = {
   branding: {
@@ -47,8 +81,8 @@ const SUBJECT_MAP: Record<ContactSubject, Omit<ContactIntent, "subject">> = {
     sourceForm: "tire_selection",
     title: "Запросить предложение по шинам",
     description: "Опишите технику и условия — специалист BIZON проверит модели, совместимость и наличие.",
-    formEyebrow: "Заявка по шинам",
-    formHeading: "Оставьте контакт для проверки",
+    formEyebrow: "Связаться с BIZON",
+    formHeading: "Обсудим вашу задачу",
     summaryLabel: "Заявка по шинам",
   },
   procurement: {
@@ -67,12 +101,20 @@ const SUBJECT_MAP: Record<ContactSubject, Omit<ContactIntent, "subject">> = {
     formHeading: "Заявка на подбор дисков",
     summaryLabel: "Подбор дисков",
   },
+  "bizon-center": {
+    sourceForm: "bizon_center",
+    title: "Связаться с BIZON Center",
+    description: "Оставьте контакты, чтобы обсудить направление BIZON Center.",
+    formEyebrow: "BIZON Center",
+    formHeading: "Связаться с BIZON",
+    summaryLabel: "Заявка BIZON Center",
+  },
 };
 
 const GENERIC_INTENT: ContactIntent = {
   sourceForm: "contact",
   title: "Контакты",
-  description: "Расчёт, консультация по шинам и вопросы для fleet-операторов.",
+  description: "Расчёт и консультация по шинам.",
   formEyebrow: "Связаться с BIZON",
   formHeading: "Обсудим вашу задачу",
 };
@@ -85,9 +127,28 @@ function asSubject(value: string | null | undefined): ContactSubject | undefined
 
 /** Parse contact intent from URL search params. Unknown subjects fall back to generic contact. */
 export function resolveContactIntent(source: Pick<URLSearchParams, "get">): ContactIntent {
-  const subject = asSubject(source.get("subject"));
+  const modelId = source.get("modelId")?.trim();
+  const modelSlug = source.get("model")?.trim();
+  const modelType = source.get("type")?.trim();
+  const modelName = source.get("modelName")?.trim();
+  const modelPath = source.get("modelPath");
+  const modelItem: RequestItemInput | undefined =
+    modelId && /^\d+$/.test(modelId) && modelSlug && /^[a-z0-9][a-z0-9-]{0,119}$/i.test(modelSlug)
+      && modelType && /^[a-z0-9][a-z0-9-]{0,119}$/i.test(modelType)
+      ? {
+          itemType: "tire",
+          itemId: modelId,
+          name: (modelName || modelSlug).slice(0, 200),
+          slug: modelSlug,
+          parentSlug: modelType,
+          url: safeTireModelPath(modelPath, modelType, modelSlug),
+          quantity: 1,
+          priceOnRequest: true,
+        }
+      : undefined;
+  const subject = asSubject(source.get("subject")) ?? (modelItem ? "tire-selection" : undefined);
   if (subject) {
-    return { subject, ...SUBJECT_MAP[subject] };
+    return { subject, ...SUBJECT_MAP[subject], ...(modelItem ? { item: modelItem } : {}) };
   }
   return GENERIC_INTENT;
 }

@@ -20,7 +20,7 @@ type QuickOrderSectionProps = {
 export function QuickOrderSection({ baseItem, variants = [], heading }: QuickOrderSectionProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const variantId = searchParams.get("variant");
+  const variantId = searchParams?.get("variant");
 
   const item = useMemo(() => {
     const selected = variants.find((variant) => variant.id === variantId);

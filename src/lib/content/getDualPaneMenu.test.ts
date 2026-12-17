@@ -3,135 +3,63 @@ import {
   buildMainDualPaneMenuSections,
   buildShopDualPaneMenuSections,
 } from "./buildDualPaneMenu";
-import { shopCategoryIconUrl } from "./shopCategoryPresentation";
-import type { CmsTireModel, CmsWheelModel } from "./types";
-
-const model = {
-  id: "1",
-  slug: "dsr158",
-  name: "DSR158",
-  tireTypeSlug: "tbr",
-  tireTypeName: "TBR",
-  applicationTypes: ["regional"],
-  brand: "BIZON",
-  descriptionShort: "short",
-  descriptionLong: "long",
-  gallery: [],
-  advantages: [{ key: "economy", title: "Economy" }],
-  documents: [],
-  selectionAxles: [],
-  showInMenu: true,
-  menuOrder: 1,
-  imageUrl: "/tire.png",
-} as CmsTireModel;
+import type { CmsWheelModel } from "./types";
 
 describe("buildMainDualPaneMenuSections", () => {
-  it("keeps locked section order and default-related ids", () => {
-    const sections = buildMainDualPaneMenuSections({
-      models: [model],
-      articles: [
-        {
-          slug: "guide",
-          title: "Guide",
-          excerpt: "Excerpt",
-          publishedAt: "2026-01-01",
-          content: null,
-          showInMenu: true,
-          menuOrder: 0,
-        },
-      ],
-      categories: [
-        {
-          slug: "pritsepy",
-          name: "Прицепы",
-          description: "",
-          imageUrl: "/cms/trailer.png",
-          showInMenu: true,
-          sortOrder: 0,
-        },
-      ],
-    });
+  it("keeps the protocol-approved order and direct links for informational areas", () => {
+    const sections = buildMainDualPaneMenuSections({ tireTypes: [] });
 
     expect(sections.map((section) => section.id)).toEqual([
       "models",
+      "cooperation",
       "shop",
-      "branding",
       "tire-iq",
-      "about",
+      "bizon-center",
+      "bizon",
     ]);
-    expect(sections[0]?.footerLink?.href).toBe("/models");
-    expect(sections[0]?.items[0]).toMatchObject({
-      title: "DSR158",
-      href: "/models/tbr/regional/dsr158",
-      imageUrl: "/images/hero/dsr158.png",
-      pills: ["TBR"],
-      advantages: [{ key: "economy", title: "Economy" }],
+    expect(sections.find((section) => section.id === "bizon-center")).toMatchObject({ href: "/bizon-center", items: [] });
+    expect(sections.find((section) => section.id === "shop")).toMatchObject({ href: "/shop", items: [] });
+    expect(sections.find((section) => section.id === "tire-iq")).toMatchObject({ href: "/tire-iq", items: [] });
+    expect(sections.find((section) => section.id === "bizon")).toMatchObject({
+      label: "BIZON",
+      items: [
+        { title: "История бренда", href: "/about" },
+        { title: "Контакты", href: "/contact" },
+        { title: "Стать поставщиком", href: "/become-a-supplier" },
+      ],
     });
-    const about = sections.find((section) => section.id === "about");
-    expect(about?.items.map((item) => item.id)).toEqual([
-      "about-page",
-      "contact",
-      "warranty",
-      "supplier",
-      "delivery",
-      "payment",
-    ]);
-    expect(about?.items.map((item) => ({ title: item.title, href: item.href }))).toEqual([
-      { title: "О компании", href: "/about" },
-      { title: "Контакты", href: "/contact" },
-      { title: "Гарантия и возврат", href: "/warranty" },
-      { title: "Стать поставщиком", href: "/become-a-supplier" },
-      { title: "Доставка", href: "/delivery" },
-      { title: "Оплата", href: "/payment" },
-    ]);
-    expect(sections.find((section) => section.id === "shop")?.items.map((item) => item.id)).toEqual([
-      "shop-home",
-      "shop-wheels",
-      "shop-categories",
-    ]);
-    expect(sections.find((section) => section.id === "branding")).toMatchObject({
-      id: "branding",
-      href: "/branding",
-      items: [],
+    expect(sections.find((section) => section.id === "cooperation")).toMatchObject({
+      label: "Сотрудничество",
+      items: [
+        { title: "Найти дилера", href: "/bizon-center" },
+        { title: "Омологация", href: "/homologation" },
+        { title: "Восстановление и утилизация", href: "/recovery" },
+      ],
     });
   });
 
-  it("caps Tire IQ menu items at first 5 articles", () => {
-    const sections = buildMainDualPaneMenuSections({
-      models: [],
-      articles: Array.from({ length: 8 }, (_, index) => ({
-        slug: `article-${index + 1}`,
-        title: `Article ${index + 1}`,
-        excerpt: "",
-        publishedAt: "2026-01-01",
-        content: null,
-        showInMenu: true,
-        menuOrder: index,
-      })),
-      categories: [],
-    });
+  it("does not render a second-level article list under Tire IQ", () => {
+    const sections = buildMainDualPaneMenuSections({ tireTypes: [] });
     const tireIq = sections.find((section) => section.id === "tire-iq");
-    expect(tireIq?.items).toHaveLength(5);
-    expect(tireIq?.footerLink).toEqual({ label: "Все материалы", href: "/tire-iq" });
+    expect(tireIq).toMatchObject({ href: "/tire-iq", items: [] });
+    expect(tireIq?.footerLink).toBeUndefined();
   });
 
-  it("lists every published model, not only showInMenu", () => {
-    const hidden = { ...model, id: "2", slug: "dsr177", name: "DSR177", showInMenu: false, menuOrder: 0 };
+  it("keeps tire types in CMS-provided order without client-side sorting", () => {
     const sections = buildMainDualPaneMenuSections({
-      models: [model, hidden],
-      articles: [],
-      categories: [],
+      tireTypes: [
+        { slug: "otr", name: "OTR", description: "", shortDescription: "", sortOrder: 2, showInMenu: true },
+        { slug: "tbr", name: "TBR", description: "", shortDescription: "", sortOrder: 1, showInMenu: true },
+      ],
     });
-    expect(sections[0]?.items.map((item) => item.title)).toEqual(["DSR177", "DSR158"]);
+    expect(sections[0]?.items.map((item) => item.href)).toEqual(["/models/otr", "/models/tbr"]);
   });
 
-  it("keeps the catalog photo when no hero cutout exists", () => {
+  it("keeps the published CMS image for direction cards", () => {
     const sections = buildMainDualPaneMenuSections({
-      models: [{ ...model, slug: "custom-model" }],
-      articles: [],
-      categories: [],
+      tireTypes: [{ slug: "tbr", name: "TBR", description: "", shortDescription: "", sortOrder: 0, showInMenu: true, imageUrl: "/cms-tbr.jpg" }],
     });
-    expect(sections[0]?.items[0]?.imageUrl).toBe("/tire.png");
+    expect(sections[0]?.items[0]?.imageUrl).toBe("/cms-tbr.jpg");
   });
 });
 

@@ -2,7 +2,9 @@ import type { MetadataRoute } from "next";
 import {
   getAllShopProductSlugs,
   getShopCategories,
-  getAllTireIQSlugs,
+  getTireIQArticles,
+  getTireIqCategories,
+  getTireIqArticlesByCategory,
   getAllTireTypeSlugs,
   getTireModelsByTypeSlug,
   getAllWheelModelRouteParams,
@@ -35,9 +37,9 @@ const OPTIONAL_CMS_PAGE_ROUTES = [
   { path: ROUTES.warranty, key: "warranty" },
   { path: ROUTES.about, key: "about" },
   { path: ROUTES.supplier, key: "become-a-supplier" },
-  { path: ROUTES.delivery, key: "delivery" },
+  { path: ROUTES.recovery, key: "delivery" },
   { path: ROUTES.payment, key: "payment" },
-  { path: ROUTES.branding, key: "branding" },
+  { path: ROUTES.homologation, key: "branding" },
   { path: ROUTES.privacyPolicy, key: "privacy-policy" },
   { path: ROUTES.shopDelivery, key: "shop-delivery" },
   { path: ROUTES.shopPayment, key: "shop-payment" },
@@ -49,12 +51,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
 
   const loaded = await loadPublished(async () => {
-    const [productSlugs, shopCategories, tireTypeSlugs, articleSlugs, wheelTypeSlugs, wheelModelRoutes, optionalPages] =
+    const [productSlugs, shopCategories, tireTypeSlugs, articles, tireIqCategories, wheelTypeSlugs, wheelModelRoutes, optionalPages] =
       await Promise.all([
         getAllShopProductSlugs(),
         getShopCategories(),
         getAllTireTypeSlugs(),
-        getAllTireIQSlugs(),
+        getTireIQArticles(),
+        getTireIqCategories(),
         getAllWheelTypeSlugs(),
         getAllWheelModelRouteParams(),
         Promise.all(OPTIONAL_CMS_PAGE_ROUTES.map(async ({ path, key }) => ({
@@ -69,11 +72,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         models: await getTireModelsByTypeSlug(tireTypeSlug),
       })),
     );
+    const tireIqArticlesByCategory = await Promise.all(tireIqCategories.map(async (category) => ({
+      categorySlug: category.slug,
+      articleSlugs: (await getTireIqArticlesByCategory(category.slug)).map((article) => article.slug),
+    })));
     return {
       productSlugs,
       shopCategories,
       tireTypeSlugs,
-      articleSlugs,
+      articleSlugs: articles.filter((article) => !article.categorySlug).map((article) => article.slug),
+      tireIqCategories,
+      tireIqArticlesByCategory,
       wheelTypeSlugs,
       wheelModelRoutes,
       tireModelsByType,
@@ -86,6 +95,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     shopCategories,
     tireTypeSlugs,
     articleSlugs,
+    tireIqCategories,
+    tireIqArticlesByCategory,
     wheelTypeSlugs,
     wheelModelRoutes,
     tireModelsByType,
@@ -96,6 +107,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         shopCategories: [],
         tireTypeSlugs: [],
         articleSlugs: [],
+        tireIqCategories: [],
+        tireIqArticlesByCategory: [],
         wheelTypeSlugs: [],
         wheelModelRoutes: [],
         tireModelsByType: [],
@@ -181,14 +194,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  if (articleSlugs.length > 0) {
+  if (articleSlugs.length > 0 || tireIqCategories.length > 0) {
     entries.push(listRouteEntry(siteUrl, SITEMAP_CONTENT_LIST_ROUTES.tireIq));
+    for (const category of tireIqCategories) {
+      entries.push(listRouteEntry(siteUrl, `/tire-iq/${category.slug}`));
+    }
     for (const slug of articleSlugs) {
       entries.push({
         url: publicRouteUrl(siteUrl, `/tire-iq/${slug}`),
         changeFrequency: "monthly",
         priority: 0.6,
       });
+    }
+    for (const category of tireIqArticlesByCategory) {
+      for (const articleSlug of category.articleSlugs) {
+        entries.push(listRouteEntry(siteUrl, `/tire-iq/${category.categorySlug}/${articleSlug}`));
+      }
     }
   }
 

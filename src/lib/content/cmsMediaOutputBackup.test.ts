@@ -22,19 +22,23 @@ describe("preserveCmsMediaBuildOutput", () => {
     const root = await createRoot();
     await mkdir(path.join(root, "out"), { recursive: true });
     await mkdir(path.join(root, ".content-snapshot-previous"), { recursive: true });
+    await mkdir(path.join(root, ".next-cms-media-e2e"), { recursive: true });
     await writeFile(path.join(root, "out", "index.html"), "canonical local site");
     await writeFile(path.join(root, ".content-snapshot-previous", "content-snapshot.json"), "canonical previous snapshot");
+    await writeFile(path.join(root, ".next-cms-media-e2e", "BUILD_ID"), "canonical build state");
 
     const restore = await preserveCmsMediaBuildOutput(root);
     await rm(path.join(root, "out"), { recursive: true, force: true });
     await mkdir(path.join(root, "out"), { recursive: true });
     await writeFile(path.join(root, "out", "index.html"), "E2E database site");
     await rm(path.join(root, ".content-snapshot-previous"), { recursive: true, force: true });
+    await rm(path.join(root, ".next-cms-media-e2e"), { recursive: true, force: true });
 
     await restore();
 
     await expect(readFile(path.join(root, "out", "index.html"), "utf8")).resolves.toBe("canonical local site");
     await expect(readFile(path.join(root, ".content-snapshot-previous", "content-snapshot.json"), "utf8")).resolves.toBe("canonical previous snapshot");
+    await expect(readFile(path.join(root, ".next-cms-media-e2e", "BUILD_ID"), "utf8")).resolves.toBe("canonical build state");
   });
 
   it("removes the E2E export when there was no local export to preserve", async () => {

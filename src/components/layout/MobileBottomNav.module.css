@@ -1,3 +1,5 @@
+@reference "../../app/globals.css";
+
 .nav {
   position: fixed;
   z-index: 80;
@@ -22,6 +24,9 @@
   box-shadow: var(--shadow-floating, 0 12px 36px color-mix(in srgb, var(--bizon-neutral-900) 16%, transparent));
   backdrop-filter: blur(20px) saturate(135%);
 }
+
+.navMain { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.navShop { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 .item {
   display: flex;
@@ -53,6 +58,6 @@
 .labelActive { color: var(--color-link-hover, var(--bizon-coral-500)); font-weight: var(--weight-semibold); }
 .badge { position: absolute; top: -5px; right: -9px; display: grid; min-width: 16px; height: 16px; padding: 0 4px; place-items: center; border: 1px solid var(--bizon-white); border-radius: 999px; background: var(--bizon-coral-500); color: var(--bizon-white); font-size: 9px; font-weight: var(--weight-extrabold); line-height: 1; }
 
-@media (max-width: 767px) { .nav { display: grid; } }
-@media (max-height: 430px) and (max-width: 767px) { .nav { display: none; } }
+@media (width < theme(--breakpoint-tablet-layout)) { .nav { display: grid; } }
+@media (max-height: 430px) and (width < theme(--breakpoint-tablet-layout)) { .nav { display: none; } }
 @media (prefers-reduced-transparency: reduce) { .nav { background: var(--color-surface, var(--bizon-white)); backdrop-filter: none; } }

@@ -15,6 +15,7 @@ export const PAGE_KEYS = [
   "shop-payment",
   "shop-warranty",
   "shop-become-a-supplier",
+  "bizon-center",
 ] as const;
 
 export type PageKey = (typeof PAGE_KEYS)[number];

@@ -4,6 +4,14 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Shared responsive transitions; consumers are mapped in the responsive SOT plan. */
+@theme static {
+  --breakpoint-form-layout: 40rem;
+  --breakpoint-tablet-layout: 48rem;
+  --breakpoint-desktop-layout: 64rem;
+  --breakpoint-wide-layout: 80rem;
+}
+
 /* Box-sizing reset - обеспечивает предсказуемые размеры элементов, включая padding и border */
 *,
 *::before,
@@ -235,21 +243,21 @@ h6 .bizon-word-emphasis {
   --color-card-foreground: var(--color-foreground);
 }
 
-@media (max-width: 767px) {
+@media (width < theme(--breakpoint-tablet-layout)) {
   :root {
     --chrome-inset-top: max(8px, env(safe-area-inset-top, 0px));
     --chrome-bar-height: 64px;
   }
 }
 
-@media (min-width: 768px) {
+@media (width >= theme(--breakpoint-tablet-layout)) {
   :root {
     --page-gutter: 40px;
     --section-space: 96px;
   }
 }
 
-@media (min-width: 1280px) {
+@media (width >= theme(--breakpoint-wide-layout)) {
   :root {
     --page-gutter: 64px;
     --section-space: 120px;
@@ -484,10 +492,10 @@ a {
 }
 
 .page--with-mobile-nav { padding-bottom: 0; }
-@media (max-width: 767px) {
+@media (width < theme(--breakpoint-tablet-layout)) {
   .page--with-mobile-nav { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 }
-@media (max-width: 767px) and (max-height: 430px) {
+@media (width < theme(--breakpoint-tablet-layout)) and (max-height: 430px) {
   .page--with-mobile-nav { padding-bottom: 0; }
 }
 
@@ -898,7 +906,7 @@ h1.section-title {
   min-width: 0;
 }
 
-@media (max-width: 767px) {
+@media (width < theme(--breakpoint-tablet-layout)) {
   .breadcrumbs li:not(:nth-last-child(-n + 2)) { display: none; }
   .breadcrumbs li:nth-last-child(2) > span[aria-hidden="true"] { display: none; }
 }
@@ -918,14 +926,14 @@ h1.section-title {
   gap: 1rem;
 }
 
-@media (min-width: 768px) {
+@media (width >= theme(--breakpoint-tablet-layout)) {
   .section-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
   }
 }
 
-@media (min-width: 1024px) {
+@media (width >= theme(--breakpoint-desktop-layout)) {
   .section-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1155,7 +1163,7 @@ h1.section-title {
   color: var(--color-foreground);
 }
 
-@media (max-width: 767px) {
+@media (width < theme(--breakpoint-tablet-layout)) {
   .lexical-content {
     width: 100%;
     max-width: 100%;
@@ -1321,7 +1329,7 @@ textarea.field-input {
   font-size: var(--type-caption);
 }
 
-@media (min-width: 768px) {
+@media (width >= theme(--breakpoint-tablet-layout)) {
   .footer-content {
     grid-template-columns: minmax(0, 2fr) repeat(2, minmax(150px, 1fr));
   }
@@ -1332,7 +1340,16 @@ textarea.field-input {
   }
 }
 
-/* Плавающая кнопка «наверх» — появляется после секции с каруселью */
+/* Кнопка «наверх»: на главной находится рядом с подвалом, на внутренних страницах плавает при прокрутке. */
+.back-to-top-placement--near-footer {
+  display: flex;
+  justify-content: center;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
 .back-to-top {
   position: fixed;
   right: max(20px, env(safe-area-inset-right, 0px));
@@ -1363,6 +1380,27 @@ textarea.field-input {
   box-shadow: 0 4px 16px color-mix(in srgb, var(--bizon-neutral-900) 12%, transparent);
 }
 
+.back-to-top.back-to-top--near-footer {
+  position: static;
+  flex-direction: column;
+  flex: 0 0 auto;
+  gap: 0;
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+  color: var(--bizon-white);
+  font: inherit;
+  font-size: var(--type-small);
+  font-weight: var(--weight-semibold);
+  padding: 0 8px;
+}
+
 .back-to-top--visible {
   opacity: 1;
   visibility: visible;
@@ -1375,6 +1413,22 @@ textarea.field-input {
   box-shadow: 0 6px 20px color-mix(in srgb, var(--bizon-neutral-900) 16%, transparent);
 }
 
+.back-to-top--near-footer:hover {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--bizon-coral-500);
+}
+
+.back-to-top--near-footer svg {
+  transform-origin: center;
+  transition: transform var(--transition-fast);
+}
+
+.back-to-top--near-footer:hover svg {
+  transform: scale(1.25);
+}
+
 .back-to-top--visible:active {
   transform: var(--transform-active-press);
 }
@@ -1384,7 +1438,7 @@ textarea.field-input {
   outline-offset: var(--focus-offset);
 }
 
-@media (max-width: 767px) {
+@media (width < theme(--breakpoint-tablet-layout)) {
   .back-to-top {
     right: max(24px, env(safe-area-inset-right, 0px));
     width: 40px;
@@ -1392,7 +1446,7 @@ textarea.field-input {
   }
 }
 
-@media (min-width: 768px) {
+@media (width >= theme(--breakpoint-tablet-layout)) {
   .back-to-top {
     right: max(40px, env(safe-area-inset-right, 0px));
     bottom: max(32px, env(safe-area-inset-bottom, 0px));
@@ -1428,7 +1482,31 @@ textarea.field-input {
 }
 
 /* Уважаем предпочтения пользователей с вестибулярными расстройствами - отключаем анимации для предотвращения тошноты и головокружения */
+[data-scroll-reveal][data-scroll-reveal-state="pending"] {
+  opacity: 0;
+  translate: 0 18px;
+  transition: opacity 620ms cubic-bezier(0.22, 1, 0.36, 1),
+    translate 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: min(calc(var(--scroll-reveal-order, 0) * 90ms), 450ms);
+  will-change: opacity, translate;
+}
+
+[data-scroll-reveal][data-scroll-reveal-state="visible"] {
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity 620ms cubic-bezier(0.22, 1, 0.36, 1),
+    translate 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: min(calc(var(--scroll-reveal-order, 0) * 90ms), 450ms);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  [data-scroll-reveal][data-scroll-reveal-state] {
+    opacity: 1;
+    translate: none;
+    transition: none;
+    will-change: auto;
+  }
+
   html {
     scroll-behavior: auto;
   }
@@ -1461,13 +1539,13 @@ img.responsiveFocalImage {
   object-position: var(--focal-desktop, 50% 50%);
 }
 
-@media (min-width: 768px) and (max-width: 1279px) {
+@media (width >= theme(--breakpoint-tablet-layout)) and (width < theme(--breakpoint-wide-layout)) {
   img.responsiveFocalImage {
     object-position: var(--focal-tablet, 50% 50%);
   }
 }
 
-@media (max-width: 767px) {
+@media (width < theme(--breakpoint-tablet-layout)) {
   img.responsiveFocalImage {
     object-position: var(--focal-mobile, 50% 50%);
   }

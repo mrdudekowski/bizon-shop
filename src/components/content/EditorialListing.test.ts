@@ -9,14 +9,14 @@ const axleArticle: EditorialListingItem = {
   key: "axle-role",
   href: "/tire-iq/axle-role-in-tire-selection/",
   title: "Роль оси",
-  taxonomy: ["axles"],
+  taxonomy: ["expert-articles"],
 };
 
 const pressureArticle: EditorialListingItem = {
   key: "pressure",
   href: "/tire-iq/fleet-pressure-log-method/",
   title: "Журнал давления",
-  taxonomy: ["pressure"],
+  taxonomy: ["operation-maintenance"],
 };
 
 function renderListing(items: EditorialListingItem[], activeTopic?: string) {
@@ -69,8 +69,22 @@ describe("EditorialListing media", () => {
 });
 
 describe("EditorialListing topic", () => {
+  it("keeps all six protocol topics visible when there are no published articles", () => {
+    const html = renderListing([]);
+    for (const topic of [
+      "production-technology",
+      "operation-maintenance",
+      "industry-news",
+      "test-results",
+      "expert-articles",
+      "brand-publications",
+    ]) expect(html).toContain(`data-topic-filter="${topic}"`);
+    expect(html).toContain("Технологии производства шин");
+    expect(html).toContain("Публикации о бренде в специализированных изданиях");
+  });
+
   it("rendersOnlyArticlesMatchingTheSelectedTopic", () => {
-    const html = renderListing([axleArticle, pressureArticle], "axles");
+    const html = renderListing([axleArticle, pressureArticle], "expert-articles");
 
     expect(articleTag(html, "Роль оси")).not.toMatch(/\shidden(?:=|"|\s|>)/);
     expect(articleTag(html, "Журнал давления")).toMatch(/\shidden(?:=|"|\s|>)/);
@@ -79,14 +93,14 @@ describe("EditorialListing topic", () => {
   });
 
   it("marksTheSelectedTopicInVisualAndAriaState", () => {
-    const html = renderListing([axleArticle, pressureArticle], "axles");
-    const axlesChip = html.match(/<a\b([^>]*data-topic-filter="axles"[^>]*)>/);
+    const html = renderListing([axleArticle, pressureArticle], "expert-articles");
+    const expertArticlesChip = html.match(/<a\b([^>]*data-topic-filter="expert-articles"[^>]*)>/);
     const allTopicsChip = html.match(/<a\b([^>]*data-topic-filter=""[^>]*)>/);
 
-    expect(axlesChip).not.toBeNull();
+    expect(expertArticlesChip).not.toBeNull();
     expect(allTopicsChip).not.toBeNull();
-    expect(axlesChip![1]).toContain('aria-current="page"');
-    expect(axlesChip![1]).toContain(styles.taxonomyLinkActive);
+    expect(expertArticlesChip![1]).toContain('aria-current="page"');
+    expect(expertArticlesChip![1]).toContain(styles.taxonomyLinkActive);
     expect(allTopicsChip![1]).not.toContain('aria-current="page"');
     expect(allTopicsChip![1]).not.toContain(styles.taxonomyLinkActive);
     expect(allTopicsChip![1]).toContain(styles.taxonomyLink);
@@ -97,8 +111,8 @@ describe("EditorialListing topic", () => {
       ...axleArticle,
       imageUrl: null,
       showImage: false,
-    }], "axles");
-    const emptyTopic = renderListing([pressureArticle], "axles");
+    }], "expert-articles");
+    const emptyTopic = renderListing([pressureArticle], "expert-articles");
     const emptyListing = renderListing([]);
     const listingCss = readFileSync(new URL("./EditorialListing.module.css", import.meta.url), "utf8");
     const mobileCss = listingCss.split("@media (max-width: 900px)")[1] ?? "";

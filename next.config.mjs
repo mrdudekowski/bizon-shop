@@ -23,6 +23,7 @@ if (process.env.NODE_ENV === "production") {
 const nextConfig = {
   output: "export",
   trailingSlash: true,
+  distDir: process.env.NEXT_DIST_DIR?.trim() || ".next",
   reactStrictMode: true,
   experimental: {
     webpackMemoryOptimizations: true,

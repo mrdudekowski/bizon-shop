@@ -1,13 +1,15 @@
+@reference "../../app/globals.css";
+
 .disclosure { min-width: 0; }
 .disclosure > summary { display: none; }
 .content { min-width: 0; }
 
-@media (min-width: 768px) {
+@media (width >= theme(--breakpoint-tablet-layout)) {
   .disclosure,
   .content { display: contents; }
 }
 
-@media (max-width: 767px) {
+@media (width < theme(--breakpoint-tablet-layout)) {
   .disclosure > summary {
     min-height: 48px;
     display: flex;

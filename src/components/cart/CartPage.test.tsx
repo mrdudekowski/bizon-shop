@@ -67,6 +67,21 @@ describe("CartPage checkout success", () => {
     vi.restoreAllMocks();
   });
 
+  it("labels the tire request and group as BIZON tires while preserving the model", async () => {
+    host = document.createElement("div");
+    document.body.appendChild(host);
+    root = createRoot(host);
+    await act(async () => {
+      root.render(createElement(CartPage, routes[0]));
+    });
+
+    const text = host.textContent ?? "";
+    expect(text).toContain("Шины BIZON");
+    expect(text).toContain("CM335");
+    expect(text).toContain("Контакты для заявки на покупку шин BIZON");
+    expect(text).not.toContain("BIZON Tires");
+  });
+
   it.each(routes)("focuses a polite success status for $path", async (route) => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     vi.mocked(submitRequest).mockResolvedValue({
@@ -114,8 +129,13 @@ describe("CartPage checkout success", () => {
     expect(text).not.toContain("Это запрос на подбор");
     const prefix = route.kind === "shop" ? "/shop" : "";
     expect(html).toContain(`href="${prefix}/payment"`);
-    expect(html).toContain(`href="${prefix}/delivery"`);
     expect(html).toContain(`href="${prefix}/warranty"`);
+    if (route.kind === "shop") {
+      expect(html).toContain('href="/shop/delivery"');
+    } else {
+      expect(html).not.toContain('href="/delivery"');
+      expect(html).not.toContain('href="/recovery"');
+    }
   });
 
   it("prints the terms line under the contact card", async () => {

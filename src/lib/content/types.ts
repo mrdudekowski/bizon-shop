@@ -185,6 +185,16 @@ export type CmsArticle = {
   showInMenu: boolean;
   menuOrder: number;
   taxonomy?: string[];
+  categorySlug?: string;
+  categoryName?: string;
+};
+
+export type CmsTireIqCategory = {
+  id: string;
+  name: string;
+  slug: string;
+  sortOrder: number;
+  articleCount: number;
 };
 
 export type WheelModelRouteParam = {

@@ -13,9 +13,38 @@ const APPLICATION_SHORT: Record<string, string> = {
 };
 
 export function pickAssortmentModels(catalog: TireCatalogReadModel): TireCatalogModel[] {
-  const models = catalog.directions.flatMap((direction) => direction.models);
-  const withImage = models.filter((model) => model.imageUrl || model.gallery[0]);
-  return (withImage.length > 0 ? withImage : models).slice(0, ASSORTMENT_PREVIEW_COUNT);
+  return catalog.directions
+    .flatMap((direction) => direction.models)
+    .sort((left, right) =>
+      left.menuOrder - right.menuOrder ||
+      left.name.localeCompare(right.name, "ru") ||
+      left.id.localeCompare(right.id),
+    )
+    .slice(0, ASSORTMENT_PREVIEW_COUNT);
+}
+
+export function formatCatalogModelName(
+  model: Pick<TireCatalogModel, "brand" | "name">,
+): string {
+  const rawWords = model.name.trim().split(/\s+/).filter(Boolean);
+  const brand = model.brand.trim().split(/\s+/).filter(Boolean);
+  if (!brand.length) return rawWords.join(" ");
+
+  const normalizedBrand = brand.map((word) => word.toLocaleLowerCase("ru-RU"));
+  let brandStart = -1;
+  for (let start = 0; start <= rawWords.length - brand.length; start += 1) {
+    if (normalizedBrand.every((word, offset) =>
+      rawWords[start + offset]?.toLocaleLowerCase("ru-RU") === word,
+    )) {
+      brandStart = start;
+      break;
+    }
+  }
+  const modelWords = brandStart < 0
+    ? rawWords
+    : rawWords.filter((_, index) => index < brandStart || index >= brandStart + brand.length);
+
+  return [...brand, ...modelWords].join(" ");
 }
 
 export function formatAxleLabels(model: Pick<TireCatalogModel, "selectionAxles" | "axlePosition">): string {

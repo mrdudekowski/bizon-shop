@@ -136,7 +136,11 @@ export async function fetchPublishedResult<T>(path: string): Promise<PublishedFe
   let response: Response;
   const startedAt = Date.now();
   try {
-    response = await fetch(joinContentApiUrl(path), { cache: "force-cache" });
+    response = await fetch(joinContentApiUrl(path), {
+      // In development, editorial changes must be visible after publication without
+      // clearing Next's persistent fetch cache. Production builds keep the cache.
+      cache: process.env.NODE_ENV === "development" ? "no-store" : "force-cache",
+    });
   } catch {
     logPublishedFailure(path, "network_error", null, null, Date.now() - startedAt);
     return { kind: "unavailable" };

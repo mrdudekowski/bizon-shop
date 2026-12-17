@@ -7,10 +7,11 @@ import { ResponsiveDisclosure } from "./ResponsiveDisclosure";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-const PHONE_QUERY = "(max-width: 767px)";
+const PHONE_QUERY = "(width < 48rem)";
 
 function installPhoneMedia(phone: boolean) {
   let isPhone = phone;
+  document.documentElement.style.setProperty("--breakpoint-tablet-layout", "48rem");
   const listeners = new Set<(event: { matches: boolean }) => void>();
   window.matchMedia = ((query: string) => {
     const tracked = query === PHONE_QUERY;

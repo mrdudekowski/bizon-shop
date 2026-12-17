@@ -1,7 +1,7 @@
-import { TireIqListingRuntime } from "@/components/content/TireIqListingRuntime";
+import { TireIqCategoryDirectory } from "@/components/content/TireIqCategoryDirectory";
 import { PublishedContentUnavailable } from "@/components/content/PublishedContentUnavailable";
 import { TireIqPrimaryActions } from "@/components/content/TireIqPrimaryActions";
-import { getTireIQArticles } from "@/lib/content";
+import { getTireIqCategories } from "@/lib/content";
 import { loadPublished } from "@/lib/content/loadPublished";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
@@ -12,7 +12,7 @@ export const metadata = createPageMetadata({
 });
 
 export default async function TireIQPage() {
-  const loaded = await loadPublished(() => getTireIQArticles());
+  const loaded = await loadPublished(() => getTireIqCategories());
   if (loaded.kind === "unavailable") {
     return (
       <PublishedContentUnavailable
@@ -21,9 +21,9 @@ export default async function TireIQPage() {
       />
     );
   }
-  const articles = loaded.value;
-  return <TireIqListingRuntime
-    articles={articles}
-    beforeContent={<TireIqPrimaryActions hasKnowledge={articles.length > 0} />}
-  />;
+  const categories = loaded.value;
+  return <>
+    <TireIqPrimaryActions hasKnowledge={categories.length > 0} />
+    <TireIqCategoryDirectory categories={categories} />
+  </>;
 }

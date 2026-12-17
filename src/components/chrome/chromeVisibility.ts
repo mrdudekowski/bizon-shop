@@ -4,11 +4,10 @@ export function nextChromeVisibility(
   current: ChromeVisibility,
   scrollY: number,
   previousScrollY: number,
-  mobile: boolean,
+  topRevealZone: number,
 ): ChromeVisibility {
-  if (!mobile || scrollY <= 0) return "shown";
   const delta = scrollY - previousScrollY;
-  if (delta > 8) return "hidden";
-  if (delta < -8) return "shown";
+  if (delta > 0) return "hidden";
+  if (scrollY <= topRevealZone && (delta < 0 || current === "shown")) return "shown";
   return current;
 }

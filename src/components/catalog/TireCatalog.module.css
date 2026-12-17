@@ -97,7 +97,7 @@
 .directionScrim {
   background: color-mix(in srgb, var(--bizon-black) 52%, transparent);
   opacity: 0.58;
-  transition: opacity 180ms ease-out;
+  transition: opacity 225ms ease-out;
 }
 
 .directionBody {
@@ -121,7 +121,7 @@
   letter-spacing: var(--tracking-display);
   line-height: 0.95;
   transform: translateX(calc((100cqi - 100%) / 2));
-  transition: transform 180ms ease-out;
+  transition: transform 225ms ease-out;
   text-wrap: balance;
 }
 
@@ -133,7 +133,7 @@
   gap: 0.55rem;
   opacity: 0;
   transform: translateX(0.5rem);
-  transition: opacity 180ms ease-out, transform 180ms ease-out;
+  transition: opacity 225ms ease-out, transform 225ms ease-out;
 }
 
 .directionDetails .directionCount {
@@ -223,9 +223,26 @@
   }
 }
 
+.catalogLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1rem, 2vw, 1.5rem);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  align-items: start;
+}
+
+.filterSidebar,
+.catalogResults {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
 .filters {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -239,6 +256,7 @@
 
 .field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.55rem;
   min-width: 0;
   color: var(--color-muted);
@@ -246,6 +264,69 @@
   font-weight: var(--weight-ui);
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
+}
+
+.applicationField,
+.checkboxField {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.applicationField legend,
+.checkboxField legend {
+  margin-bottom: 0.55rem;
+  padding: 0;
+  color: var(--color-muted);
+  font: inherit;
+}
+
+.checkboxOptions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem 0.75rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.checkboxOptionsScrollable {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: 15rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.25rem;
+}
+
+.applicationOption,
+.checkboxOption {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--color-foreground);
+  font-size: 0.9375rem;
+  font-weight: var(--weight-regular);
+  letter-spacing: var(--tracking-body);
+  text-transform: none;
+}
+
+.checkboxOption span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.field .applicationOption input,
+.field .checkboxOption input {
+  width: 1.1rem;
+  max-width: 1.1rem;
+  min-width: 1.1rem;
+  min-height: 1.1rem;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--color-accent);
 }
 
 .field :global([data-custom-select-trigger]),
@@ -287,6 +368,8 @@
   border: 0;
   cursor: pointer;
 }
+
+.filters .reset { width: 100%; }
 
 .resultHeader {
   display: flex;
@@ -539,7 +622,7 @@
 .finalCtaActions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
 
 @media (max-width: 1023px) {
-  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .catalogLayout { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); }
   .modelGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .productStage { grid-template-columns: 1fr; }
   .productPanel { max-width: 42rem; }
@@ -549,6 +632,8 @@
 @media (max-width: 767px) {
   .catalogPage { min-height: 0; }
   .catalogPage .pageInner { min-height: 0; align-content: start; }
+  .catalogLayout { grid-template-columns: minmax(0, 1fr); }
+  .filterSidebar { display: contents; }
   .filters { display: none; }
   .filters, .modelGrid, .directionGrid, .documents { grid-template-columns: minmax(0, 1fr); }
   .modelGrid :global(.catalog-card__media) { aspect-ratio: 1.1 / 1; }
@@ -570,7 +655,7 @@
   .modelMedia { height: 100%; min-height: 9rem; aspect-ratio: auto; }
   .modelBody { align-content: center; gap: 0.55rem; padding: 0.8rem; }
   .modelMeta { gap: 0; padding-bottom: 0; border-bottom: 0; }
-  .modelMeta span:nth-child(n + 2), .modelBrand { display: none; }
+  .modelBrand { display: none; }
   .modelTitle { font-size: 1.125rem; line-height: 1.2; overflow-wrap: anywhere; }
   .modelDescription { display: none; }
   .modelFooter { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.45rem; padding-top: 0.55rem; font-size: var(--type-caption); }
@@ -581,7 +666,39 @@
   .applicationBadges img { width: 40px; height: 40px; }
 }
 
+@media (min-width: 1024px) {
+  .catalogLayout { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .modelCard, .modelMedia img { transition: none; }
   .modelCard:hover, .modelCard:hover .modelMedia img { transform: none; }
+}
+
+@media (min-width: 1920px) {
+  .catalogPage :global(.page-header) :global(.section-title),
+  .catalogPage .emptyState h2 {
+    font-size: clamp(3.5rem, calc(-1rem + 3.75vw), 5rem);
+  }
+  .catalogPage :global(.page-header) :global(.section-title) {
+    max-width: min(100%, 64rem);
+  }
+  .catalogPage :global(.page-header) :global(.section-description) {
+    font-size: clamp(1.25rem, calc(0.875rem + 0.3125vw), 1.375rem);
+  }
+  .catalogPage .emptyState > p:not(.eyebrow) {
+    font-size: clamp(1.0625rem, calc(0.5rem + 0.46875vw), 1.25rem);
+  }
+  .catalogPage .resultHeader p:first-child {
+    font-size: clamp(2.5rem, calc(0.25rem + 1.875vw), 3.25rem);
+  }
+  .catalogPage .resultHeader p:last-child {
+    font-size: clamp(0.875rem, calc(0.375rem + 0.46875vw), 1.0625rem);
+  }
+  .catalogPage .emptyActions :global(.btn-accent),
+  .catalogPage .emptyActions :global(.btn-secondary) {
+    min-height: clamp(44px, calc(8px + 1.875vw), 56px);
+    padding: clamp(13px, calc(4px + 0.46875vw), 16px) clamp(22px, calc(4px + 0.9375vw), 28px);
+    font-size: clamp(0.9375rem, calc(0.375rem + 0.46875vw), 1.125rem);
+  }
 }

@@ -11,6 +11,10 @@ export {
   getTireIQArticles,
   getTireIQArticleBySlug,
   getAllTireIQSlugs,
+  getTireIqCategories,
+  getTireIqArticlesByCategory,
+  getTireIqArticleInCategory,
+  getAllTireIqCategorySlugs,
   getTireTypes,
   getTireTypeBySlug,
   getAllTireTypeSlugs,
@@ -45,4 +49,5 @@ export type {
   TireModelRouteParam,
   WheelModelRouteParam,
   CmsArticle,
+  CmsTireIqCategory,
 } from "./types";

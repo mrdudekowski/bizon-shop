@@ -65,7 +65,7 @@ describe("MainHero", () => {
     expect(findHeadingText(element)).toBe("Шины для ваших задач");
   });
 
-  it("renders both CMS calls to action and the configured metric", () => {
+  it("keeps the configured metric and omits hero calls to action", () => {
     const element = MainHero({
       content: {
         eyebrow: "BIZON",
@@ -80,10 +80,7 @@ describe("MainHero", () => {
       },
     });
 
-    expect(findLinks(element)).toEqual([
-      { label: "Подобрать шины", href: "/selection" },
-      { label: "Изучить каталог", href: "/models" },
-    ]);
+    expect(findLinks(element)).toEqual([]);
     expect(collectText(element)).toContain("10 лет");
     expect(collectText(element)).toContain("помогаем выбрать шины");
   });
@@ -107,7 +104,7 @@ describe("MainHero", () => {
     expect(collectText(element)).not.toContain("Перейти в каталог");
   });
 
-  it("renders the assigned media URL and does not invent an image after clear", () => {
+  it("keeps the hero background black even when CMS media is assigned", () => {
     const assigned = MainHero({
       content: {
         eyebrow: "",
@@ -135,7 +132,7 @@ describe("MainHero", () => {
       },
     });
 
-    expect(findImageSources(assigned)).toContain("https://cdn.example.test/hero.jpg");
+    expect(findImageSources(assigned)).toEqual([]);
     expect(findImageSources(cleared)).toEqual([]);
   });
 });

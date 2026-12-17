@@ -51,12 +51,18 @@ describe("MobileBottomNav shop current item", () => {
 });
 
 describe("MobileBottomNav request destinations", () => {
-  it("keeps the Tires and Shop request destinations separate", () => {
+  it("removes the Tires cart shortcut and keeps the Shop request destination", () => {
     pathname.current = "/";
     const main = renderMainNav();
     const shop = renderShopNav();
 
-    expect(linkHtml(main, "Заявка")).toContain('href="/cart"');
+    expect(main).not.toContain("Заявка");
     expect(linkHtml(shop, "Заявка")).toContain('href="/shop/cart"');
+  });
+
+  it("uses a three-column layout for Tires and four columns for Shop", () => {
+    pathname.current = "/";
+    expect(renderMainNav()).toContain("navMain");
+    expect(renderShopNav()).toContain("navShop");
   });
 });

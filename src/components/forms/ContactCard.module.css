@@ -1,3 +1,5 @@
+@reference "../../app/globals.css";
+
 .card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -75,7 +77,7 @@ a.channel {
   line-height: var(--leading-compact);
 }
 
-@media (min-width: 640px) {
+@media (width >= theme(--breakpoint-form-layout)) {
   .card {
     padding: clamp(1.5rem, 4vw, 3.5rem);
   }

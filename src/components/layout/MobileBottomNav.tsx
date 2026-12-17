@@ -35,7 +35,6 @@ const MAIN_ITEMS: NavItem[] = [
   { href: "/", label: "Главная", icon: "home", matches: (path) => path === "/" },
   { href: "/models", label: "Каталог", icon: "catalog", matches: (path) => path.startsWith("/models") },
   { href: "/tire-iq", label: "Tire IQ", icon: "compass", matches: (path) => path.startsWith("/tire-iq") },
-  { href: "/cart", label: "Заявка", icon: "request", matches: (path) => path === "/cart" },
 ];
 
 const SHOP_ITEMS: NavItem[] = [
@@ -55,7 +54,7 @@ export function MobileBottomNav({ context, cartCount }: MobileBottomNavProps) {
   const items = context === "shop" ? SHOP_ITEMS : MAIN_ITEMS;
 
   return (
-    <nav className={styles.nav} aria-label={context === "shop" ? "Основная навигация BIZON Shop" : "Основная навигация BIZON Tires"}>
+    <nav className={`${styles.nav} ${context === "shop" ? styles.navShop : styles.navMain}`} aria-label={context === "shop" ? "Основная навигация BIZON Shop" : "Основная навигация BIZON Tires"}>
       {items.map(({ href, label, icon, matches }) => {
         const active = matches(pathname);
         const isRequest = icon === "request";

@@ -17,6 +17,7 @@ const otr = {
   ...tbr,
   slug: "otr",
   name: "OTR",
+  showInMenu: false,
 } as CmsTireType;
 
 const model = {

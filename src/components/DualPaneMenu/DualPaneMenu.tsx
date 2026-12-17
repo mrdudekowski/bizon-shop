@@ -12,6 +12,8 @@ import { ChromeNavIcon } from "@/components/chrome/ChromeNavIcon";
 import { SiteArrow } from "@/components/SiteArrow/SiteArrow";
 import { ChromeWordmark } from "@/components/chrome/FloatingChrome";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
+import { formatTireModelCount } from "@/lib/catalog/tireReadModel";
+import { responsiveFocalStyle } from "@/lib/content/responsiveFocalPosition";
 import type { DualPaneItem, DualPaneMenuData, DualPaneSection } from "@/lib/content/dualPaneMenuTypes";
 import styles from "./DualPaneMenu.module.css";
 
@@ -54,8 +56,42 @@ function GalleryPane({
 }) {
   return (
     <div className={styles.galleryPane}>
-      <ul className={styles.galleryList}>
+      <ul className={`${styles.galleryList} ${items.some((item) => item.cardStyle === "tire-direction") ? styles.directionList : ""}`}>
         {items.map((item) => {
+          if (item.cardStyle === "tire-direction") {
+            return (
+              <li key={item.id}>
+                <Link
+                  className={styles.directionCard}
+                  href={item.href}
+                  data-tire-direction-card=""
+                  onClick={onNavigate}
+                >
+                  <CatalogImage
+                    src={item.imageUrl}
+                    fallbackKey={item.id}
+                    alt=""
+                    fill
+                    sizes="(max-width: 768px) 90vw, 220px"
+                    className={styles.directionImage}
+                    style={responsiveFocalStyle(item.imageFocalByViewport, item.imageFocalX, item.imageFocalY)}
+                  />
+                  <span className={styles.directionScrim} aria-hidden="true" />
+                  <span className={styles.directionBody}>
+                    <span className={styles.directionTitle}>{item.title}</span>
+                    {item.modelCount !== undefined ? (
+                      <span className={styles.directionDetails}>
+                        <span className={styles.directionCount}>
+                          {formatTireModelCount(item.modelCount)}
+                        </span>
+                        {item.description ? <span className={styles.directionDescription}>{item.description}</span> : null}
+                      </span>
+                    ) : null}
+                  </span>
+                </Link>
+              </li>
+            );
+          }
           const cutout = isHeroCutout(item.imageUrl);
           const tireCard = Array.isArray(item.advantages);
           return (

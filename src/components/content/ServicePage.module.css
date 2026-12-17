@@ -1,3 +1,5 @@
+@reference "../../app/globals.css";
+
 .body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -38,6 +40,43 @@
   max-width: 65ch;
   color: var(--color-foreground);
   line-height: var(--leading-body);
+}
+
+.policySection h2 {
+  margin-bottom: 1.25rem;
+  font-weight: var(--weight-bold);
+}
+
+.policyHeading {
+  margin: clamp(1.5rem, 3vw, 2rem) 0 0.75rem;
+  font-size: clamp(1.15rem, 1.7vw, 1.35rem);
+  font-weight: var(--weight-bold);
+  line-height: 1.35;
+  letter-spacing: var(--tracking-normal);
+  text-wrap: pretty;
+}
+
+.policySubheading {
+  margin: 1.2rem 0 0.55rem;
+  font-size: clamp(1rem, 1.3vw, 1.12rem);
+  font-weight: var(--weight-semibold);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.policySubheading strong,
+.policyNumber {
+  color: var(--color-kicker);
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+}
+
+.policySection .policyParagraph {
+  margin-bottom: 0.85rem;
+}
+
+.policySection > :last-child {
+  margin-bottom: 0;
 }
 
 .documents h2 {
@@ -186,7 +225,7 @@
   border: 0;
 }
 
-@media (max-width: 767px) {
+@media (width < theme(--breakpoint-tablet-layout)) {
   .body { box-sizing: border-box; width: 100%; }
   .proof,
   .proof:has(.proofMedia) {

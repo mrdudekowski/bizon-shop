@@ -1,3 +1,5 @@
+@reference "../../app/globals.css";
+
 .body {
   width: min(100%, var(--container-max));
   max-width: 100%;
@@ -185,7 +187,7 @@
   .copy > p:not(.meta) { font-size: .85rem; }
 }
 
-@media (max-width: 767px) {
+@media (width < theme(--breakpoint-tablet-layout)) {
   .empty > .btn-accent { justify-self: center; }
 }
 

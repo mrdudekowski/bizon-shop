@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CmsTireModel, CmsTireVariant } from "@/lib/content/types";
+import { buildTireInquiryHref } from "@/lib/requests/contactIntent";
 
 import styles from "./CatalogSpecsTable.module.css";
 
@@ -86,7 +87,7 @@ const SPEC_COLUMNS: readonly SpecColumn[] = [
   },
 ];
 
-export function TireVariantsTable({ model, variants }: TireVariantsTableProps) {
+export function TireVariantsTable({ model, variants, modelPath }: TireVariantsTableProps) {
   if (variants.length === 0) {
     return (
       <section className={styles.section}>
@@ -94,7 +95,13 @@ export function TireVariantsTable({ model, variants }: TireVariantsTableProps) {
         <p className={styles.empty}>
           Типоразмеры для этой модели уточняются.{" "}
           <Link
-            href={`/contact?model=${encodeURIComponent(model.slug)}&type=${encodeURIComponent(model.tireTypeSlug)}`}
+            href={buildTireInquiryHref({
+              id: model.id,
+              slug: model.slug,
+              typeSlug: model.tireTypeSlug,
+              name: model.name,
+              modelPath,
+            })}
             className="underline"
           >
             Связаться со специалистом

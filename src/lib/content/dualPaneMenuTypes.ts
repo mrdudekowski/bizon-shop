@@ -6,6 +6,11 @@ export type DualPaneItem = {
   href: string;
   navIcon?: "home" | "tire" | "catalog";
   imageUrl?: string | null;
+  imageFocalX?: number;
+  imageFocalY?: number;
+  imageFocalByViewport?: import("./types").ResponsiveFocalMap;
+  cardStyle?: "tire-direction";
+  modelCount?: number;
   /** Catalog icon for a shop category. Resolved by the catalog, not chosen in the menu. */
   iconUrl?: string | null;
   pills?: string[];

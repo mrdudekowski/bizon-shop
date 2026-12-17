@@ -5,26 +5,29 @@ import {
 import type { DualPaneMenuData } from "./dualPaneMenuTypes";
 import { loadPublished } from "./loadPublished";
 import {
-  getPublishedTireModels,
+  getTireModelsByTypeSlug,
+  getTireTypes,
   getPublishedWheelModels,
   getShopCategories,
-  getTireIQArticles,
 } from "./staticCatalog";
 
 export type { DualPaneItem, DualPaneMenuData, DualPaneSection } from "./dualPaneMenuTypes";
 export { buildMainDualPaneMenuSections, buildShopDualPaneMenuSections } from "./buildDualPaneMenu";
 
 export async function getMainDualPaneMenu(): Promise<DualPaneMenuData> {
-  const loaded = await loadPublished(() => Promise.all([
-    getPublishedTireModels(),
-    getTireIQArticles(),
-    getShopCategories(),
-  ]));
-  const [models, articles, categories] = loaded.kind === "ok" ? loaded.value : [[], [], []];
+  const loaded = await loadPublished(async () => {
+    const tireTypes = await getTireTypes();
+    const modelGroups = await Promise.all(tireTypes.map((type) => getTireModelsByTypeSlug(type.slug)));
+    const modelCounts = Object.fromEntries(tireTypes.map((type, index) => [type.slug, modelGroups[index]?.length ?? 0]));
+    return { tireTypes, modelCounts };
+  });
+  const { tireTypes, modelCounts } = loaded.kind === "ok"
+    ? loaded.value
+    : { tireTypes: [], modelCounts: {} };
 
   return {
     defaultSectionId: "models",
-    sections: buildMainDualPaneMenuSections({ models, articles, categories }),
+    sections: buildMainDualPaneMenuSections({ tireTypes, modelCounts }),
   };
 }
 

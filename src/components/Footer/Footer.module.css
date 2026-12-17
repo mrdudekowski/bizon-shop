@@ -1,7 +1,24 @@
+@reference "../../app/globals.css";
+
 .footer {
+  position: relative;
   background: var(--bizon-black);
   color: var(--bizon-white);
   padding: clamp(72px, 9vw, 128px) var(--page-gutter) 32px;
+}
+
+.footer[data-site-footer="main"] {
+  padding-top: clamp(48px, 6vw, 88px);
+}
+
+.backToTopSlot {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 1;
+  width: max-content;
+  max-width: 100%;
+  transform: translateX(-50%);
 }
 
 .inner {
@@ -39,6 +56,20 @@
 
 .wordmarkBizon { font-weight: var(--weight-extrabold); }
 .wordmarkShop { font-weight: var(--weight-medium); }
+
+.wordmarkLink {
+  display: block;
+  width: min(100%, 300px);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.wordmarkLink img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
 
 .brand p {
   max-width: 34ch;
@@ -100,6 +131,10 @@
 .nav a.accent:hover {
   color: var(--bizon-coral-500);
   font-weight: var(--weight-semibold);
+}
+
+.nav a.accent {
+  white-space: nowrap;
 }
 
 .contactRow {
@@ -219,7 +254,7 @@
   color: var(--bizon-coral-500);
 }
 
-@media (max-width: 1023px) {
+@media (width < theme(--breakpoint-desktop-layout)) {
   .inner {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
@@ -229,7 +264,7 @@
   }
 }
 
-@media (max-width: 767px) {
+@media (width < theme(--breakpoint-tablet-layout)) {
   .contact {
     grid-column: 1 / -1;
     padding-top: 1rem;
@@ -237,9 +272,12 @@
   }
   .legal { align-items: flex-start; }
   .legal nav { flex-direction: column; gap: .5rem; }
+  .footer[data-site-footer="main"] {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
-@media (max-width: 379px) {
+@media (max-width: 419px) {
   .inner {
     grid-template-columns: minmax(0, 1fr);
   }

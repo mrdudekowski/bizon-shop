@@ -407,6 +407,10 @@ When generating or modifying CSS for layout components:
 
 These rules apply to the public site in the repository root, frontend-cms, backend-app, their tests, and documentation. Read these rules before work in any of the three Git repositories. Preserve the existing CSS requirements above.
 
+## 3D tire model production
+
+Before creating, rebuilding, or materially changing any 3D tire model or its browser scene, agents MUST read and follow the [Industrial Realism tire model production guide](scripts/hero-tire/INDUSTRIAL_REALISM.md). It defines the shared Blender geometry and tread standards, sidewall markings, PBR materials, wear, shaders, lighting, export, browser integration, and performance verification. Keep these shared visual standards consistent across tire models; change only the model-specific geometry and tire specifications where appropriate.
+
 ## 1. Establish the current state before acting
 
 - Identify the target application, its package scripts, data boundaries, and relevant project instructions before changing files.

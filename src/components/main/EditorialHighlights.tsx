@@ -10,7 +10,7 @@ import styles from "./MainHome.module.css";
 export function EditorialHighlights({ content }: { content: HomeExpertiseContent }) {
   return (
     <div className={styles.editorial}>
-      <div className={styles.expertiseBanner}>
+      <div className={styles.expertiseBanner} data-scroll-reveal="">
         {content.imageUrl ? (
           <Image
             className={`${styles.expertiseBannerImage} responsiveFocalImage`}

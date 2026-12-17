@@ -4,7 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { CatalogImage } from "@/components/catalog/CatalogImage";
 import { PageHero, type PageHeroBreadcrumb } from "@/components/content/PageHero";
 import { SiteArrow } from "@/components/SiteArrow/SiteArrow";
-import { getTireIqTaxonomyLabel } from "@/lib/content/tireIqTaxonomy";
+import { getTireIqTaxonomyLabel, TIRE_IQ_TAXONOMY } from "@/lib/content/tireIqTaxonomy";
 import { EditorialListingFilterController } from "@/components/content/EditorialListingFilterController";
 
 import styles from "./EditorialListing.module.css";
@@ -31,6 +31,8 @@ type EditorialListingProps = {
   emptyMessage?: string;
   beforeContent?: ReactNode;
   activeTopic?: string;
+  showTaxonomy?: boolean;
+  neutralEmptyState?: boolean;
 };
 
 export function EditorialListing({
@@ -42,8 +44,13 @@ export function EditorialListing({
   emptyMessage = "Опубликованных материалов пока нет.",
   beforeContent,
   activeTopic,
+  showTaxonomy = true,
+  neutralEmptyState = false,
 }: EditorialListingProps) {
-  const taxonomy = Array.from(new Set(items.flatMap((item) => item.taxonomy ?? [])));
+  const taxonomy = Array.from(new Set([
+    ...TIRE_IQ_TAXONOMY.map(({ value }) => value),
+    ...items.flatMap((item) => item.taxonomy ?? []),
+  ]));
   const selectedTopic = activeTopic ?? "";
 
   return (
@@ -57,7 +64,7 @@ export function EditorialListing({
       />
       <div className={styles.body}>
         {beforeContent}
-        {taxonomy.length > 0 ? (
+        {showTaxonomy && taxonomy.length > 0 ? (
           <nav className={styles.taxonomy} aria-label="Темы Tire IQ">
             <span className={styles.taxonomyLabel}>Темы</span>
             <Link
@@ -128,12 +135,12 @@ export function EditorialListing({
           </div>
         ) : (
           <div className={styles.empty}>
-            <p className={styles.meta}>База знаний готовится</p>
-            <h2>{emptyMessage}</h2>
-            <p>Пока опубликованных материалов нет. Передайте задачу специалисту, чтобы получить следующий практический шаг.</p>
-            <Link className="btn-accent" href="/contact">
-              Передать задачу специалисту
-            </Link>
+            {neutralEmptyState ? <p>{emptyMessage}</p> : <>
+              <p className={styles.meta}>База знаний готовится</p>
+              <h2>{emptyMessage}</h2>
+              <p>Пока опубликованных материалов нет. Передайте задачу специалисту, чтобы получить следующий практический шаг.</p>
+              <Link className="btn-accent" href="/contact">Передать задачу специалисту</Link>
+            </>}
           </div>
         )}
         {items.length > 0 ? (

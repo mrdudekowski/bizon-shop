@@ -3,15 +3,16 @@ export type TireCategory = {
   value: string;
   name: string;
   description: string;
-  icon: string;
+  icon?: string;
 };
 
 export const TIRE_CATEGORIES: TireCategory[] = [
-  { slug: "long-haul", value: "long_haul", name: "Long Haul", description: "Магистральные перевозки и длинные маршруты.", icon: "/images/application/long-haul-m.svg" },
-  { slug: "regional", value: "regional", name: "Regional", description: "Региональные маршруты и смешанная дорожная эксплуатация.", icon: "/images/application/regional-m.svg" },
-  { slug: "off-road", value: "off_road", name: "Off-Road", description: "Бездорожье, грунтовые дороги и сложные покрытия.", icon: "/images/application/off-road-m.svg" },
-  { slug: "construction", value: "construction", name: "Construction", description: "Строительная техника и тяжёлые условия работы.", icon: "/images/application/construction-m.svg" },
-  { slug: "urban", value: "urban", name: "Urban", description: "Городская эксплуатация с частыми остановками и манёврами.", icon: "/images/application/urban-m.svg" },
+  { slug: "long-haul", value: "long_haul", name: "Long Haul", description: "Магистральные перевозки и длинные маршруты.", icon: "/images/application/long-haul-m.png" },
+  { slug: "regional", value: "regional", name: "Regional", description: "Региональные маршруты и смешанная дорожная эксплуатация.", icon: "/images/application/regional-m.png" },
+  { slug: "off-road", value: "off_road", name: "Off-Road", description: "Бездорожье, грунтовые дороги и сложные покрытия.", icon: "/images/application/off-road-m.png" },
+  { slug: "construction", value: "construction", name: "Construction", description: "Строительная техника и тяжёлые условия работы.", icon: "/images/application/construction-m.png" },
+  { slug: "urban", value: "urban", name: "Urban", description: "Городская эксплуатация с частыми остановками и манёврами.", icon: "/images/application/urban-m.png" },
+  { slug: "winter", value: "winter", name: "Winter", description: "Зимняя эксплуатация на снегу и льду." },
 ];
 
 export function getTireCategoryBySlug(slug: string): TireCategory | undefined {

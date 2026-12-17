@@ -18,7 +18,7 @@ describe("dual pane menu when the published API is unavailable", () => {
 
     const [main, shop] = await Promise.all([getMainDualPaneMenu(), getShopDualPaneMenu()]);
     expect(main.sections.map((section) => section.id)).toEqual([
-      "models", "shop", "branding", "tire-iq", "about",
+      "models", "cooperation", "shop", "tire-iq", "bizon-center", "bizon",
     ]);
     expect(main.sections.find((section) => section.id === "models")?.items).toEqual([]);
     expect(shop.sections.find((section) => section.id === "wheels")?.items).toEqual([]);

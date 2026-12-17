@@ -1,15 +1,8 @@
 import { ROUTES } from "@/constants/navigation";
-import { HERO_TIRE_CUTOUT_BY_SLUG } from "@/lib/catalog/heroTireSlides";
-import { getRuntimeModelHref } from "@/lib/catalog/tireReadModel";
-import { getModelApplicationCategories } from "@/lib/catalog/tireCategories";
 import { curateMenuItems } from "./curateMenuItems";
 import type { DualPaneSection } from "./dualPaneMenuTypes";
 import { shopCategoryIconUrl } from "./shopCategoryPresentation";
-import type { CmsArticle, CmsShopCategory, CmsTireModel, CmsWheelModel } from "./types";
-
-function tireModelPills(model: CmsTireModel): string[] {
-  return model.tireTypeName ? [model.tireTypeName] : [];
-}
+import type { CmsShopCategory, CmsTireType, CmsWheelModel } from "./types";
 
 function wheelModelPills(model: CmsWheelModel): string[] {
   const pills: string[] = [];
@@ -20,75 +13,74 @@ function wheelModelPills(model: CmsWheelModel): string[] {
 }
 
 export function buildMainDualPaneMenuSections(input: {
-  models: CmsTireModel[];
-  articles: CmsArticle[];
-  categories: CmsShopCategory[];
+  tireTypes: CmsTireType[];
+  modelCounts?: Readonly<Record<string, number>>;
 }): DualPaneSection[] {
-  const models = [...input.models]
-    .sort((a, b) => (a.menuOrder ?? 0) - (b.menuOrder ?? 0))
-    .map((model) => ({
-      id: model.id,
-      title: model.name,
-      href: getRuntimeModelHref(model),
-      imageUrl: HERO_TIRE_CUTOUT_BY_SLUG[model.slug] ?? model.imageUrl,
-      pills: tireModelPills(model),
-      applications: getModelApplicationCategories(model),
-      advantages: model.advantages,
-    }));
-
-  const articles = curateMenuItems(input.articles, 5)
-    .slice(0, 5)
-    .map((article) => ({
-      id: article.slug,
-      title: article.title,
-      href: `${ROUTES.tireIq}/${article.slug}`,
-      imageUrl: article.imageUrl,
-      description: article.excerpt,
+  const tireTypes = input.tireTypes
+    .filter((type) => type.showInMenu !== false)
+    .map((type) => ({
+      id: type.slug,
+      title: type.slug.toUpperCase(),
+      href: `${ROUTES.models}/${type.slug}`,
+      imageUrl: type.imageUrl,
+      imageFocalX: type.imageFocalX,
+      imageFocalY: type.imageFocalY,
+      imageFocalByViewport: type.imageFocalByViewport,
+      ...(input.modelCounts && type.slug in input.modelCounts
+        ? {
+          description: type.shortDescription || type.description,
+          modelCount: input.modelCounts[type.slug],
+        }
+        : {}),
+      cardStyle: "tire-direction" as const,
     }));
 
   return [
     {
       id: "models",
-      label: "Модели",
+      label: "Каталог моделей",
       pane: "gallery",
-      items: models,
-      footerLink: { label: "Все модели", href: ROUTES.models },
+      items: tireTypes,
     },
     {
-      id: "shop",
-      label: "Bizon Shop",
+      id: "cooperation",
+      label: "Сотрудничество",
       pane: "list",
       items: [
-        { id: "shop-home", title: "Магазин BIZON", href: ROUTES.shop, navIcon: "home", description: "Диски и аксессуары" },
-        { id: "shop-wheels", title: "Кованые диски", href: `${ROUTES.shop}/wheels/forged`, navIcon: "tire", description: "Диски BIZON Forged под заказ" },
-        { id: "shop-categories", title: "Все категории", href: ROUTES.shopCategories, navIcon: "catalog", description: "Аксессуары и сопутствующие товары" },
+        { id: "find-dealer", title: "Найти дилера", href: ROUTES.bizonCenter },
+        { id: "homologation", title: "Омологация", href: ROUTES.homologation },
+        { id: "recovery", title: "Восстановление и утилизация", href: ROUTES.recovery },
       ],
     },
     {
-      id: "branding",
-      label: "Индивидуальное брендирование",
-      href: ROUTES.branding,
+      id: "shop",
+      label: "BIZON Shop",
+      href: ROUTES.shop,
       pane: "list",
       items: [],
     },
     {
       id: "tire-iq",
       label: "Tire IQ",
+      href: ROUTES.tireIq,
       pane: "list",
-      items: articles,
-      footerLink: { label: "Все материалы", href: ROUTES.tireIq },
+      items: [],
     },
     {
-      id: "about",
-      label: "О компании",
+      id: "bizon-center",
+      label: "BIZON Center",
+      href: ROUTES.bizonCenter,
+      pane: "list",
+      items: [],
+    },
+    {
+      id: "bizon",
+      label: "BIZON",
       pane: "list",
       items: [
-        { id: "about-page", title: "О компании", href: ROUTES.about },
+        { id: "about-page", title: "История бренда", href: ROUTES.about },
         { id: "contact", title: "Контакты", href: ROUTES.contact },
-        { id: "warranty", title: "Гарантия и возврат", href: ROUTES.warranty },
         { id: "supplier", title: "Стать поставщиком", href: ROUTES.supplier },
-        { id: "delivery", title: "Доставка", href: ROUTES.delivery },
-        { id: "payment", title: "Оплата", href: ROUTES.payment },
       ],
     },
   ];

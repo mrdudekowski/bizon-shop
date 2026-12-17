@@ -58,6 +58,7 @@ export function BrandingCompare({
     <div
       ref={rootRef}
       className={styles.brandingCompare}
+      data-scroll-reveal=""
       style={{ "--split": `${split}%` } as CSSProperties}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import nextEnv from "@next/env";
 import { publishedSnapshotProblem } from "../src/lib/content/snapshotContract.js";
+import { EMPTY_TIRE_IQ_SLUG } from "../src/lib/content/tireIqStaticParams.js";
 import { createMediaSnapshot } from "./snapshotStaticMedia.js";
 import { validateStaticExport } from "./validateStaticExport.js";
 
@@ -393,6 +394,19 @@ async function runNextBuild(snapshot) {
         else reject(new Error(`Next.js build failed${signal ? ` with signal ${signal}` : ` with exit code ${code}`}`));
       });
     });
+    const configuredOutputDirectory = process.env.NEXT_DIST_DIR?.trim();
+    if (configuredOutputDirectory && configuredOutputDirectory !== ".next") {
+      const source = path.resolve(root, configuredOutputDirectory);
+      if (!source.startsWith(`${root}${path.sep}`)) {
+        throw new Error("NEXT_DIST_DIR must stay inside the project directory");
+      }
+      if (await pathExists(outDir)) {
+        throw new Error("Cannot adopt the isolated static export while the canonical out directory exists");
+      }
+      await rename(source, outDir);
+    }
+    // Next emits HTML even for a notFound() parameter. Never serve the build-only path.
+    await rm(path.join(outDir, "tire-iq", EMPTY_TIRE_IQ_SLUG), { recursive: true, force: true });
   } finally {
     if (temporaryDirectory) await rm(temporaryDirectory, { recursive: true, force: true }).catch(() => {});
   }

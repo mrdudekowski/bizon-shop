@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { CatalogImage } from "@/components/catalog/CatalogImage";
 import { responsiveFocalStyle } from "@/lib/content/responsiveFocalPosition";
 import { fetchBrowserTireCatalog } from "@/lib/catalog/browserTireCatalog";
-import type { TireCatalogReadModel } from "@/lib/catalog/tireReadModel";
+import { formatTireModelCount, type TireCatalogReadModel } from "@/lib/catalog/tireReadModel";
 import styles from "@/components/catalog/TireCatalog.module.css";
 
 export function TireCatalogIndexRuntime({ initialCatalog }: { initialCatalog: TireCatalogReadModel }) {
@@ -34,7 +34,7 @@ export function TireCatalogIndexRuntime({ initialCatalog }: { initialCatalog: Ti
             <h2 className={styles.directionTitle}>{direction.slug.toUpperCase()}</h2>
             <span className={styles.directionDetails}>
               <span className={`${styles.eyebrow} ${styles.directionCount}`}>
-                {direction.models.length} {direction.models.length === 1 ? "модель" : direction.models.length > 1 && direction.models.length < 5 ? "модели" : "моделей"}{direction.models.length ? " · доступно к заказу" : null}
+                {formatTireModelCount(direction.models.length)}{direction.models.length ? " · доступно к заказу" : null}
               </span>
               <span className={styles.directionDescription}>{direction.shortDescription || direction.description}</span>
             </span>

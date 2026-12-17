@@ -2,7 +2,7 @@ import { access, cp, mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-const OUTPUT_PATHS = ["out", ".content-snapshot-previous"] as const;
+const OUTPUT_PATHS = ["out", ".content-snapshot-previous", ".next-cms-media-e2e"] as const;
 
 export async function preserveCmsMediaBuildOutput(root: string): Promise<() => Promise<void>> {
   const backupRoot = await mkdtemp(path.join(os.tmpdir(), "bizon-cms-media-output-"));

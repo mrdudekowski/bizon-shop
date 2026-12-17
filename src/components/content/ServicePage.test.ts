@@ -4,6 +4,21 @@ import { describe, expect, it } from "vitest";
 import { FORM_SOURCE_BY_PAGE, ServicePage } from "./ServicePage";
 
 describe("ServicePage documents", () => {
+  it("keeps the approved BIZON Center CTA and source fixed even if CMS copy clears its CTA", () => {
+    const html = renderToStaticMarkup(createElement(ServicePage, {
+      runtimePageKey: "bizon-center",
+      title: "BIZON Center",
+      description: "",
+      breadcrumbs: [],
+      features: [],
+      cta: { href: "/contact?subject=bizon-center", label: "Связаться с BIZON" },
+      editorial: { hero: { title: "BIZON Center" }, cta: null },
+    }));
+
+    expect(html).toContain('href="/contact?subject=bizon-center"');
+    expect(html).toMatch(/Связаться с <strong[^>]*>BIZON<\/strong>/);
+  });
+
   it("hides empty CMS hero and editorial fields instead of rendering fallback copy", () => {
     const html = renderToStaticMarkup(
       createElement(ServicePage, {
@@ -159,9 +174,8 @@ describe("ServicePage documents", () => {
     expect(html).not.toContain("Три шага для первичной проверки");
   });
 
-  it("binds delivery to delivery_quote, renders a shop form, and keeps shop payment on the shop cart", () => {
+  it("removes the repurposed delivery form mapping, renders the Shop form, and keeps Shop payment on the Shop cart", () => {
     expect(FORM_SOURCE_BY_PAGE).toMatchObject({
-      delivery: "delivery_quote",
       "shop-delivery": "shop_delivery",
       warranty: "warranty",
       "shop-warranty": "shop_warranty",
@@ -169,6 +183,7 @@ describe("ServicePage documents", () => {
       "shop-become-a-supplier": "shop_supplier",
       branding: "branding",
     });
+    expect(FORM_SOURCE_BY_PAGE.delivery).toBeUndefined();
     expect(FORM_SOURCE_BY_PAGE.payment).toBeUndefined();
     expect(FORM_SOURCE_BY_PAGE["shop-payment"]).toBeUndefined();
 
@@ -230,7 +245,8 @@ describe("ServicePage documents", () => {
     expect(payment).toContain('aria-current="page"');
     expect(payment).toContain("Информация о ценах и наличии товаров на сайте носит информационный характер. Это запрос на подбор, а не покупка: цена и совместимость подтверждаются специалистом. Часть продукции может быть доступна под заказ.");
     expect(payment).not.toContain("Срок поставки зависит от производителя");
-    expect(payment).toContain('href="/delivery"');
+    expect(payment).not.toContain('href="/delivery"');
+    expect(payment).not.toContain('href="/recovery"');
     expect(payment).toContain('href="/warranty"');
     expect(payment).not.toContain('href="/shop/delivery"');
 
@@ -248,16 +264,5 @@ describe("ServicePage documents", () => {
     expect(shopWarranty).not.toContain('href="/warranty"');
     expect(shopWarranty).not.toContain("Информация о ценах и наличии");
 
-    const delivery = renderToStaticMarkup(
-      createElement(ServicePage, {
-        title: "Доставка",
-        description: "",
-        breadcrumbs: [],
-        features: [],
-        runtimePageKey: "delivery",
-      }),
-    );
-    expect(delivery).toContain("Срок поставки зависит от производителя, наличия продукции, объема заказа, производственного цикла и выбранной логистической схемы. Если товар отсутствует в наличии, возможность и сроки поставки под заказ уточняются индивидуально. Точные сроки, стоимость и условия поставки сообщаются после обработки заявки.");
-    expect(delivery).not.toContain("Это запрос на подбор");
   });
 });

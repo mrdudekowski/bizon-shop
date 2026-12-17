@@ -14,7 +14,7 @@ type CatalogProductGalleryProps = {
   imageFocals?: (CmsImageFocal | null)[];
   alt: string;
   fallbackKey: string;
-  applications?: { name: string; icon: string }[];
+  applications?: { name: string; icon?: string }[];
 };
 
 export function CatalogProductGallery({
@@ -32,6 +32,9 @@ export function CatalogProductGallery({
   const current = images[shown] ?? images[0];
   const currentFocal = imageFocals?.[shown];
   const canSwitch = images.length > 1;
+  const applicationsWithIcons = applications.filter(
+    (application): application is { name: string; icon: string } => Boolean(application.icon),
+  );
 
   function pin(index: number) {
     setPinned(index);
@@ -79,9 +82,9 @@ export function CatalogProductGallery({
             style={responsiveFocalStyle(currentFocal?.focalByViewport, currentFocal?.focalX, currentFocal?.focalY)}
           />
         </button>
-        {applications.length > 0 ? (
+        {applicationsWithIcons.length > 0 ? (
           <ul className={styles.applicationBadges} aria-label="Применение">
-            {applications.map((application) => (
+            {applicationsWithIcons.map((application) => (
               <li key={application.icon}>
                 <img src={application.icon} alt={application.name} width={48} height={48} />
               </li>

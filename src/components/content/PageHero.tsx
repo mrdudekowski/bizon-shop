@@ -26,7 +26,7 @@ type PageHeroProps = {
   breadcrumbs?: PageHeroBreadcrumb[];
   media?: PageHeroMedia;
   /** Full-viewport-width image header. Side column stays the default. */
-  mediaLayout?: "aside" | "banner";
+  mediaLayout?: "aside" | "banner" | "banner-overlay";
   actions?: ReactNode;
 };
 
@@ -39,7 +39,7 @@ export function PageHero({
   mediaLayout = "aside",
   actions,
 }: PageHeroProps) {
-  const banner = mediaLayout === "banner" && media;
+  const banner = mediaLayout !== "aside" && media;
   const image = media ? (
     <Image
       src={media.src}
@@ -55,7 +55,7 @@ export function PageHero({
   return (
     <header
       className={styles.hero}
-      data-layout={banner ? "banner" : undefined}
+      data-layout={banner ? mediaLayout : undefined}
       data-main-chrome-tone="light"
       data-shop-chrome-tone="light"
     >

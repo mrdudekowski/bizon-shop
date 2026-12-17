@@ -95,6 +95,9 @@ docs/superpowers/specs/*
 !docs/superpowers/plans/
 docs/superpowers/plans/*
 !docs/superpowers/plans/2026-11-18-bizon-quality-alignment-plan.md
+!docs/superpowers/plans/2026-11-19-bizon-performance/
+!docs/superpowers/plans/2026-11-19-bizon-performance/*.md
+!docs/superpowers/plans/2026-11-19-bizon-performance/*.json
 
 # Other apps: edited here, pushed from their own branches
 /backend-app/
@@ -120,3 +123,7 @@ AUDIT.md
 
 # Excel lock files
 **/~$*.xlsx
+
+# Isolated localhost outputs and temporary audit artifacts
+.next-*/
+/tmp/

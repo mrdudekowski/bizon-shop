@@ -106,11 +106,12 @@ export function wheelModelBreadcrumbs(model: {
   ];
 }
 
-export function tireIqBreadcrumbs(article: { slug: string; title: string }) {
+export function tireIqBreadcrumbs(article: { slug: string; title: string; categorySlug?: string; categoryName?: string }) {
   return [
     { href: "/", label: "Главная" },
     { href: "/tire-iq", label: "Tire IQ" },
-    { href: `/tire-iq/${article.slug}`, label: article.title },
+    ...(article.categorySlug && article.categoryName ? [{ href: `/tire-iq/${article.categorySlug}`, label: article.categoryName }] : []),
+    { href: article.categorySlug ? `/tire-iq/${article.categorySlug}/${article.slug}` : `/tire-iq/${article.slug}`, label: article.title },
   ];
 }
 

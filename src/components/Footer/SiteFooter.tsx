@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { messengerMark } from "@/components/brand/messengerMark";
 import { ROUTES } from "@/constants/navigation";
@@ -26,7 +28,6 @@ type FooterSection = {
 };
 
 type FooterConfig = {
-  wordmark: string;
   description: string;
   sections: FooterSection[];
   copyright: string;
@@ -41,25 +42,23 @@ const SHOP_WHEELS_LINK: FooterLink = {
 
 const FOOTER_CONFIG: Record<FooterSurface, FooterConfig> = {
   main: {
-    wordmark: "BIZON",
-    description: "Шины для коммерческого транспорта и тяжёлой техники.",
+    description: "",
     sections: [
       {
         label: "Компания",
         links: [
-          { href: ROUTES.about, label: "О компании" },
+          { href: ROUTES.about, label: "История бренда" },
           { href: ROUTES.tireIq, label: "Tire IQ" },
           { href: ROUTES.supplier, label: "Стать поставщиком" },
-          { href: ROUTES.delivery, label: "Доставка" },
-          { href: ROUTES.payment, label: "Оплата" },
+          { href: ROUTES.contact, label: "Стать инвестором" },
         ],
       },
       {
         label: "Сервисы",
         links: [
-          { href: ROUTES.models, label: "Выбери шины BIZON", accent: true },
-          { href: ROUTES.branding, label: "Брендирование" },
-          { href: ROUTES.shop, label: "BIZON Shop" },
+          { href: ROUTES.models, label: "Каталог моделей", accent: true },
+          { href: ROUTES.homologation, label: "Омологация" },
+          { href: ROUTES.shop, label: "BIZON SHOP" },
         ],
       },
     ],
@@ -67,7 +66,6 @@ const FOOTER_CONFIG: Record<FooterSurface, FooterConfig> = {
     note: "",
   },
   shop: {
-    wordmark: "BIZON SHOP",
     description: "Кованые диски под заказ и lifestyle-товары BIZON.",
     sections: [
       {
@@ -97,10 +95,12 @@ export function SiteFooter({
   surface,
   catalogLinks,
   siteProfile,
+  backToTop,
 }: {
   surface: FooterSurface;
   catalogLinks?: FooterLink[];
   siteProfile?: SiteProfile | null;
+  backToTop?: ReactNode;
 }) {
   const config = FOOTER_CONFIG[surface];
   const sections =
@@ -126,26 +126,32 @@ export function SiteFooter({
     { label: "Email", value: profile.email.trim() || PLACEHOLDER_SITE_PROFILE.email, href: contactHref("email", profile.email) },
     { label: "Адрес", value: profile.address.trim() || PLACEHOLDER_SITE_PROFILE.address, href: null },
   ];
+  const visibleContactRows = surface === "main"
+    ? contactRows.filter((row) => row.label === "Email")
+    : contactRows;
 
   return (
     <footer className={styles.footer} data-site-footer={surface}>
+      {backToTop ? <div className={styles.backToTopSlot}>{backToTop}</div> : null}
       <div className={styles.inner}>
         <div className={styles.brand}>
-          <strong className={styles.wordmark} translate="no">
-            {surface === "shop" ? (
-              <>
-                <span className={styles.wordmarkBizon}>BIZON</span>{" "}
-                <span className={styles.wordmarkShop}>SHOP</span>
-              </>
-            ) : config.wordmark}
-          </strong>
-          <p>{config.description}</p>
+          {surface === "shop" ? (
+            <strong className={styles.wordmark} translate="no">
+              <span className={styles.wordmarkBizon}>BIZON</span>{" "}
+              <span className={styles.wordmarkShop}>SHOP</span>
+            </strong>
+          ) : (
+            <Link className={styles.wordmarkLink} href={ROUTES.home} aria-label="BIZON — на главную">
+              <Image src="/brand/logo-navbar-white.png" alt="BIZON" width={300} height={69} />
+            </Link>
+          )}
+          {config.description ? <p>{config.description}</p> : null}
         </div>
 
         {sections.map((section) => (
           <div className={styles.footerSection} key={section.label}>
             <nav className={styles.nav} aria-label={section.label}>
-              <p>{section.label}</p>
+              {surface === "shop" ? <p>{section.label}</p> : null}
               {section.links.map((link) => (
                 <Link className={link.accent ? styles.accent : undefined} href={link.href} key={link.href}>
                   {link.label}
@@ -157,9 +163,11 @@ export function SiteFooter({
         ))}
 
         <div className={styles.contact}>
-          <p>Контакты</p>
-          <Link href={ROUTES.contact}>Связаться</Link>
-          {contactRows.map((row) => (
+          {surface === "shop" ? <>
+            <p>Контакты</p>
+            <Link href={ROUTES.contact}>Связаться</Link>
+          </> : null}
+          {visibleContactRows.map((row) => (
             <div className={styles.contactRow} key={row.label}>
               <span className={styles.contactLabel}>{row.label}</span>
               {row.href ? <a href={row.href}>{row.value}</a> : <span>{row.value}</span>}
@@ -184,14 +192,12 @@ export function SiteFooter({
                 );
               })}
             </div>
-          ) : (
-            <span>{profile.channelsNote}</span>
-          )}
+          ) : surface === "shop" ? <span>{profile.channelsNote}</span> : null}
         </div>
 
         <div className={styles.legal}>
           <nav aria-label="Юридическая информация">
-            <Link href={surface === "shop" ? ROUTES.shopWarranty : ROUTES.warranty}>Гарантия и возврат</Link>
+            {surface === "shop" ? <Link href={ROUTES.shopWarranty}>Гарантия и возврат</Link> : null}
             <Link href={ROUTES.privacyPolicy}>Политика конфиденциальности</Link>
           </nav>
           <span>© {year} {config.copyright}</span>

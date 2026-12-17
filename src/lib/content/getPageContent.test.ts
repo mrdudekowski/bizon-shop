@@ -26,7 +26,7 @@ describe("getPageContent CMS source of truth", () => {
   });
 
   it("does not substitute defaults when a CMS-backed page endpoint is missing", async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue(new Response(null, { status: 404 })) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: false, code: "not_found" }), { status: 404 })) as unknown as typeof fetch;
     const [{ getPageContent }, { PublishedApiError }] = await Promise.all([
       import("./getPageContent"),
       import("./publishedClient"),
@@ -45,5 +45,18 @@ describe("getPageContent CMS source of truth", () => {
 
     await expect(getPageContent("home")).resolves.toEqual(getPageDefaults("home"));
     expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it("shows the customer-provided temporary copy on the unpublished BIZON Center preview", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: false, code: "not_found" }), { status: 404 })) as unknown as typeof fetch;
+    const { getPublishedStubOverlay } = await import("./getPageContent");
+
+    await expect(getPublishedStubOverlay("bizon-center")).resolves.toMatchObject({
+      hero: {
+        eyebrow: "BIZON",
+        title: "BIZON Center",
+        lead: "BIZON CENTER — новое направление развития бренда BIZON. В настоящее время мы работаем над его концепцией и наполнением. Совсем скоро здесь появится больше информации. Следите за нашими обновлениями",
+      },
+    });
   });
 });

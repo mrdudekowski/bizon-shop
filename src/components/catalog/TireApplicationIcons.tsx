@@ -11,8 +11,11 @@ export function TireApplicationIcons({
   variant?: "icons" | "labels";
 }) {
   const [tooltipPlacements, setTooltipPlacements] = useState<Record<string, "top" | "right" | "left">>({});
+  const visibleApplications = variant === "icons"
+    ? applications.filter((application) => application.icon)
+    : applications;
 
-  if (applications.length === 0) return null;
+  if (visibleApplications.length === 0) return null;
 
   const placeTooltipWithinViewport = (event: MouseEvent<HTMLSpanElement>, value: string) => {
     const tooltip = event.currentTarget.querySelector<HTMLElement>("[data-application-tooltip]");
@@ -33,7 +36,7 @@ export function TireApplicationIcons({
       role="list"
       aria-label="Применение шины"
     >
-      {applications.map((application) => (
+      {visibleApplications.map((application) => (
         <span
           className={variant === "labels" ? styles.labelItem : styles.iconItem}
           key={application.value}
@@ -42,13 +45,15 @@ export function TireApplicationIcons({
           onMouseEnter={(event) => placeTooltipWithinViewport(event, application.value)}
         >
           {variant === "labels" ? <span>{application.name}</span> : null}
-          <img
-            className={styles.icon}
-            src={application.icon}
-            alt={variant === "icons" ? application.name : ""}
-            width={24}
-            height={24}
-          />
+          {application.icon ? (
+            <img
+              className={styles.icon}
+              src={application.icon}
+              alt={variant === "icons" ? application.name : ""}
+              width={24}
+              height={24}
+            />
+          ) : null}
           <span className={styles.tooltip} data-application-tooltip role="tooltip">
             {application.description}
           </span>

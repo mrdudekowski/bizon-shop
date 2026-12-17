@@ -16,7 +16,6 @@ export type TermsPageLink = {
 const TERMS_PAGES: Record<TermsSurface, readonly TermsPageLink[]> = {
   tires: [
     { key: "payment", label: "Оплата", href: ROUTES.payment },
-    { key: "delivery", label: "Доставка", href: ROUTES.delivery },
     { key: "warranty", label: "Гарантия и возврат", href: ROUTES.warranty },
   ],
   shop: [
@@ -44,7 +43,6 @@ export function termsParagraph(current: TermsPageKey): string | null {
 
 const SURFACE_BY_PAGE_KEY: Record<string, TermsSurface> = {
   payment: "tires",
-  delivery: "tires",
   warranty: "tires",
   "shop-payment": "shop",
   "shop-delivery": "shop",

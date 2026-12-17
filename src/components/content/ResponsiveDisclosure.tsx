@@ -2,6 +2,8 @@
 
 import { useEffect, useState, type ReactNode, type SyntheticEvent } from "react";
 
+import { matchResponsiveBreakpoint } from "@/lib/responsiveBreakpoints";
+
 import styles from "./ResponsiveDisclosure.module.css";
 
 export function ResponsiveDisclosure({
@@ -16,7 +18,9 @@ export function ResponsiveDisclosure({
   const [open, setOpen] = useState(true);
 
   useEffect(() => {
-    const media = window.matchMedia("(max-width: 767px)");
+    const media = matchResponsiveBreakpoint("tablet-layout", "below");
+    if (!media) return;
+
     const sync = () => setOpen(!media.matches);
     sync();
     media.addEventListener("change", sync);

@@ -63,9 +63,13 @@ describe("AssortmentCarousel loop", () => {
     });
 
     const links = [...host.querySelectorAll("a")].map((link) => link.getAttribute("href"));
-    expect(links).toEqual(["/models/tbr/one", "/models/tbr/two", "/models/tbr/three"]);
+    expect(links).toEqual([
+      "/models/view?type=tbr&model=one",
+      "/models/view?type=tbr&model=two",
+      "/models/view?type=tbr&model=three",
+    ]);
     expect(host.querySelectorAll("[data-active]")).toHaveLength(3);
-    expect(activeHref(host)).toBe("/models/tbr/one");
+    expect(activeHref(host)).toBe("/models/view?type=tbr&model=one");
     expect(host.querySelectorAll("[data-slot][aria-hidden='true']")).toHaveLength(2);
 
     const next = host.querySelector<HTMLButtonElement>("[aria-label='Следующая карточка']");
@@ -75,31 +79,31 @@ describe("AssortmentCarousel loop", () => {
     await act(async () => {
       next.click();
     });
-    expect(activeHref(host)).toBe("/models/tbr/two");
+    expect(activeHref(host)).toBe("/models/view?type=tbr&model=two");
 
     await act(async () => {
       next.click();
       next.click();
     });
-    expect(activeHref(host)).toBe("/models/tbr/one");
+    expect(activeHref(host)).toBe("/models/view?type=tbr&model=one");
 
     const region = host.querySelector("[aria-roledescription='carousel']");
     if (!region) throw new Error("carousel missing");
     await act(async () => {
       region.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
     });
-    expect(activeHref(host)).toBe("/models/tbr/three");
+    expect(activeHref(host)).toBe("/models/view?type=tbr&model=three");
 
     await act(async () => {
       const trackpadSwipe = new WheelEvent("wheel", { deltaX: 80, deltaY: 4, bubbles: true, cancelable: true });
       region.dispatchEvent(trackpadSwipe);
       region.dispatchEvent(trackpadSwipe);
     });
-    expect(activeHref(host)).toBe("/models/tbr/one");
+    expect(activeHref(host)).toBe("/models/view?type=tbr&model=one");
 
     await act(async () => {
       region.dispatchEvent(new WheelEvent("wheel", { deltaX: 4, deltaY: 80, bubbles: true, cancelable: true }));
     });
-    expect(activeHref(host)).toBe("/models/tbr/one");
+    expect(activeHref(host)).toBe("/models/view?type=tbr&model=one");
   });
 });

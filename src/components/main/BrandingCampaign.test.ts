@@ -66,7 +66,7 @@ describe("BrandingCampaign", () => {
     expect(html).toContain(content.title);
     expect(html).toContain(content.lead);
     expect(html).toContain(content.cta.label);
-    expect(html).toContain('href="/contact?subject=fleet"');
+    expect(html).toContain('href="/homologation"');
   });
 
   it("renders the published CMS copy and CTA without replacing it with component constants", () => {
@@ -87,7 +87,7 @@ describe("BrandingCampaign", () => {
     expect(collect(element)).toContain("Ваш логотип на шинах");
     expect(collect(element)).toContain("Брендирование для автопарка");
     expect(collect(element)).toContain("Нанесение под требования заказчика.");
-    expect(links(element)).toEqual([{ href: "/contact?subject=fleet", label: "Запросить расчёт" }]);
+    expect(links(element)).toEqual([{ href: "/homologation", label: "Запросить расчёт" }]);
     expect(findBrandingCompare(element)?.props).toMatchObject({
       beforeImageUrl: "/images/plain-custom.jpg",
       beforeImageAlt: "Шина до нанесения",

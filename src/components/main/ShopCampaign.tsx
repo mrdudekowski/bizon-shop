@@ -38,6 +38,7 @@ export function ShopCampaign({ content, carouselItems }: { content: HomeShopCamp
       <section
         id={HOME_SHOP_ZONE_SECTION_ID}
         className={styles.shopCampaign}
+        data-scroll-reveal-group=""
         data-home-tone="dark"
         data-canvas-tone="dark"
         data-main-chrome-tone="dark"
@@ -46,7 +47,7 @@ export function ShopCampaign({ content, carouselItems }: { content: HomeShopCamp
         <ShopCampaignBackground frame={frames[0]} />
         <div className={styles.shopOverlay} aria-hidden="true" />
         <div className={styles.inner}>
-          <div className={styles.shopCampaignCopy}>
+          <div className={styles.shopCampaignCopy} data-scroll-reveal="">
             <HomeShopIconCarousel items={carouselItems} />
             {content.eyebrow ? <p className={styles.eyebrow}>{content.eyebrow}</p> : null}
             <h2>{content.title}</h2>

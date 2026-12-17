@@ -3,17 +3,19 @@ import { describe, expect, it } from "vitest";
 import { nextChromeVisibility } from "./chromeVisibility";
 
 describe("nextChromeVisibility", () => {
-  it("hides after a downward move and shows after an upward move on mobile", () => {
-    expect(nextChromeVisibility("shown", 40, 20, true)).toBe("hidden");
-    expect(nextChromeVisibility("hidden", 20, 40, true)).toBe("shown");
+  it("hides on the first downward movement, including inside the top third", () => {
+    expect(nextChromeVisibility("shown", 1, 0, 300)).toBe("hidden");
+    expect(nextChromeVisibility("shown", 188, 100, 300)).toBe("hidden");
   });
 
-  it("ignores a nudge smaller than 8px and stays shown at the top", () => {
-    expect(nextChromeVisibility("shown", 30, 24, true)).toBe("shown");
-    expect(nextChromeVisibility("hidden", 0, 40, true)).toBe("shown");
+  it("stays hidden while scrolling up outside the top third", () => {
+    expect(nextChromeVisibility("hidden", 450, 600, 300)).toBe("hidden");
+    expect(nextChromeVisibility("hidden", 700, 600, 300)).toBe("hidden");
+    expect(nextChromeVisibility("hidden", 150, 150, 300)).toBe("hidden");
   });
 
-  it("stays shown on desktop", () => {
-    expect(nextChromeVisibility("shown", 200, 20, false)).toBe("shown");
+  it("shows again while returning to the top third", () => {
+    expect(nextChromeVisibility("hidden", 150, 400, 300)).toBe("shown");
+    expect(nextChromeVisibility("hidden", 300, 400, 300)).toBe("shown");
   });
 });

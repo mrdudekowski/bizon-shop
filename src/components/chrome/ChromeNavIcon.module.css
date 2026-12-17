@@ -33,6 +33,11 @@
   mask-image: url("/icons/navbar/delivery.svg");
 }
 
+.icon[data-icon="globe"] {
+  -webkit-mask-image: url("/icons/navbar/globe.svg");
+  mask-image: url("/icons/navbar/globe.svg");
+}
+
 .icon[data-icon="home"] {
   -webkit-mask-image: url("/icons/mobile-nav/home.svg");
   mask-image: url("/icons/mobile-nav/home.svg");

@@ -18,15 +18,18 @@ export async function generateMetadata() {
 export default async function AboutPage() {
   const page = await getPublishedStubOverlay("about");
   if (!page) notFound();
+  const title = ["О компании", "О компании BIZON"].includes(page.hero.title ?? "")
+    ? getPageRegistryEntry("about").title
+    : page.hero.title ?? "";
   return (
     <ServicePage
       runtimePageKey="about"
       kicker={page?.hero.eyebrow ?? ""}
-      title={page?.hero.title ?? ""}
+      title={title}
       description={page?.hero.lead ?? ""}
       breadcrumbs={[
         { href: ROUTES.home, label: "Главная" },
-        { href: ROUTES.about, label: "О компании" },
+        { href: ROUTES.about, label: "История бренда" },
       ]}
       media={page?.hero.imageUrl ? { src: page.hero.imageUrl, alt: page.hero.imageAlt ?? "" } : undefined}
       editorial={page}

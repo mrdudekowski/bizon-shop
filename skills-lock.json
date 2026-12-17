@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "skills": {
+    "baseline-ui": {
+      "source": "registry:antigravity/baseline-ui",
+      "commit_sha": "a611d9c8fae01ba4eab55b92ef589e5aa2004334",
+      "digest": "sha256:b34757ad482f2e1a53c6ac7b1b477381cd35c578b7ea644389eb08da80db82fd",
+      "agents": [
+        "cursor",
+        "codex"
+      ],
+      "mode": {
+        "cursor": "junction",
+        "codex": "canonical"
+      }
+    }
+  }
+}

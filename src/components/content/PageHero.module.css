@@ -1,3 +1,5 @@
+@reference "../../app/globals.css";
+
 .hero {
   width: 100%;
   max-width: 100%;
@@ -130,6 +132,65 @@
   padding-top: clamp(2rem, 4vw, 3.5rem);
 }
 
+/* Overlay banner variant for pages whose image is the full-width hero backdrop. */
+.hero[data-layout="banner-overlay"] {
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(20rem, 38vh, 34rem);
+  padding: 0;
+  overflow: hidden;
+  background: #101112;
+  color: #fff;
+}
+
+.hero[data-layout="banner-overlay"] .banner {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  height: 100%;
+  min-height: 0;
+}
+
+.hero[data-layout="banner-overlay"] .banner::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(90deg, rgb(0 0 0 / 78%) 0%, rgb(0 0 0 / 54%) 38%, rgb(0 0 0 / 8%) 76%), linear-gradient(0deg, rgb(0 0 0 / 20%), transparent 48%);
+}
+
+.hero[data-layout="banner-overlay"] .inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  width: min(100%, var(--container-max));
+  min-height: clamp(20rem, 38vh, 34rem);
+  box-sizing: border-box;
+  padding: clamp(2rem, 5vw, 4rem) var(--page-gutter);
+}
+
+.hero[data-layout="banner-overlay"] .copy {
+  width: min(100%, 54rem);
+}
+
+.hero[data-layout="banner-overlay"] .breadcrumbs,
+.hero[data-layout="banner-overlay"] .description {
+  color: rgb(255 255 255 / 78%);
+}
+
+.hero[data-layout="banner-overlay"] .breadcrumbs [aria-current="page"] {
+  color: var(--bizon-coral-500);
+}
+
+.hero[data-layout="banner-overlay"] .breadcrumbs a:hover {
+  color: #fff;
+}
+
+.hero[data-layout="banner-overlay"] .description {
+  max-width: 44rem;
+}
+
 @media (max-width: 900px) {
   .inner {
     grid-template-columns: minmax(0, 1fr);
@@ -139,6 +200,17 @@
 }
 
 @media (max-width: 767px) {
+  .hero[data-layout="banner-overlay"],
+  .hero[data-layout="banner-overlay"] .inner {
+    min-height: clamp(25rem, 72svh, 36rem);
+  }
+
+  .hero[data-layout="banner-overlay"] .banner::after {
+    background: linear-gradient(90deg, rgb(0 0 0 / 70%), rgb(0 0 0 / 28%)), linear-gradient(0deg, rgb(0 0 0 / 34%), transparent 65%);
+  }
+}
+
+@media (width < theme(--breakpoint-tablet-layout)) {
   .breadcrumbs li:not(:nth-last-child(-n + 2)) { display: none; }
   .breadcrumbs li:nth-last-child(2) > span[aria-hidden="true"] { display: none; }
 

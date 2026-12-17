@@ -13,7 +13,7 @@ export const PAGE_REGISTRY: readonly PageRegistryEntry[] = [
   { key: "shop-home", title: "Главная Shop", path: "/shop" },
   {
     key: "about",
-    title: "О компании",
+    title: "История бренда",
     path: "/about",
     description: "BIZON поставляет шины, диски и сопутствующие товары для коммерческого транспорта и спецтехники.",
   },
@@ -26,9 +26,8 @@ export const PAGE_REGISTRY: readonly PageRegistryEntry[] = [
   },
   {
     key: "branding",
-    title: "Брендирование",
-    path: "/branding",
-    description: "Брендирование шин для спецтехники под торговую марку заказчика.",
+    title: "Омологация",
+    path: "/homologation",
   },
   {
     key: "become-a-supplier",
@@ -50,9 +49,9 @@ export const PAGE_REGISTRY: readonly PageRegistryEntry[] = [
   },
   {
     key: "delivery",
-    title: "Доставка",
-    path: "/delivery",
-    description: "Поставки по всей России. Срок и стоимость считаются по региону и объёму заказа.",
+    title: "Восстановление и утилизация",
+    path: "/recovery",
+    description: "Направление восстановления и утилизации шин BIZON. Скоро.",
   },
   {
     key: "payment",
@@ -84,6 +83,7 @@ export const PAGE_REGISTRY: readonly PageRegistryEntry[] = [
     path: "/shop/become-a-supplier",
     description: "Диалог о поставках для ассортимента BIZON Shop.",
   },
+  { key: "bizon-center", title: "BIZON Center", path: "/bizon-center", description: "Перспективная концепция развития присутствия бренда BIZON." },
 ] as const;
 
 export const PAGE_KEY_OPTIONS = PAGE_REGISTRY.map((entry) => ({

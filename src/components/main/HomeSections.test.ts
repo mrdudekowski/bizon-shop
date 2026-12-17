@@ -17,20 +17,16 @@ function collectText(node: unknown): string {
 }
 
 describe("CMS driven home sections", () => {
-  it("shows the configured Directions eyebrow, title, and lead", () => {
+  it("keeps the Directions intro copy removed", () => {
     const element = TireDirectionShowcase({
       catalog: null,
-      content: {
-        eyebrow: "ПОДБОР ПО ЗАДАЧЕ",
-        title: "Подходящие шины",
-        lead: "Для вашего маршрута",
-      },
     });
 
     const text = collectText(element);
-    expect(text).toContain("ПОДБОР ПО ЗАДАЧЕ");
-    expect(text).toContain("Подходящие шины");
-    expect(text).toContain("Для вашего маршрута");
+    expect(text).not.toContain("ПОДБОР ПО ЗАДАЧЕ");
+    expect(text).not.toContain("Подходящие шины");
+    expect(text).not.toContain("Перейти в каталог");
+    expect(text).toContain("Каталог временно недоступен");
   });
 
   it("shows the Shop campaign fields exposed by the current editor", () => {

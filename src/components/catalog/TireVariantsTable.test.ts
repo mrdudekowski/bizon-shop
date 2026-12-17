@@ -6,6 +6,17 @@ import type { CmsTireModel, CmsTireVariant } from "@/lib/content/types";
 import { TireVariantsTable } from "./TireVariantsTable";
 
 describe("TireVariantsTable", () => {
+  it("keeps the selected model context when its sizes are not published yet", () => {
+    const model = { id: "188", name: "BIZON DSR188", slug: "dsr188", tireTypeSlug: "tbr" } as CmsTireModel;
+    const markup = renderToStaticMarkup(
+      createElement(TireVariantsTable, { model, variants: [], modelPath: "/models/tbr/dsr188" }),
+    );
+
+    expect(markup).toContain("subject=tire-selection");
+    expect(markup).toContain("modelId=188");
+    expect(markup).toContain("modelName=BIZON%20DSR188");
+  });
+
   it("omits availability from the technical table and renders all size parameters", () => {
     const model = { slug: "dsr188", tireTypeSlug: "tbr" } as CmsTireModel;
     const variants: CmsTireVariant[] = [

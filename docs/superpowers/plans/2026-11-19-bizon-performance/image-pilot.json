@@ -1,0 +1,105 @@
+{
+  "measuredAt": "2026-11-19T05:02:23.001Z",
+  "note": "Local pilot. No storage or database changes. Visual approval and usage-specific sizing still required.",
+  "observations": [
+    {
+      "sourceKey": "bizon/media/tire1.png",
+      "sourceBytes": 2014031,
+      "width": 1254,
+      "height": 1254,
+      "hasAlpha": false,
+      "variants": [
+        {
+          "edge": 640,
+          "bytes": 31436,
+          "width": 640,
+          "height": 640,
+          "hasAlpha": false,
+          "preview": "C:\\Users\\HP\\AppData\\Local\\Temp\\bizon-image-pilot-jVWc3C\\f3b5ba81cc3f3858020deaf868702f8360107abfa4b18e8d76f69bd8bdcf8c59-640.webp"
+        },
+        {
+          "edge": 1280,
+          "bytes": 102778,
+          "width": 1254,
+          "height": 1254,
+          "hasAlpha": false,
+          "preview": "C:\\Users\\HP\\AppData\\Local\\Temp\\bizon-image-pilot-jVWc3C\\f3b5ba81cc3f3858020deaf868702f8360107abfa4b18e8d76f69bd8bdcf8c59-1280.webp"
+        },
+        {
+          "edge": 1600,
+          "bytes": 102778,
+          "width": 1254,
+          "height": 1254,
+          "hasAlpha": false,
+          "preview": "C:\\Users\\HP\\AppData\\Local\\Temp\\bizon-image-pilot-jVWc3C\\f3b5ba81cc3f3858020deaf868702f8360107abfa4b18e8d76f69bd8bdcf8c59-1600.webp"
+        }
+      ]
+    },
+    {
+      "sourceKey": "bizon/media/tire2.png",
+      "sourceBytes": 1954459,
+      "width": 1254,
+      "height": 1254,
+      "hasAlpha": false,
+      "variants": [
+        {
+          "edge": 640,
+          "bytes": 32488,
+          "width": 640,
+          "height": 640,
+          "hasAlpha": false,
+          "preview": "C:\\Users\\HP\\AppData\\Local\\Temp\\bizon-image-pilot-jVWc3C\\33ff73aab0a7bfb6ffe8b16d919ff82a010af4322504ae8ef410188b99ea5caf-640.webp"
+        },
+        {
+          "edge": 1280,
+          "bytes": 97834,
+          "width": 1254,
+          "height": 1254,
+          "hasAlpha": false,
+          "preview": "C:\\Users\\HP\\AppData\\Local\\Temp\\bizon-image-pilot-jVWc3C\\33ff73aab0a7bfb6ffe8b16d919ff82a010af4322504ae8ef410188b99ea5caf-1280.webp"
+        },
+        {
+          "edge": 1600,
+          "bytes": 97834,
+          "width": 1254,
+          "height": 1254,
+          "hasAlpha": false,
+          "preview": "C:\\Users\\HP\\AppData\\Local\\Temp\\bizon-image-pilot-jVWc3C\\33ff73aab0a7bfb6ffe8b16d919ff82a010af4322504ae8ef410188b99ea5caf-1600.webp"
+        }
+      ]
+    },
+    {
+      "sourceKey": "bizon/media/tire3.png",
+      "sourceBytes": 1829234,
+      "width": 1254,
+      "height": 1254,
+      "hasAlpha": false,
+      "variants": [
+        {
+          "edge": 640,
+          "bytes": 27766,
+          "width": 640,
+          "height": 640,
+          "hasAlpha": false,
+          "preview": "C:\\Users\\HP\\AppData\\Local\\Temp\\bizon-image-pilot-jVWc3C\\767562795255f3e84721812e8035956f446cff8426c8841fb2e3645a0b3cf423-640.webp"
+        },
+        {
+          "edge": 1280,
+          "bytes": 76592,
+          "width": 1254,
+          "height": 1254,
+          "hasAlpha": false,
+          "preview": "C:\\Users\\HP\\AppData\\Local\\Temp\\bizon-image-pilot-jVWc3C\\767562795255f3e84721812e8035956f446cff8426c8841fb2e3645a0b3cf423-1280.webp"
+        },
+        {
+          "edge": 1600,
+          "bytes": 76592,
+          "width": 1254,
+          "height": 1254,
+          "hasAlpha": false,
+          "preview": "C:\\Users\\HP\\AppData\\Local\\Temp\\bizon-image-pilot-jVWc3C\\767562795255f3e84721812e8035956f446cff8426c8841fb2e3645a0b3cf423-1600.webp"
+        }
+      ]
+    }
+  ]
+}

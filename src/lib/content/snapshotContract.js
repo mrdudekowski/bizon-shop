@@ -73,6 +73,15 @@ export function publishedSnapshotProblem(value) {
 
   issue = recordArray(content.articles, "content.articles", ["slug", "title", "excerpt", "content"]);
   if (issue) return issue;
+  if (content.tireIqCategories !== undefined) {
+    issue = recordArray(content.tireIqCategories, "content.tireIqCategories", ["id", "slug", "name"]);
+    if (issue) return issue;
+    for (const [index, category] of content.tireIqCategories.entries()) {
+      for (const field of ["sortOrder", "articleCount"]) {
+        if (!Number.isFinite(category[field])) return `content.tireIqCategories[${index}].${field}`;
+      }
+    }
+  }
 
   const tires = content.tires;
   if (!isRecord(tires)) return "content.tires";

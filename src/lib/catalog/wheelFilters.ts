@@ -1,15 +1,15 @@
 import type { CmsWheelModel, CmsWheelVariant } from "@/lib/content/types";
 
 export type WheelFilters = {
-  series?: string;
-  designStyle?: string;
-  diameter?: string;
-  width?: string;
-  pcd?: string;
-  offsetET?: string;
-  centerBore?: string;
-  color?: string;
-  priceOnRequest?: "yes" | "no";
+  series?: string[];
+  designStyle?: string[];
+  diameter?: string[];
+  width?: string[];
+  pcd?: string[];
+  offsetET?: string[];
+  centerBore?: string[];
+  color?: string[];
+  priceOnRequest?: Array<"yes" | "no">;
 };
 
 export type WheelFilterOptions = {
@@ -76,9 +76,11 @@ export function getWheelFilterOptions(
   };
 }
 
-function firstValue(input: SearchParamsInput, key: string): string | undefined {
-  const value = input instanceof URLSearchParams ? input.get(key) : input[key];
-  return Array.isArray(value) ? value[0] : value;
+function inputValues(input: SearchParamsInput, key: string): string[] {
+  const value = input instanceof URLSearchParams ? input.getAll(key) : input[key];
+  return (Array.isArray(value) ? value : [value ?? ""])
+    .map((item) => item.trim())
+    .filter(Boolean);
 }
 
 export function parseWheelFilters(
@@ -89,34 +91,30 @@ export function parseWheelFilters(
   const options = getWheelFilterOptions(models, variants);
   const filters: WheelFilters = {};
 
-  for (const key of MODEL_FILTERS) {
-    const value = firstValue(input, key)?.trim();
-    if (value && options[key].includes(value)) filters[key] = value;
-  }
-
-  for (const key of VALUE_FILTERS) {
-    const value = firstValue(input, key)?.trim();
-    if (value && options[key].includes(value)) filters[key] = value;
-  }
-
-  const priceOnRequest = firstValue(input, "priceOnRequest")?.trim();
-  if (priceOnRequest && options.priceOnRequest.includes(priceOnRequest)) {
-    filters.priceOnRequest = priceOnRequest as WheelFilters["priceOnRequest"];
+  for (const key of [...MODEL_FILTERS, ...VALUE_FILTERS, "priceOnRequest"] as const) {
+    const selected = [...new Set(inputValues(input, key))]
+      .filter((value) => options[key].includes(value));
+    if (selected.length > 0) {
+      if (key === "priceOnRequest") filters.priceOnRequest = selected as Array<"yes" | "no">;
+      else filters[key] = selected;
+    }
   }
 
   return filters;
 }
 
+function includesAny(selected: readonly string[] | undefined, value: string | undefined): boolean {
+  return !selected?.length || selected.includes(value ?? "");
+}
+
 function variantMatches(variant: CmsWheelVariant, filters: WheelFilters): boolean {
-  if (filters.diameter && String(variant.diameter ?? "") !== filters.diameter) return false;
-  if (filters.width && String(variant.width ?? "") !== filters.width) return false;
-  if (filters.pcd && (variant.pcd ?? "") !== filters.pcd) return false;
-  if (filters.offsetET && String(variant.offsetET ?? "") !== filters.offsetET) return false;
-  if (filters.centerBore && String(variant.centerBore ?? "") !== filters.centerBore) return false;
-  if (filters.color && (variant.color ?? "") !== filters.color) return false;
-  if (filters.priceOnRequest === "yes" && !variant.priceOnRequest) return false;
-  if (filters.priceOnRequest === "no" && variant.priceOnRequest) return false;
-  return true;
+  return includesAny(filters.diameter, String(variant.diameter ?? ""))
+    && includesAny(filters.width, String(variant.width ?? ""))
+    && includesAny(filters.pcd, variant.pcd ?? "")
+    && includesAny(filters.offsetET, String(variant.offsetET ?? ""))
+    && includesAny(filters.centerBore, String(variant.centerBore ?? ""))
+    && includesAny(filters.color, variant.color ?? "")
+    && includesAny(filters.priceOnRequest, variant.priceOnRequest ? "yes" : "no");
 }
 
 export function filterWheelModels<T extends CmsWheelModel>(
@@ -125,11 +123,11 @@ export function filterWheelModels<T extends CmsWheelModel>(
   filters: WheelFilters,
 ): T[] {
   const modelMatches = models.filter((model) =>
-    (!filters.series || model.series?.trim() === filters.series)
-    && (!filters.designStyle || model.designStyle?.trim() === filters.designStyle),
+    includesAny(filters.series, model.series?.trim())
+    && includesAny(filters.designStyle, model.designStyle?.trim()),
   );
-  const hasVariantFilters = VALUE_FILTERS.some((key) => Boolean(filters[key]))
-    || Boolean(filters.priceOnRequest);
+  const hasVariantFilters = VALUE_FILTERS.some((key) => Boolean(filters[key]?.length))
+    || Boolean(filters.priceOnRequest?.length);
   if (!hasVariantFilters) return modelMatches;
 
   const matchingModelIds = new Set(

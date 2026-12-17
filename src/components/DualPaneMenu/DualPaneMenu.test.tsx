@@ -21,9 +21,9 @@ const menu = {
   sections: [
     {
       id: "models",
-      label: "Модели",
-      pane: "list" as const,
-      items: [{ id: "dsr158", title: "DSR158", href: "/models/dsr158" }],
+      label: "Каталог моделей",
+      pane: "gallery" as const,
+      items: [{ id: "tbr", title: "TBR", href: "/models/tbr", imageUrl: "/tbr.jpg", cardStyle: "tire-direction" as const }],
     },
   ],
 };
@@ -60,7 +60,7 @@ describe("DualPaneMenu focus transfer", () => {
     await act(async () => root.render(createElement(DualPaneMenu, { ...props, isOpen: false })));
     await act(async () => root.render(createElement(DualPaneMenu, { ...props, isOpen: true })));
     const section = host.querySelector<HTMLButtonElement>('button[aria-controls]');
-    expect(section?.textContent).toContain("Модели");
+    expect(section?.textContent).toContain("Каталог моделей");
 
     await act(async () => {
       section?.focus();
@@ -75,6 +75,33 @@ describe("DualPaneMenu focus transfer", () => {
     expect(activePane?.contains(document.activeElement)).toBe(true);
     expect(document.activeElement?.textContent).toContain("Назад");
     expect(document.activeElement?.closest("[inert]")).toBeNull();
+  });
+
+  it("renders direction cards with only image and title and links to the category catalog", async () => {
+    window.matchMedia = vi.fn((query: string) => ({
+      media: query,
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
+
+    host = document.createElement("div");
+    document.body.appendChild(host);
+    root = createRoot(host);
+    const directionMenu = { ...menu, sections: [{ ...menu.sections[0], items: [
+      { id: "tbr", title: "TBR", href: "/models/tbr", imageUrl: "/tbr.jpg", description: "Магистральные и региональные грузовые шины", modelCount: 3, cardStyle: "tire-direction" as const },
+    ] }] };
+
+    await act(async () => root.render(createElement(DualPaneMenu, { isOpen: false, onClose: vi.fn(), menu: directionMenu })));
+    await act(async () => root.render(createElement(DualPaneMenu, { isOpen: true, onClose: vi.fn(), menu: directionMenu })));
+
+    const card = host.querySelector<HTMLAnchorElement>('a[data-tire-direction-card]');
+    expect(card?.getAttribute("href")).toBe("/models/tbr");
+    expect(card?.textContent).toContain("TBR");
+    expect(card?.textContent).toContain("3 модели");
+    expect(card?.textContent).not.toContain("доступно к заказу");
+    expect(card?.textContent).toContain("Магистральные и региональные грузовые шины");
+    expect(card?.querySelector("img")?.getAttribute("src")).toBe("/tbr.jpg");
   });
 
   it("formats wheel model names in the Shop burger gallery", async () => {

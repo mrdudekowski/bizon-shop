@@ -8,6 +8,7 @@ import { BrandModelName } from "@/components/BrandModelName/BrandModelName";
 import { LoopedStrip } from "@/components/catalog/LoopedStrip";
 import { ShopCategoryShowcase } from "@/components/shop/ShopCategoryShowcase";
 import { ShopOrderSteps } from "./ShopOrderSteps";
+import { ScrollRevealRuntime } from "@/components/main/ScrollRevealRuntime";
 import type { CmsShopCategory, CmsWheelModel } from "@/lib/content/types";
 import type { ShopHomePageContent } from "@/lib/content/pages/types";
 import { getPageDefaults } from "@/lib/content/pages/defaults";
@@ -73,6 +74,7 @@ export function ShopHomeClient({ initialPage, initialModels, initialCategories }
 
   return (
     <div className={styles.page} data-canvas-page="" data-shop-home-canvas="">
+      <ScrollRevealRuntime />
       <section className={styles.hero} data-shop-chrome-tone="dark" data-canvas-tone="dark">
         <div className={styles.heroMedia}>
           {page.hero.imageUrl ? <Image src={page.hero.imageUrl} alt={page.hero.imageAlt} fill priority sizes="100vw" /> : null}
@@ -88,9 +90,9 @@ export function ShopHomeClient({ initialPage, initialModels, initialCategories }
         </div>
       </section>
 
-      <section className={styles.modelsSection} id="wheels" data-shop-chrome-tone="dark" data-canvas-tone="dark" aria-labelledby="shop-title">
+      <section className={styles.modelsSection} id="wheels" data-scroll-reveal-group="" data-shop-chrome-tone="dark" data-canvas-tone="dark" aria-labelledby="shop-title">
         <div className={styles.content}>
-          <div className={styles.modelsIntro}>
+          <div className={styles.modelsIntro} data-scroll-reveal="">
             <p className={styles.collectionKicker}>{page.wheelsIntro.kicker}</p>
             <h2 id="shop-title">{page.wheelsIntro.title}</h2>
           </div>
@@ -99,7 +101,7 @@ export function ShopHomeClient({ initialPage, initialModels, initialCategories }
               {(index) => {
                 const model = homeModels[index];
                 return (
-                  <Link className={styles.modelCard} href={`/shop/wheels/forged/${model.slug}`}>
+                  <Link className={styles.modelCard} href={`/shop/wheels/forged/${model.slug}`} data-scroll-reveal="">
                     <span className={styles.modelMedia}><Image src={model.imageUrl!} alt={model.name} fill sizes="(max-width: 767px) 100vw, 28rem" /></span>
                     <span className={styles.modelContent}>
                       <span className={styles.modelStatus}>Изготавливается под заказ</span>
@@ -114,27 +116,27 @@ export function ShopHomeClient({ initialPage, initialModels, initialCategories }
               }}
             </LoopedStrip>
           ) : null}
-          <ShopOrderSteps steps={page.orderSteps} />
-          <div className={styles.orderStepsCta}>
+          <div data-scroll-reveal-group=""><ShopOrderSteps steps={page.orderSteps} /></div>
+          <div className={styles.orderStepsCta} data-scroll-reveal="">
             <Link className="btn-accent" href="/shop/wheels/forged">Диски BIZON</Link>
           </div>
         </div>
       </section>
 
-      <section className={styles.categoriesSection} id="categories" data-shop-chrome-tone="dark" data-canvas-tone="dark" aria-labelledby="categories-title">
+      <section className={styles.categoriesSection} id="categories" data-scroll-reveal-group="" data-shop-chrome-tone="dark" data-canvas-tone="dark" aria-labelledby="categories-title">
         {categorySlides.length || categoryCards.length ? (
           <ShopCategoryShowcase slides={categorySlides} cards={categoryCards} />
         ) : (
-          <div className={styles.content}><div className={styles.categoriesEmpty}>
+          <div className={styles.content}><div className={styles.categoriesEmpty} data-scroll-reveal="">
             <p>Категории появятся здесь после публикации в каталоге.</p>
             <Link href="/shop/wheels/forged">Посмотреть кованые диски <SiteArrow direction="ne" /></Link>
           </div></div>
         )}
       </section>
 
-      <section className={styles.vehiclesSection} data-shop-section="vehicles" data-shop-chrome-tone="light" data-canvas-tone="light" aria-labelledby="vehicles-title">
+      <section className={styles.vehiclesSection} data-scroll-reveal-group="" data-shop-section="vehicles" data-shop-chrome-tone="light" data-canvas-tone="light" aria-labelledby="vehicles-title">
         <div className={styles.vehiclesInner}>
-          <div className={styles.vehiclesHead}>
+          <div className={styles.vehiclesHead} data-scroll-reveal="">
             <div>
               <p className={styles.darkKicker}>{page.vehicles.eyebrow}</p>
               <h2 id="vehicles-title">{page.vehicles.title}</h2>
@@ -146,7 +148,7 @@ export function ShopHomeClient({ initialPage, initialModels, initialCategories }
           </div>
           <div className={styles.vehicleGrid}>
             {page.vehicles.slides.map((story, index) => (
-              <figure className={index < 2 ? styles.vehicleFeature : styles.vehicleCard} key={`${story.image}-${index}`}>
+              <figure className={index < 2 ? styles.vehicleFeature : styles.vehicleCard} key={`${story.image}-${index}`} data-scroll-reveal="">
                 <Image src={story.image} alt={story.alt} fill sizes={index < 2 ? "(max-width: 767px) 100vw, 50vw" : "(max-width: 767px) 100vw, 33vw"} />
                 <figcaption>{story.title}</figcaption>
               </figure>

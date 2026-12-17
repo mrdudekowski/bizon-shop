@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { responseForBuildApiPath } from "../../../scripts/ciBuildApiFixture.js";
+import { resolvePublishedSnapshotResponse } from "./publishedSnapshot";
 
 describe("static build API fixture", () => {
   it("returns valid representative records for dynamic public routes", () => {
@@ -8,6 +9,20 @@ describe("static build API fixture", () => {
     expect(responseForBuildApiPath("/v1/shop/products").body[0].variants).toHaveLength(1);
     expect(responseForBuildApiPath("/v1/tires/types/tbr/models").body[0].tireTypeSlug).toBe("tbr");
     expect(responseForBuildApiPath("/v1/articles").body[0].slug).toBe("ci-fixture-article");
+  });
+
+  it("exports the same Tire IQ directory, articles and nested detail as the API", () => {
+    const snapshot = responseForBuildApiPath("/v1/content/snapshot").body;
+    const root = "/v1/tire-iq/categories";
+    const category = root + "/ci-fixture-category";
+    const detail = category + "/articles/ci-fixture-article";
+    for (const path of [root, category, detail]) {
+      const response = responseForBuildApiPath(path);
+      expect(response.status).toBe(200);
+      expect(resolvePublishedSnapshotResponse(snapshot, path)).toEqual(response);
+    }
+    expect(responseForBuildApiPath(root).body).toMatchObject([{ articleCount: 1 }]);
+    expect(responseForBuildApiPath(category).body).toEqual([responseForBuildApiPath(detail).body]);
   });
 
   it("returns synthetic stub titles required by the static export contract", () => {

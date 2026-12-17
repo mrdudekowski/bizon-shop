@@ -5,7 +5,7 @@ import { filterTireModels, formatTireModelCount, type TireFilters } from "@/lib/
 import type { TireCatalogModel } from "@/lib/catalog/tireReadModel";
 import { AXLE_OPTIONS } from "@/lib/selection/options";
 import { MobileFilterSheet } from "@/components/catalog/MobileFilterSheet";
-import { CustomSelect } from "@/components/ui/CustomSelect";
+import { CatalogCheckboxGroup } from "@/components/catalog/CatalogCheckboxGroup";
 
 import styles from "./TireCatalog.module.css";
 
@@ -13,7 +13,6 @@ type TireCatalogFiltersProps = {
   filters: TireFilters;
   sizes: string[];
   models: TireCatalogModel[];
-  lockApplication?: string;
   onChange: (next: TireFilters) => void;
   onReset: () => void;
 };
@@ -22,47 +21,36 @@ export function TireCatalogFilters({
   filters,
   sizes,
   models,
-  lockApplication,
   onChange,
   onReset,
 }: TireCatalogFiltersProps) {
-  const appliedModels = filterTireModels(models, {
-    ...filters,
-    application: lockApplication ?? filters.application,
-  });
-  const activeCount = [!lockApplication && filters.application, filters.axle, filters.size]
+  const appliedModels = filterTireModels(models, filters);
+  const activeCount = [filters.application?.length, filters.axle?.length, filters.size]
     .filter(Boolean).length;
 
   function patchFilters(patch: Partial<TireFilters>) {
     const next = { ...filters, ...patch };
-    if (lockApplication) next.application = lockApplication;
     onChange(next);
   }
 
   function renderFields(formKey: string) {
     return (
       <>
-        {lockApplication ? <input type="hidden" name="application" value={lockApplication} readOnly /> : (
-          <label className={styles.field}>
-            <span>Применение</span>
-            <CustomSelect
-              name="application"
-              value={filters.application ?? ""}
-              onValueChange={(application) => patchFilters({ application: application || undefined })}
-              options={[{ value: "", label: "Все условия" }, ...TIRE_CATEGORIES.map((category) => ({ value: category.value, label: category.name }))]}
-            />
-          </label>
-        )}
+        <CatalogCheckboxGroup
+          name="application"
+          legend="Применение"
+          options={TIRE_CATEGORIES.map((category) => ({ value: category.value, label: category.name }))}
+          selectedValues={filters.application ?? []}
+          onChange={(application) => patchFilters({ application: application.length ? application : undefined })}
+        />
 
-        <label className={styles.field}>
-          <span>Ось</span>
-          <CustomSelect
-            name="axle"
-            value={filters.axle ?? ""}
-            onValueChange={(axle) => patchFilters({ axle: (axle || undefined) as TireFilters["axle"] })}
-            options={[{ value: "", label: "Любая ось" }, ...AXLE_OPTIONS.map((option) => ({ value: option.value, label: option.label }))]}
-          />
-        </label>
+        <CatalogCheckboxGroup
+          name="axle"
+          legend="Ось"
+          options={AXLE_OPTIONS}
+          selectedValues={filters.axle ?? []}
+          onChange={(axle) => patchFilters({ axle: axle.length ? axle as NonNullable<TireFilters["axle"]> : undefined })}
+        />
 
         <label className={styles.field}>
           <span>Типоразмер</span>

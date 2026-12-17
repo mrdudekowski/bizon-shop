@@ -68,10 +68,10 @@ describe("TireModelStage", () => {
     expect(host.querySelector("[data-price-notice]")).toBeNull();
   });
 
-  it("disambiguates same-size choices and selects the matching variant", async () => {
+  it("routes model inquiries to the universal contact form with model context", async () => {
     const model = {
-      id: "model-1",
-      name: "DSR188",
+      id: "188",
+      name: "BIZON DSR188",
       slug: "dsr188",
       tireTypeSlug: "tbr",
       tireTypeName: "Грузовые шины",
@@ -104,18 +104,14 @@ describe("TireModelStage", () => {
       root.render(createElement(TireModelStage, { model, variants, modelPath: "/models/tbr/dsr188", breadcrumbs: [] }));
     });
 
-    const trigger = host.querySelector<HTMLButtonElement>('[role="combobox"]');
-    if (!trigger) throw new Error("variant selector missing");
-    await act(async () => trigger.click());
-
-    const options = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')];
-    expect(options.map((option) => option.textContent)).toContain("12.00R20 · LI dual 183");
-    expect(options.map((option) => option.textContent)).toContain("12.00R20 · LI dual 153");
-    const dualOption = options.find((option) => option.textContent === "12.00R20 · LI dual 153");
-    if (!dualOption) throw new Error("disambiguated variant option missing");
-    await act(async () => dualOption.click());
-
-    expect(trigger.textContent).toContain("12.00R20 · LI dual 153");
-    expect(host.textContent?.replace(/[\s\u00a0]+/g, " ")).toContain("15 300 ₽");
+    expect(host.querySelector('[data-price-notice]')).toBeNull();
+    const requestCta = [...host.querySelectorAll<HTMLAnchorElement>("a")]
+      .find((anchor) => anchor.textContent?.includes("Уточнить по модели"));
+    expect(requestCta?.getAttribute("href")).toContain("subject=tire-selection");
+    expect(requestCta?.getAttribute("href")).toContain("modelId=188");
+    expect(requestCta?.getAttribute("href")).toContain("model=dsr188");
+    expect(requestCta?.getAttribute("href")).toContain("type=tbr");
+    expect(requestCta?.getAttribute("href")).toContain("modelPath=%2Fmodels%2Ftbr%2Fdsr188");
+    expect(host.querySelector("#quick-order")).toBeNull();
   });
 });

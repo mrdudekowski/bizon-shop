@@ -24,17 +24,17 @@ describe("Tire IQ axle selectors", () => {
 
     for (const [label, axis] of [["Рулевая ось", "steer"], ["Ведущая ось", "drive"], ["Прицепная ось", "trailer"]]) {
       const href = hrefFor(truck, label);
-      expect(href, label).toContain("topic=axles");
+      expect(href, label).toContain("topic=expert-articles");
       expect(href, label).toContain(`axis=${axis}`);
       expect(href, label).toContain("#knowledge");
 
       const guideHref = hrefFor(guide, label.replace(" ось", ""));
-      expect(guideHref, label).toContain("topic=axles");
+      expect(guideHref, label).toContain("topic=expert-articles");
       expect(guideHref, label).toContain(`axis=${axis}`);
     }
     for (const [label, axis] of [["Рулевая ось", "steer"], ["Ведущая ось", "drive"]]) {
-      expect(hrefFor(dump, label), label).toContain(`topic=axles&amp;axis=${axis}`);
-      expect(hrefFor(bus, label), label).toContain(`topic=axles&amp;axis=${axis}`);
+      expect(hrefFor(dump, label), label).toContain(`topic=expert-articles&amp;axis=${axis}`);
+      expect(hrefFor(bus, label), label).toContain(`topic=expert-articles&amp;axis=${axis}`);
     }
   });
 

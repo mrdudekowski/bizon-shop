@@ -9,19 +9,30 @@ const renderFooter = (siteProfile: SiteProfile) =>
   renderToStaticMarkup(createElement(SiteFooter, { surface: "main", siteProfile }));
 
 describe("SiteFooter navigation", () => {
-  it("points company links at delivery and payment, and keeps the shop cart on /cart", () => {
+  it("uses the approved main-site links while keeping the shop surface separate", () => {
     const main = renderToStaticMarkup(createElement(SiteFooter, { surface: "main", siteProfile: PLACEHOLDER_SITE_PROFILE }));
     const shop = renderToStaticMarkup(createElement(SiteFooter, { surface: "shop", siteProfile: PLACEHOLDER_SITE_PROFILE }));
 
-    expect(hrefForAnchorText(main, "Выбери шины BIZON")).toBe("/models");
+    expect(hrefForAnchorText(main, "Каталог моделей")).toBe("/models");
+    expect(hrefForAnchorText(main, "История бренда")).toBe("/about");
+    expect(hrefForAnchorText(main, "Стать инвестором")).toBe("/contact");
     expect(main).not.toContain("Каталог шин");
-    expect(main).toContain('href="/delivery"');
-    expect(main).toContain("Доставка");
-    expect(main).toContain('href="/payment"');
-    expect(main).toContain("Оплата");
-    expect(main).toContain('href="/warranty"');
-    expect(main).toContain("Гарантия и возврат");
+    expect(main).toContain('href="/homologation"');
+    expect(main).toContain("Омологация");
+    expect(main).not.toContain('href="/branding"');
+    expect(main).not.toContain('href="/payment"');
+    expect(main).not.toContain('href="/warranty"');
+    expect(main).not.toContain("Гарантия и возврат");
     expect(main).not.toContain("География поставок");
+    expect(main).not.toContain("Есть вопросы?");
+    expect(main).toContain('aria-label="BIZON — на главную"');
+    expect(main).toMatch(/logo-navbar-white\.png/);
+    expect(main).not.toContain("Шины для коммерческого транспорта и тяжёлой техники.");
+    expect(main).not.toContain(">Компания</p>");
+    expect(main).not.toContain(">Сервисы</p>");
+    expect(main).not.toContain(">Контакты</p>");
+    expect(hrefForAnchorText(main, "BIZON SHOP")).toBe("/shop");
+    expect(main).toContain('href="/privacy-policy"');
 
     expect(hrefForAnchorText(shop, "Выбрать диски BIZON")).toBe("/shop/wheels/forged");
     expect(shop).toContain('href="/shop/wheels/forged"');
@@ -35,24 +46,28 @@ describe("SiteFooter navigation", () => {
     expect(shop).toContain("Стать поставщиком");
     expect(shop).toContain("Гарантия и возврат");
     expect(shop).not.toContain("Оплата, доставка и возврат");
+    expect(shop).toContain("BIZON</strong> Shop");
+    expect(shop).toContain(PLACEHOLDER_SITE_PROFILE.phone);
+    expect(shop).toContain(PLACEHOLDER_SITE_PROFILE.address);
+    expect(shop).not.toContain('src="/brand/logo-navbar-white.png"');
   });
 });
 
 describe("SiteFooter contacts", () => {
-  it("labels the three rows and shows the placeholder sentences without links", () => {
+  it("shows the email and configured social links without a separate contact prompt", () => {
     const html = renderFooter(PLACEHOLDER_SITE_PROFILE);
 
     for (const text of [
-      "Телефон",
       "Email",
-      "Адрес",
-      PLACEHOLDER_SITE_PROFILE.phone,
       PLACEHOLDER_SITE_PROFILE.email,
-      PLACEHOLDER_SITE_PROFILE.address,
-      PLACEHOLDER_SITE_PROFILE.channelsNote,
     ]) {
       expect(html).toContain(text);
     }
+    expect(html).not.toContain("Телефон");
+    expect(html).not.toContain("Адрес");
+    expect(html).not.toContain(PLACEHOLDER_SITE_PROFILE.phone);
+    expect(html).not.toContain(PLACEHOLDER_SITE_PROFILE.address);
+    expect(html).not.toContain("Связаться");
     expect(html).not.toContain('<a href="tel:');
     expect(html).not.toContain("mailto:");
     expect(html).toContain("Сделано студией");
@@ -61,7 +76,7 @@ describe("SiteFooter contacts", () => {
     expect(html.match(/target="_blank"/g)).toHaveLength(1);
   });
 
-  it("links a real phone, email and an enabled channel, and hides disabled ones", () => {
+  it("links email and enabled social channels while hiding phone and disabled channels", () => {
     const html = renderFooter({
       ...PLACEHOLDER_SITE_PROFILE,
       phone: "+7 (421) 200-00-00",
@@ -73,8 +88,9 @@ describe("SiteFooter contacts", () => {
       ],
     });
 
-    expect(html).toContain('href="tel:+74212000000"');
+    expect(html).not.toContain('href="tel:+74212000000"');
     expect(html).toContain('href="mailto:sales@bizon.ru"');
+    expect(html).not.toContain("+7 (421) 200-00-00");
     expect(html).toContain('href="https://t.me/bizon"');
     expect(html).toContain("<svg");
     expect(html).toContain('aria-label="Telegram"');
@@ -86,9 +102,9 @@ describe("SiteFooter contacts", () => {
   it("shows the placeholder sentence when the editor clears a contact value", () => {
     const html = renderFooter({ ...PLACEHOLDER_SITE_PROFILE, phone: "", email: " ", address: "" });
 
-    expect(html).toContain(PLACEHOLDER_SITE_PROFILE.phone);
     expect(html).toContain(PLACEHOLDER_SITE_PROFILE.email);
-    expect(html).toContain(PLACEHOLDER_SITE_PROFILE.address);
+    expect(html).not.toContain(PLACEHOLDER_SITE_PROFILE.phone);
+    expect(html).not.toContain(PLACEHOLDER_SITE_PROFILE.address);
   });
 
   it("renders a custom channel as a text link with its label", () => {

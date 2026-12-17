@@ -20,6 +20,14 @@ describe("resolveContactIntent", () => {
     ).toBe("wheel_selection");
   });
 
+  it("maps the BIZON Center contact link to a distinct request source", () => {
+    expect(resolveContactIntent(new URLSearchParams("subject=bizon-center"))).toMatchObject({
+      subject: "bizon-center",
+      sourceForm: "bizon_center",
+      summaryLabel: "Заявка BIZON Center",
+    });
+  });
+
   it("ignores unknown subjects", () => {
     expect(resolveContactIntent(new URLSearchParams("subject=hack"))).toMatchObject({
       sourceForm: "contact",
@@ -32,5 +40,27 @@ describe("resolveContactIntent", () => {
       subject: "tire-selection",
       sourceForm: "tire_selection",
     });
+  });
+
+  it("maps a selected model to a typed inquiry item", () => {
+    expect(resolveContactIntent(new URLSearchParams(
+      "modelId=188&model=dsr188&type=tbr&modelName=BIZON+DSR188&modelPath=%2Fmodels%2Fview%2F%3Ftype%3Dtbr%26model%3Ddsr188",
+    ))).toMatchObject({
+      sourceForm: "tire_selection",
+      item: {
+        itemType: "tire",
+        itemId: "188",
+        name: "BIZON DSR188",
+        slug: "dsr188",
+        parentSlug: "tbr",
+        url: "/models/view/?type=tbr&model=dsr188",
+      },
+    });
+  });
+
+  it("rejects an external model path and falls back to the local model route", () => {
+    expect(resolveContactIntent(new URLSearchParams(
+      "modelId=188&model=dsr188&type=tbr&modelPath=https%3A%2F%2Fevil.example%2F",
+    )).item?.url).toBe("/models/tbr/dsr188");
   });
 });

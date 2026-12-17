@@ -26,6 +26,7 @@
     "**/*.tsx",
     "**/*.js",
     "**/*.jsx",
+    ".next-local-dev/types/**/*.ts",
     ".next/types/**/*.ts"
   ],
   "exclude": [

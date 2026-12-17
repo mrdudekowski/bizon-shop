@@ -137,8 +137,18 @@ const SHOP_PRODUCT = {
   }],
 };
 
+const TIRE_IQ_CATEGORY = {
+  id: "1",
+  slug: "ci-fixture-category",
+  name: "CI fixture category",
+  sortOrder: 0,
+  articleCount: 1,
+};
+
 const ARTICLE = {
   slug: "ci-fixture-article",
+  categorySlug: TIRE_IQ_CATEGORY.slug,
+  categoryName: TIRE_IQ_CATEGORY.name,
   title: "Build fixture article",
   excerpt: "Content used only to validate static route generation in CI.",
   publishedAt: "2026-01-01T00:00:00.000Z",
@@ -158,6 +168,7 @@ const PAGE_KEYS = new Set([
   "become-a-supplier",
   "delivery-geography",
   "privacy-policy",
+  "bizon-center",
   "shop-delivery-returns",
   "delivery",
   "payment",
@@ -188,6 +199,7 @@ const CONTENT_SNAPSHOT = {
       .filter((key) => key !== "home" && key !== "shop-home")
       .map((key) => [key, pageFixture(key)])),
     articles: [ARTICLE],
+    tireIqCategories: [TIRE_IQ_CATEGORY],
     tires: { types: [TIRE_TYPE], models: [{ model: TIRE_MODEL, variants: [TIRE_VARIANT] }] },
     wheels: {
       types: [WHEEL_TYPE],
@@ -223,6 +235,9 @@ export function responseForBuildApiPath(pathname) {
   if (pathname === `/v1/shop/products/${SHOP_PRODUCT.slug}`) return json(SHOP_PRODUCT);
   if (pathname === "/v1/articles") return json([ARTICLE]);
   if (pathname === `/v1/articles/${ARTICLE.slug}`) return json(ARTICLE);
+  if (pathname === "/v1/tire-iq/categories") return json([TIRE_IQ_CATEGORY]);
+  if (pathname === `/v1/tire-iq/categories/${TIRE_IQ_CATEGORY.slug}`) return json([ARTICLE]);
+  if (pathname === `/v1/tire-iq/categories/${TIRE_IQ_CATEGORY.slug}/articles/${ARTICLE.slug}`) return json(ARTICLE);
 
   const pageMatch = /^\/v1\/pages\/([^/]+)$/.exec(pathname);
   if (pageMatch && PAGE_KEYS.has(decodeURIComponent(pageMatch[1]))) {

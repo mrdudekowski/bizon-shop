@@ -1,46 +1,55 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowUp } from "lucide-react";
-import { SECTIONS } from "@/constants/sections";
+import { usePathname } from "next/navigation";
+import { ArrowUp, ChevronUp } from "lucide-react";
+import { getBackToTopMode, shouldShowBackToTop } from "./backToTopMode";
 
 /**
  * Плавающая кнопка «наверх» — видна после прокрутки мимо секции с каруселью
  */
 export const BackToTop = ({ onScrollToTop }) => {
+  const pathname = usePathname();
+  const mode = getBackToTopMode(pathname);
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
-    const productsSection = document.getElementById(SECTIONS.PRODUCTS);
+    if (mode === "near-footer") {
+      const footer = document.querySelector("[data-site-footer]");
+      if (!footer) return undefined;
 
-    if (!productsSection) {
-      return;
+      const observer = new IntersectionObserver(([entry]) => {
+        setIsVisible(entry.isIntersecting);
+      });
+      observer.observe(footer);
+      return () => observer.disconnect();
     }
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        const scrolledPast =
-          !entry.isIntersecting && entry.boundingClientRect.top < 0;
-        setIsVisible(scrolledPast);
-      },
-      { threshold: 0 }
-    );
-
-    observer.observe(productsSection);
-
-    return () => observer.disconnect();
-  }, []);
+    const updateVisibility = () => setIsVisible(shouldShowBackToTop(pathname, window.scrollY));
+    updateVisibility();
+    window.addEventListener("scroll", updateVisibility, { passive: true });
+    return () => window.removeEventListener("scroll", updateVisibility);
+  }, [mode, pathname]);
 
   return (
-    <button
-      type="button"
-      className={`back-to-top ${isVisible ? "back-to-top--visible" : ""}`}
-      aria-label="Прокрутить наверх"
-      aria-hidden={!isVisible}
-      tabIndex={isVisible ? 0 : -1}
-      onClick={onScrollToTop}
-    >
-      <ArrowUp size={20} strokeWidth={2} aria-hidden="true" />
-    </button>
+    <div className={`back-to-top-placement${mode === "near-footer" ? " back-to-top-placement--near-footer" : ""}`}>
+      <button
+        type="button"
+        className={`back-to-top${isVisible ? " back-to-top--visible" : ""}${mode === "near-footer" ? " back-to-top--near-footer" : ""}`}
+        aria-label="Прокрутить наверх"
+        aria-hidden={!isVisible}
+        tabIndex={isVisible ? 0 : -1}
+        onClick={onScrollToTop}
+      >
+        {mode === "near-footer" ? (
+          <>
+            <ChevronUp size={24} strokeWidth={2.5} aria-hidden="true" />
+            <span>Наверх</span>
+          </>
+        ) : (
+          <ArrowUp size={20} strokeWidth={2} aria-hidden="true" />
+        )}
+      </button>
+    </div>
   );
 };

@@ -76,6 +76,13 @@ describe("CMS media E2E environment safety", () => {
       PUBLIC_SITE_URL: "https://production.example.com",
       CONTENT_API_URL: "https://production.example.com/api",
       AWS_ACCESS_KEY_ID: "production-access",
+      SMTP_HOST: "smtp.production.example.com",
+      SMTP_USER: "production-user",
+      SMTP_PASSWORD: "production-secret",
+      REQUEST_NOTIFICATION_EMAIL_TO: "real@example.com",
+      TELEGRAM_BOT_TOKEN: "production-token",
+      TELEGRAM_CHAT_ID: "production-chat",
+      CONTENT_SNAPSHOT_SOURCE: "https://production.example.com/content-snapshot.json",
     }, config);
 
     expect(childEnv).toMatchObject({
@@ -88,10 +95,19 @@ describe("CMS media E2E environment safety", () => {
       PUBLIC_SITE_URL: "",
       PORT: "4001",
       NODE_ENV: "development",
+      CMS_BOOTSTRAP_ADMIN_LOGIN: validEnvironment.CMS_MEDIA_E2E_ADMIN_LOGIN,
+      CMS_BOOTSTRAP_ADMIN_PASSWORD: validEnvironment.CMS_MEDIA_E2E_ADMIN_PASSWORD,
     });
     expect(childEnv.S3_SECRET_ACCESS_KEY).toBe(validEnvironment.CMS_MEDIA_E2E_S3_SECRET_ACCESS_KEY);
     expect(childEnv.AWS_ACCESS_KEY_ID).toBeUndefined();
     expect(childEnv.CONTENT_API_URL).toBeUndefined();
+    expect(childEnv.SMTP_HOST).toBeUndefined();
+    expect(childEnv.SMTP_USER).toBeUndefined();
+    expect(childEnv.SMTP_PASSWORD).toBeUndefined();
+    expect(childEnv.REQUEST_NOTIFICATION_EMAIL_TO).toBeUndefined();
+    expect(childEnv.TELEGRAM_BOT_TOKEN).toBeUndefined();
+    expect(childEnv.TELEGRAM_CHAT_ID).toBeUndefined();
+    expect(childEnv.CONTENT_SNAPSHOT_SOURCE).toBeUndefined();
     expect(childEnv.CMS_MEDIA_E2E_ADMIN_PASSWORD).toBeUndefined();
   });
 
@@ -109,9 +125,11 @@ describe("CMS media E2E environment safety", () => {
       NEXT_PUBLIC_ADMIN_API_URL: "http://127.0.0.1:4001",
       NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:3101",
     });
+    expect(childEnv.CONTENT_SNAPSHOT_SOURCE).toBeUndefined();
     expect(childEnv.DATABASE_URI).toBeUndefined();
     expect(childEnv.S3_ENDPOINT).toBeUndefined();
     expect(childEnv.CMS_MEDIA_E2E_ADMIN_PASSWORD).toBeUndefined();
+    expect(childEnv.CMS_BOOTSTRAP_ADMIN_PASSWORD).toBeUndefined();
   });
 
   it("keeps public-site build origin syntactically valid without exposing production URLs", () => {
@@ -123,6 +141,8 @@ describe("CMS media E2E environment safety", () => {
 
     expect(childEnv.NEXT_PUBLIC_SITE_URL).toBe("https://bizon-e2e.local.test");
     expect(childEnv.CONTENT_API_URL).toBe("http://127.0.0.1:4001");
+    expect(childEnv.NEXT_DIST_DIR).toBe(".next-cms-media-e2e");
     expect(childEnv.DATABASE_URI).toBeUndefined();
+    expect(childEnv.NEXT_PUBLIC_API_URL).toBe("http://127.0.0.1:4001");
   });
 });

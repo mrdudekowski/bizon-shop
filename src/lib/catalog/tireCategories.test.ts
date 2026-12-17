@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { getModelApplicationCategories } from "./tireCategories";
+import {
+  getModelApplicationCategories,
+  TIRE_CATEGORIES as PUBLIC_CATEGORIES,
+} from "./tireCategories";
 
 describe("getModelApplicationCategories", () => {
   it("returns checked applications in catalog order", () => {
@@ -28,5 +31,13 @@ describe("getModelApplicationCategories", () => {
         (category) => category.value,
       ),
     ).toEqual(["long_haul", "off_road"]);
+  });
+});
+
+describe("tire application category contract", () => {
+  it("keeps the approved catalog order, including Winter", () => {
+    expect(PUBLIC_CATEGORIES.map((category) => category.value)).toEqual([
+      "long_haul", "regional", "off_road", "construction", "urban", "winter",
+    ]);
   });
 });

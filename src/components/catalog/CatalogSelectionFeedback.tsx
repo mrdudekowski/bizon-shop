@@ -8,11 +8,9 @@ export type SelectionFilterDetail = { label: string; value?: string };
 export function CatalogSelectionFeedback({
   kind,
   filters,
-  returnHref,
 }: {
   kind: "tire" | "wheel";
   filters: readonly SelectionFilterDetail[];
-  returnHref?: string;
 }) {
   const subject = kind === "tire" ? "tire-selection" : "wheel-selection";
   const intent = resolveContactIntent(new URLSearchParams(`subject=${subject}`));
@@ -31,7 +29,7 @@ export function CatalogSelectionFeedback({
         description: "Оставьте свои контакты, и наш менеджер свяжется с вами, чтобы помочь с подбором.",
       }}
       selectionDetails={selectionDetails}
-      successHref={returnHref}
+      showIntentSummary={false}
     />
   );
 }

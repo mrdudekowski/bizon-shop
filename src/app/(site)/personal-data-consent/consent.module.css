@@ -1,0 +1,46 @@
+@reference "../../globals.css";
+
+.document {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1.75rem, 3vw, 2.5rem);
+  width: 100%;
+  max-width: 65ch;
+  min-width: 0;
+}
+
+.introduction,
+.section p,
+.section li {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  overflow-wrap: anywhere;
+}
+
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.section h2 {
+  margin: 0 0 0.15rem;
+  color: var(--color-foreground);
+  font-size: clamp(1.15rem, 1.7vw, 1.35rem);
+  font-weight: var(--weight-bold);
+  line-height: 1.35;
+  letter-spacing: var(--tracking-normal);
+  text-wrap: pretty;
+}
+
+.section ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.55rem;
+  margin: 0;
+  padding-left: 1.35rem;
+  min-width: 0;
+}

@@ -11,7 +11,7 @@ export function ShopCategoryShowcase({
   cards?: unknown;
 }) {
   return (
-    <div className={styles.root}>
+    <div className={styles.root} data-scroll-reveal="">
       <h2 id="categories-title" className={styles.visuallyHidden}>
         Категории товаров
       </h2>

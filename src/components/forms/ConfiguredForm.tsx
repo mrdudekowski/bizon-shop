@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 
+import { ROUTES } from "@/constants/navigation";
 import { submitRequest } from "@/lib/requests/submitRequest";
 import { HONEYPOT_FIELD } from "@/lib/requests/validateRequest";
 
@@ -73,14 +75,20 @@ export function ConfiguredForm({
   const [status, setStatus] = useState<"idle" | "loading" | "error" | "success">("idle");
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [privacyConsent, setPrivacyConsent] = useState(false);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (new FormData(event.currentTarget).get(HONEYPOT_FIELD)) return;
+    if (!privacyConsent) {
+      setError("Подтвердите согласие на обработку персональных данных");
+      setStatus("error");
+      return;
+    }
     setStatus("loading");
     setError("");
     try {
-      const result = await submitRequest({ sourceForm, formContract: "configured", sourcePage: window.location.pathname, body: values });
+      const result = await submitRequest({ sourceForm, formContract: "configured", sourcePage: window.location.pathname, body: { ...values, privacyConsent } });
       setSuccessMessage(result.message);
       setStatus("success");
     } catch (caught) {
@@ -128,6 +136,19 @@ export function ConfiguredForm({
           </label>
         ))}
       </div>
+      <label className={styles.consent}>
+        <input
+          type="checkbox"
+          name="privacyConsent"
+          required
+          checked={privacyConsent}
+          onChange={(event) => setPrivacyConsent(event.target.checked)}
+        />
+        <span>
+          Я даю <Link href={ROUTES.personalDataConsent}>согласие на обработку персональных данных</Link> и ознакомлен(а) с{" "}
+          <a href="/privacy-policy/">Политикой конфиденциальности</a>.
+        </span>
+      </label>
       {status === "error" && (
         <p className={styles.error} role="alert">
           {error}

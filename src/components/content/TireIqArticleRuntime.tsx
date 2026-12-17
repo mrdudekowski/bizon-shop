@@ -41,8 +41,8 @@ export function TireIqArticleRuntime({ article: initialArticle }: { article: Cms
     imageFocalY={article.imageFocalY}
     imageFocalByViewport={article.imageFocalByViewport}
     fallbackKey={article.slug}
-    backHref="/tire-iq"
-    backLabel="Все статьи"
+    backHref={article.categorySlug ? `/tire-iq/${article.categorySlug}` : "/tire-iq"}
+    backLabel={article.categoryName ?? "Tire IQ"}
   >
     <TireIqContextualVisuals slug={article.slug} />
     <LexicalContent data={article.content} fallback={article.excerpt} />

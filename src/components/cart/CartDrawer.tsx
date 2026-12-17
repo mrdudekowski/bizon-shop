@@ -94,7 +94,7 @@ export function CartDrawer({
         </header>
 
         <div className={styles.body}>
-          <p className={styles.context}>{cartKind === "shop" ? "Заявка BIZON Shop" : "Заявка BIZON Tires"}</p>
+          <p className={styles.context}>{cartKind === "shop" ? "Заявка BIZON Shop" : "Заявка на покупку шин BIZON"}</p>
           {items.length === 0 ? (
             <p className={styles.empty}>{cartKind === "shop"
               ? "Корзина пуста. Добавьте диски или товары BIZON Shop."

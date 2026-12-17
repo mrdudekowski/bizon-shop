@@ -53,6 +53,25 @@ describe("published snapshot route resolution", () => {
     expect(resolvePublishedSnapshotResponse(snapshot, path)).toEqual({ status: 200, body });
   });
 
+  it("only lists articles in the requested published category and keeps legacy articles accessible", () => {
+    const category = { id: "1", name: "News", slug: "news", articleCount: 1, sortOrder: 0 };
+    const story = { ...snapshot.content.articles[0], categorySlug: "news" };
+    const data = { ...snapshot, content: {
+      ...snapshot.content,
+      tireIqCategories: [category],
+      articles: [story, { ...story, slug: "other", categorySlug: "hidden" }, ...snapshot.content.articles],
+    } };
+    const root = "/v1/tire-iq/categories";
+    expect(resolvePublishedSnapshotResponse(data, root)).toEqual({ status: 200, body: [category] });
+    expect(resolvePublishedSnapshotResponse(data, root + "/news").body).toEqual([story]);
+    expect(resolvePublishedSnapshotResponse(data, root + "/hidden").body).toEqual([]);
+    expect(resolvePublishedSnapshotResponse(data, root + "/hidden/articles/other").status).toBe(404);
+    expect(resolvePublishedSnapshotResponse(data, root + "/news/articles/other").status).toBe(404);
+    expect(resolvePublishedSnapshotResponse(snapshot, "/v1/articles/story").status).toBe(200);
+    expect(resolvePublishedSnapshotResponse(snapshot, root)).toEqual({ status: 200, body: [] });
+    expect(isPublishedContentSnapshot({ ...snapshot, content: { ...snapshot.content, tireIqCategories: [{}] } })).toBe(false);
+  });
+
   it("preserves 404 behavior for unpublished or missing records", () => {
     expect(resolvePublishedSnapshotResponse(snapshot, "/v1/articles/draft").status).toBe(404);
     expect(resolvePublishedSnapshotResponse(snapshot, "/v1/pages/unknown").status).toBe(404);

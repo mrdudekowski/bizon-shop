@@ -87,6 +87,8 @@ describe("ConfiguredForm", () => {
       );
       expect(html).toMatch(label);
     }
+    expect(html).toMatch(/<input(?=[^>]*type="checkbox")(?=[^>]*name="privacyConsent")(?=[^>]*required)[^>]*>/);
+    expect(html).toContain("Политикой конфиденциальности");
   });
 });
 
@@ -118,6 +120,9 @@ describe("ConfiguredForm success", () => {
     const form = host.querySelector("form");
     if (!(form instanceof HTMLFormElement)) throw new Error("form missing");
     await act(async () => {
+      const checkbox = host.querySelector<HTMLInputElement>("input[name='privacyConsent']");
+      if (!checkbox) throw new Error("consent checkbox missing");
+      checkbox.click();
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
 
@@ -126,6 +131,7 @@ describe("ConfiguredForm success", () => {
     expect(vi.mocked(submitRequest).mock.calls[0]?.[0]).toMatchObject({
       sourceForm: "supplier",
       formContract: "configured",
+      body: { privacyConsent: true },
     });
     expect(status?.getAttribute("role")).toBe("status");
     expect(status?.getAttribute("aria-live")).toBe("polite");
@@ -145,6 +151,9 @@ describe("ConfiguredForm success", () => {
     const form = host.querySelector("form");
     if (!(form instanceof HTMLFormElement)) throw new Error("form missing");
     await act(async () => {
+      const checkbox = host.querySelector<HTMLInputElement>("input[name='privacyConsent']");
+      if (!checkbox) throw new Error("consent checkbox missing");
+      checkbox.click();
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
 

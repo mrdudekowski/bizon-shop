@@ -12,6 +12,7 @@
     "pretest:e2e:cms-media": "node --input-type=module -e \"import check from './scripts/e2e/cms-media/globalSetup.ts'; await check()\"",
     "test:e2e:cms-media": "playwright test --config playwright.cms-media.config.ts",
     "test:e2e:install": "playwright install chromium firefox webkit",
+    "responsive:check": "node scripts/checkResponsiveTokens.mjs",
     "lint": "eslint src next.config.mjs",
     "typecheck": "tsc --noEmit",
     "typecheck:e2e": "tsc --noEmit -p tsconfig.e2e.json"
@@ -28,13 +29,15 @@
     "lucide-react": "^0.562.0",
     "next": "15.5.29",
     "react": "^19.2.3",
-    "react-dom": "^19.2.3"
+    "react-dom": "^19.2.3",
+    "three": "^0.186.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",
     "@tailwindcss/postcss": "^4.1.18",
     "@types/node": "^24.0.0",
     "@types/react": "19.2.17",
+    "@types/three": "^0.186.0",
     "autoprefixer": "^10.4.23",
     "eslint": "^9.39.1",
     "eslint-config-next": "15.5.27",

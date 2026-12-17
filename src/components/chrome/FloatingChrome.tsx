@@ -4,6 +4,7 @@ import type { MouseEventHandler, ReactNode, Ref } from "react";
 import { useEffect, useRef, useState } from "react";
 
 import BurgerToggle from "@/components/BurgerToggle/BurgerToggle";
+import { ChromeNavIcon } from "@/components/chrome/ChromeNavIcon";
 
 import { nextChromeVisibility, type ChromeVisibility } from "./chromeVisibility";
 import styles from "./FloatingChrome.module.css";
@@ -47,6 +48,18 @@ export function ChromeWordmark() {
   );
 }
 
+export function ChromeSiteSwitcher() {
+  return (
+    <button
+      type="button"
+      className={styles.siteSwitcher}
+      aria-label="Переключение между BIZON и BIZON SHOP"
+    >
+      <ChromeNavIcon name="globe" />
+    </button>
+  );
+}
+
 export function FloatingChrome({
   ariaLabel,
   menuOpen,
@@ -68,18 +81,28 @@ export function FloatingChrome({
   const previousScroll = useRef(0);
 
   useEffect(() => {
-    const mobile = window.matchMedia("(max-width: 767px)");
-    const onScroll = () => {
+    const syncVisibility = () => {
       const scrollY = window.scrollY;
-      setVisibility((current) => nextChromeVisibility(current, scrollY, previousScroll.current, mobile.matches));
+      setVisibility((current) =>
+        nextChromeVisibility(
+          current,
+          scrollY,
+          previousScroll.current,
+          window.innerHeight / 3,
+        ),
+      );
       previousScroll.current = scrollY;
     };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    mobile.addEventListener("change", onScroll);
+    const resetToCurrentPosition = () => {
+      previousScroll.current = window.scrollY;
+      setVisibility(window.scrollY <= window.innerHeight / 3 ? "shown" : "hidden");
+    };
+    resetToCurrentPosition();
+    window.addEventListener("scroll", syncVisibility, { passive: true });
+    window.addEventListener("resize", resetToCurrentPosition, { passive: true });
     return () => {
-      window.removeEventListener("scroll", onScroll);
-      mobile.removeEventListener("change", onScroll);
+      window.removeEventListener("scroll", syncVisibility);
+      window.removeEventListener("resize", resetToCurrentPosition);
     };
   }, []);
 

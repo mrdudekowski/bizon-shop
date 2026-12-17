@@ -39,27 +39,17 @@ describe("WheelModelGrid live filters", () => {
 
     const group = host.querySelector<HTMLElement>('[role="group"][aria-label="Фильтры каталога дисков"]');
     expect(group?.querySelector('button[type="submit"]')).toBeNull();
-    const trigger = group?.querySelector<HTMLButtonElement>('button[role="combobox"]');
-    if (!trigger) throw new Error("diameter filter trigger missing");
+    const diameter = group?.querySelector<HTMLInputElement>('input[type="checkbox"][name="diameter"][value="22"]');
+    if (!diameter) throw new Error("22-inch diameter checkbox missing");
 
-    await act(async () => trigger.click());
-    const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')]
-      .find((candidate) => candidate.textContent?.trim() === "22");
-    if (!option) throw new Error("diameter option missing");
-    await act(async () => option.click());
+    await act(async () => diameter.click());
 
     expect(new URLSearchParams(window.location.search).get("diameter")).toBe("22");
     expect(host.textContent).toContain("1 модель");
-    const widthTrigger = group?.querySelectorAll<HTMLButtonElement>('button[role="combobox"]')[1];
-    if (!widthTrigger) throw new Error("width filter trigger missing");
-    await act(async () => widthTrigger.click());
-    const widthOption = [...document.querySelectorAll<HTMLElement>('[role="option"]')]
-      .find((candidate) => candidate.textContent?.trim() === "10");
-    if (!widthOption) throw new Error("width option missing");
-    await act(async () => widthOption.click());
+    const width = group?.querySelector<HTMLInputElement>('input[type="checkbox"][name="width"][value="10"]');
+    if (!width) throw new Error("10-inch width checkbox missing");
+    await act(async () => width.click());
     expect(new URLSearchParams(window.location.search).get("width")).toBe("10");
-    expect(host.textContent).toContain("Не нашли подходящую модель?");
-    expect(host.textContent).toContain("помочь с подбором");
     expect(host.textContent).toContain("Не нашли подходящую модель?");
     expect(host.textContent).toContain("помочь с подбором");
   });
@@ -80,15 +70,11 @@ describe("WheelModelGrid live filters", () => {
 
     const sheet = host.querySelector<HTMLElement>('[role="dialog"]');
     const mobileGroup = sheet?.querySelector<HTMLElement>('[role="group"][aria-label="Параметры диска"]');
-    const mobileSelect = mobileGroup?.querySelector<HTMLButtonElement>('button[role="combobox"]');
-    if (!sheet || !mobileSelect) throw new Error("mobile filter sheet or control missing");
+    const diameter = mobileGroup?.querySelector<HTMLInputElement>('input[type="checkbox"][name="diameter"][value="22"]');
+    if (!sheet || !mobileGroup || !diameter) throw new Error("mobile filter sheet or diameter checkbox missing");
     expect(mobileGroup?.querySelector('button[type="submit"]')).toBeNull();
 
-    await act(async () => mobileSelect.click());
-    const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')]
-      .find((candidate) => candidate.textContent?.trim() === "22");
-    if (!option) throw new Error("diameter option missing");
-    await act(async () => option.click());
+    await act(async () => diameter.click());
 
     expect(sheet.isConnected).toBe(true);
     expect(sheet.querySelector('[aria-live="polite"]')?.textContent).toContain("Найдено: 1 модель");

@@ -177,6 +177,7 @@ export type PageContentByKey = {
   "shop-payment": StubMarketingPageContent;
   "shop-warranty": StubMarketingPageContent;
   "shop-become-a-supplier": StubMarketingPageContent;
+  "bizon-center": StubMarketingPageContent;
 };
 
 export type AnyPageContent = PageContentByKey[PageKey];
