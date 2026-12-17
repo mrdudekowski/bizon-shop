@@ -31,6 +31,8 @@ function staysInside(event: FocusEvent, node: HTMLElement | null): boolean {
   return next instanceof Node && node != null && node.contains(next);
 }
 
+const MAX_RECOVERY_CAROUSEL_SLIDES = 5;
+
 function dismissDialog(dialog: HTMLDialogElement | null) {
   if (typeof dialog?.close === "function") dialog.close();
   else dialog?.removeAttribute("open");
@@ -485,6 +487,10 @@ export function TextPageCanvas({
     onChange({ ...draft, sections: [...(draft.sections ?? []), { id, heading: "", body: "" }] });
   }
 
+  function updateRecoveryCarousel(slides: StubPageDraft["recoveryCarousel"]) {
+    onChange({ ...draft, recoveryCarousel: slides ?? [] });
+  }
+
   useEffect(() => {
     const dialog = seoDialogRef.current;
     if (!dialog || !seoOpen) return;
@@ -543,12 +549,14 @@ export function TextPageCanvas({
           <div className={styles.lead}>
             <EditableText label="Лид" value={draft.hero.lead} multiline onChange={(lead) => onChange({ ...draft, hero: { ...draft.hero, lead } })} />
           </div>
-          <PageHeroImageFields
-            pageKey={draft.id}
-            value={draft.hero.image}
-            uploadMode="new-asset"
-            onChange={(image) => onChange({ ...draft, hero: { ...draft.hero, image } })}
-          />
+          {draft.id !== "delivery" ? (
+            <PageHeroImageFields
+              pageKey={draft.id}
+              value={draft.hero.image}
+              uploadMode="new-asset"
+              onChange={(image) => onChange({ ...draft, hero: { ...draft.hero, image } })}
+            />
+          ) : null}
         </header>
 
         {draft.notice ? (
@@ -562,7 +570,57 @@ export function TextPageCanvas({
           </div>
         ) : null}
 
-        {draft.featuresHeading != null || (draft.features ?? []).length > 0 ? (
+        {draft.id === "delivery" ? (
+          <section className={styles.recoveryCarousel} aria-label="Карусель восстановления шин">
+            <h2>Карусель восстановления шин</h2>
+            <p>До пяти утверждённых изображений. Порядок списка определяет порядок карусели. Без назначенных изображений блок не отображается на сайте.</p>
+            {(draft.recoveryCarousel ?? []).map((slide, index, slides) => (
+              <article className={styles.recoverySlide} key={slide.id}>
+                <div className={styles.recoverySlideHeader}>
+                  <strong>Слайд {index + 1}</strong>
+                  <div className={styles.recoverySlideActions}>
+                    <button type="button" aria-label={`Переместить слайд ${index + 1} выше`} disabled={index === 0} onClick={() => {
+                      const next = [...slides];
+                      [next[index - 1], next[index]] = [next[index], next[index - 1]];
+                      updateRecoveryCarousel(next);
+                    }}>↑</button>
+                    <button type="button" aria-label={`Переместить слайд ${index + 1} ниже`} disabled={index === slides.length - 1} onClick={() => {
+                      const next = [...slides];
+                      [next[index], next[index + 1]] = [next[index + 1], next[index]];
+                      updateRecoveryCarousel(next);
+                    }}>↓</button>
+                    <button type="button" aria-label={`Удалить слайд ${index + 1}`} onClick={() => updateRecoveryCarousel(slides.filter((item) => item.id !== slide.id))}>Удалить</button>
+                  </div>
+                </div>
+                <label>
+                  Название модели
+                  <input value={slide.title} maxLength={120} onChange={(event) => updateRecoveryCarousel(slides.map((item) => item.id === slide.id ? { ...item, title: event.target.value } : item))} />
+                </label>
+                <ImageSlot
+                  image={slide.image}
+                  label={`Изображение модели для слайда ${index + 1}`}
+                  frame={PAGE_IMAGE_FRAMES.recoveryCarousel}
+                  onChange={(image) => updateRecoveryCarousel(slides.map((item) => item.id === slide.id ? { ...item, image } : item))}
+                />
+              </article>
+            ))}
+            <button
+              type="button"
+              className={styles.emptyRow}
+              disabled={(draft.recoveryCarousel ?? []).length >= MAX_RECOVERY_CAROUSEL_SLIDES}
+              onClick={() => updateRecoveryCarousel([
+                ...(draft.recoveryCarousel ?? []),
+                { id: crypto.randomUUID(), title: "", image: null },
+              ])}
+            >
+              {(draft.recoveryCarousel ?? []).length >= MAX_RECOVERY_CAROUSEL_SLIDES
+                ? "Добавлено максимальное количество слайдов"
+                : "Добавить слайд"}
+            </button>
+          </section>
+        ) : null}
+
+        {draft.id !== "delivery" && (draft.featuresHeading != null || (draft.features ?? []).length > 0) ? (
           <EditableText
             label="Заголовок списка"
             value={draft.featuresHeading ?? ""}
@@ -571,7 +629,7 @@ export function TextPageCanvas({
           />
         ) : null}
 
-        {(draft.features ?? []).map((feature) => (
+        {draft.id !== "delivery" ? (draft.features ?? []).map((feature) => (
           <ChapterBlock
             key={feature.id}
             title={feature.title}
@@ -583,9 +641,9 @@ export function TextPageCanvas({
             })}
             onRemove={() => onChange({ ...draft, features: draft.features!.filter((item) => item.id !== feature.id) })}
           />
-        ))}
+        )) : null}
 
-        {draft.proof ? (
+        {draft.id !== "delivery" && draft.proof ? (
           <article className={styles.chapter}>
             <div className={styles.chapterTitle}>
               <EditableText label="Заголовок подтверждения" value={draft.proof.title} onChange={(title) => onChange({ ...draft, proof: { ...draft.proof!, title } })} />
@@ -602,7 +660,7 @@ export function TextPageCanvas({
           </article>
         ) : null}
 
-        {(draft.sections ?? []).map((section) => (
+        {draft.id !== "delivery" ? (draft.sections ?? []).map((section) => (
           <ChapterBlock
             key={section.id}
             title={section.heading}
@@ -614,18 +672,18 @@ export function TextPageCanvas({
             })}
             onRemove={() => onChange({ ...draft, sections: draft.sections!.filter((item) => item.id !== section.id) })}
           />
-        ))}
+        )) : null}
 
-        {allowsEmptyChapter(draft.id) ? (
+        {draft.id !== "delivery" && allowsEmptyChapter(draft.id) ? (
           <button type="button" className={styles.emptyRow} onClick={addChapter}>Новая глава</button>
         ) : null}
 
         {showForm ? <FormFields form={form} onChange={(next) => onChange({ ...draft, form: next })} /> : null}
 
-        {!showForm && primary ? (
+        {draft.id !== "delivery" && !showForm && primary ? (
           <button type="button" className={styles.linkButton} onClick={() => setLinkTarget("primary")}>{primary.label}</button>
         ) : null}
-        {!showForm && secondary ? (
+        {draft.id !== "delivery" && !showForm && secondary ? (
           <button type="button" className={styles.linkButton} onClick={() => setLinkTarget("secondary")}>{secondary.label || "Вторая ссылка"}</button>
         ) : null}
       </div>

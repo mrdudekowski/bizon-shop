@@ -13,8 +13,7 @@ import Link from "next/link";
 import { DOCUMENT_STATUS, actionErrorText } from "@/admin/client/actionFeedback";
 import { browserAdminClient } from "@/admin/client/localStore";
 import { articlePublishBlockers } from "@/admin/domain/publishRules";
-import type { ArticleDraft, EntityRecord } from "@/admin/domain/types";
-import { TIRE_IQ_TAXONOMY } from "@/admin/domain/tireIqTaxonomy";
+import type { ArticleDraft, EntityRecord, TireIqCategoryDraft } from "@/admin/domain/types";
 import { normalizeArticleBody } from "@/admin/domain/articleBody";
 import { ArticleBodyEditor } from "@/admin/materials/ArticleBodyEditor";
 import { PlacementFields } from "@/admin/media/PlacementFields";
@@ -26,12 +25,14 @@ const BLOCKER_TEXT: Record<string, PublishBlockerHint> = {
   title: { text: "Укажите название", tab: "Карточка", field: "Название" },
   slug: { text: "Укажите адрес страницы", tab: "Карточка", field: "Адрес" },
   body: { text: "Добавьте текст", tab: "Карточка", field: "Текст" },
+  category: { text: "Выберите категорию Tire IQ", tab: "Карточка", field: "Категория" },
 };
 
 export function MaterialEditor({ id }: { id: string }) {
   const session = useAdminSession();
   const router = useRouter();
   const [record, setRecord] = useState<EntityRecord<ArticleDraft> | null>(null);
+  const [categories, setCategories] = useState<TireIqCategoryDraft[]>([]);
   const [role, setRole] = useAdminRole();
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
@@ -42,10 +43,11 @@ export function MaterialEditor({ id }: { id: string }) {
   useEffect(() => {
     let active = true;
     const client = browserAdminClient();
-    void Promise.all([client.getSession(), client.getMaterial(id)]).then(([session, material]) => {
+    void Promise.all([client.getSession(), client.getMaterial(id), client.listTireIqCategories()]).then(([session, material, nextCategories]) => {
       if (!active) return;
       setRole(session.role);
       setRecord(material);
+      setCategories(nextCategories);
       setLoadError(false);
     }).catch(() => {
       if (active) setLoadError(true);
@@ -133,24 +135,13 @@ export function MaterialEditor({ id }: { id: string }) {
           <input type="checkbox" checked={draft.showInMenu} onChange={(event) => patch({ showInMenu: event.target.checked })} />
           Показывать в меню
         </label>
-        <fieldset>
-          <legend>Темы Tire IQ</legend>
-          {TIRE_IQ_TAXONOMY.map((topic) => (
-            <label key={topic.value}>
-              <input
-                type="checkbox"
-                checked={(draft.taxonomy ?? []).includes(topic.value)}
-                onChange={(event) => {
-                  const selected = new Set(draft.taxonomy ?? []);
-                  if (event.target.checked) selected.add(topic.value);
-                  else selected.delete(topic.value);
-                  patch({ taxonomy: TIRE_IQ_TAXONOMY.map(({ value }) => value).filter((value) => selected.has(value)) });
-                }}
-              />
-              {topic.label}
-            </label>
-          ))}
-        </fieldset>
+        <label>
+          Категория Tire IQ
+          <select value={draft.categoryId ?? ""} onChange={(event) => patch({ categoryId: event.target.value || null })}>
+            <option value="">Выберите категорию</option>
+            {categories.map((category) => <option key={category.id} value={category.id}>{category.name}{category.status === "draft" ? " — черновик" : ""}</option>)}
+          </select>
+        </label>
       </section>
       <section className={styles.section}>
         <h2>Фото</h2>

@@ -19,6 +19,7 @@ describe("MaterialEditor load errors", () => {
       .mockRejectedValueOnce(new Error("still unavailable"));
     mockState.client = {
       getSession: vi.fn().mockResolvedValue({ login: "editor", role: "editor", capabilities: ["edit_site_pages"] }),
+      listTireIqCategories: vi.fn().mockResolvedValue([]),
       getMaterial,
     };
 

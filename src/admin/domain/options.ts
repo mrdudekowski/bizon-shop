@@ -24,6 +24,7 @@ export const TIRE_CATEGORIES = [
   { value: "off_road", name: "Off-Road — карьерные и бездорожье", icon: "/images/application/off-road-m.svg" },
   { value: "construction", name: "Construction — строительные", icon: "/images/application/construction-m.svg" },
   { value: "urban", name: "Urban — городские", icon: "/images/application/urban-m.svg" },
+  { value: "winter", name: "Winter — зимние", icon: undefined },
 ] as const;
 
 export const TIRE_ADVANTAGE_OPTIONS = [

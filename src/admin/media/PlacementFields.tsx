@@ -323,7 +323,9 @@ export function PlacementFields({ value, onChange, label = "Фото", thumbs, p
                   className={frame ? `${styles.preview} ${frameStyles.image}` : styles.preview}
                   style={focalStyle}
                   src={displayUrl}
-                  alt={value?.alt || label}
+                    alt={value?.alt ?? ""}
+                    role="img"
+                    aria-label={value?.alt ? undefined : label}
                 />
                 {focusEnabled && value && (pageHeroGeometry ? (
                   <button

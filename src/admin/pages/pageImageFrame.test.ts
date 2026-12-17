@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { previewAspectRatio } from "./pageImageFrame";
+import { PAGE_IMAGE_FRAMES, previewAspectRatio } from "./pageImageFrame";
 
 describe("previewAspectRatio", () => {
   it("uses the public page hero ratio for each device preview", () => {
@@ -18,5 +18,10 @@ describe("previewAspectRatio", () => {
     for (const viewport of ["mobile", "tablet", "desktop"] as const) {
       expect(previewAspectRatio(undefined, viewport)).toBe(1);
     }
+  });
+
+  it("keeps Recovery carousel imagery square without exposing unsupported focal controls", () => {
+    expect(previewAspectRatio("recovery-carousel", "desktop")).toBe(1);
+    expect(PAGE_IMAGE_FRAMES.recoveryCarousel.usesFocal).toBe(false);
   });
 });

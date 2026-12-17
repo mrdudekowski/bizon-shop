@@ -5,7 +5,6 @@ import { createLocalAdminClient, type AdminStorage } from "./localStore";
 import type { AdminUser, PageDraft, PageKey, StubPageDraft, TireModelDraft } from "@/admin/domain/types";
 
 const SERVICE_PAGE_TWINS: readonly (readonly [PageKey, PageKey])[] = [
-  ["delivery", "shop-delivery"],
   ["payment", "shop-payment"],
   ["warranty", "shop-warranty"],
   ["become-a-supplier", "shop-become-a-supplier"],
@@ -337,6 +336,7 @@ describe("createLocalAdminClient", () => {
   it("publishes a tire direction without a cover image", async () => {
     const client = createLocalAdminClient(memory());
     const created = await client.createTireDirection({ name: "Регион" });
+    expect(created.draft.showInMenu).toBe(true);
     await client.saveTireDirection(created.id, created.draft);
     const published = await client.publishTireDirection(created.id);
     expect(published.publishedSnapshot?.name).toBe("Регион");

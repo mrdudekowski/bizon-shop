@@ -1,5 +1,5 @@
-import { MaterialList } from "@/admin/materials/MaterialList";
+import { TireIqCategoryList } from "@/admin/materials/TireIqCategoryList";
 
 export default function MaterialsPage() {
-  return <MaterialList />;
+  return <TireIqCategoryList />;
 }

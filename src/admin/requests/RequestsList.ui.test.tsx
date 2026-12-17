@@ -47,6 +47,7 @@ describe("RequestsList access", () => {
   it("offers and exactly filters every current and legacy request source", async () => {
     mocks.session = { login: "sales", role: "sales_manager", capabilities: [] };
     const sourceForms = [
+      "bizon_center",
       "contact", "tire_selection", "procurement", "branding", "supplier", "delivery_quote", "warranty",
       "wheel_selection", "product_quick_order", "cart", "tire_cart", "shop_cart", "shop_delivery",
       "shop_warranty", "shop_supplier", "hero_cta", "footer_cta", "custom", "selection",
@@ -58,6 +59,7 @@ describe("RequestsList access", () => {
     render(<RequestsList />);
 
     const sourceSelect = await screen.findByLabelText("Источник", { selector: "select" });
+    expect(sourceSelect.querySelector('option[value="bizon_center"]')?.textContent).toBe("BIZON Center");
     for (const [index, sourceForm] of sourceForms.entries()) {
       const matchingName = `Клиент ${index + 1}`;
       const otherName = `Клиент ${((index + 1) % sourceForms.length) + 1}`;

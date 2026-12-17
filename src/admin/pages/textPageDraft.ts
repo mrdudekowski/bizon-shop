@@ -10,6 +10,7 @@ export const TEXT_CANVAS_PAGE_KEYS = [
   "shop-payment",
   "shop-warranty",
   "shop-become-a-supplier",
+  "bizon-center",
 ] as const;
 
 export type TextCanvasPageKey = (typeof TEXT_CANVAS_PAGE_KEYS)[number];
@@ -24,8 +25,6 @@ const DOCUMENT_PAGE_KEYS = new Set<TextCanvasPageKey>([
 ]);
 
 const TWIN_PAGE_KEY: Partial<Record<TextCanvasPageKey, TextCanvasPageKey>> = {
-  delivery: "shop-delivery",
-  "shop-delivery": "delivery",
   payment: "shop-payment",
   "shop-payment": "payment",
   warranty: "shop-warranty",
@@ -74,8 +73,9 @@ export function isCartHref(href: string | undefined): boolean {
 /** Supplier, warranty, and branding always edit a form. Delivery edits one only when the draft already has it. Payment never does. */
 export function pageShowsRequestForm(draft: StubPageDraft): boolean {
   if (draft.id === "payment" || draft.id === "shop-payment") return false;
+  if (draft.id === "delivery") return false;
   if (ALWAYS_FORM_PAGE_KEYS.has(draft.id)) return true;
-  if (draft.id === "delivery" || draft.id === "shop-delivery") return draft.form != null;
+  if (draft.id === "shop-delivery") return draft.form != null;
   return false;
 }
 

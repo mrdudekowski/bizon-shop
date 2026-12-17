@@ -156,6 +156,16 @@ function stubDraft(key: PageKey, value: unknown, assets: Map<string, MediaListIt
   const page = record(value);
   const hero = record(page?.hero);
   const proof = record(page?.proof);
+  const recoveryCarousel = Array.isArray(page?.recoveryCarousel) ? page.recoveryCarousel.flatMap((item) => {
+    const slide = record(item);
+    if (!slide) return [];
+    remember(assets, slide.imageUrl);
+    return [{
+      id: text(slide.id),
+      title: text(slide.title),
+      image: placement(slide.imageUrl, text(slide.imageAlt)) ?? null,
+    }];
+  }) : [];
   remember(assets, hero?.imageUrl);
   remember(assets, proof?.imageUrl);
   const features = Array.isArray(page?.features) ? page.features.flatMap((item) => {
@@ -178,6 +188,7 @@ function stubDraft(key: PageKey, value: unknown, assets: Map<string, MediaListIt
     featuresHeading: text(page?.featuresHeading),
     features,
     sections,
+    ...(key === "delivery" ? { recoveryCarousel } : {}),
     proof: proof ? { image: placement(proof.imageUrl, text(proof.imageAlt)), title: text(proof.title), text: text(proof.text) } : null,
     cta: page?.cta == null ? null : { ...cta(page.cta), secondaryLabel: text(record(page.cta)?.secondaryLabel), secondaryHref: text(record(page.cta)?.secondaryHref) },
     ...(siteProfile ? { siteProfile } : {}),
@@ -499,7 +510,7 @@ export function publishedSnapshotReads(snapshot: unknown): SnapshotReads {
         shortDescription: text(source?.descriptionShort),
         mainImage: placement(source?.imageUrl),
         sortOrder: numberOrUndefined(source?.sortOrder) ?? 0,
-        showInMenu: source?.showInMenu === true,
+        showInMenu: source?.showInMenu !== false,
       };
       return published(direction.id, draft, false);
     },

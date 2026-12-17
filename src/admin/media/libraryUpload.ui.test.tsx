@@ -16,7 +16,7 @@ vi.mock("next/link", () => ({
 import { TextPageCanvas } from "@/admin/pages/TextPageCanvas";
 
 const deliveryDraft = {
-  id: "delivery" as const,
+  id: "shop-delivery" as const,
   seoTitle: "Доставка",
   seoDescription: "",
   hero: { eyebrow: "", title: "Доставка", lead: "" },

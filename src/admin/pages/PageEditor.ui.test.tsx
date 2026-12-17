@@ -99,8 +99,29 @@ describe("PageEditor conflict recovery", () => {
     }));
   });
 
+  it("adds and saves a CMS-managed Recovery carousel slide", async () => {
+    const recoveryDraft = { ...draft, id: "delivery", hero: { ...draft.hero, title: "Восстановление и утилизация шин" }, recoveryCarousel: [] as { id: string; title: string; image: null }[] };
+    const recoveryRecord = { ...pageRecord, id: "delivery", draft: recoveryDraft, savedDraft: recoveryDraft, publishedSnapshot: recoveryDraft };
+    const savePage = vi.fn().mockImplementation(async (_key: string, next: typeof recoveryDraft) => ({ ...recoveryRecord, draft: next, savedDraft: next }));
+    mockState.client.getPage = vi.fn().mockResolvedValue(recoveryRecord);
+    mockState.client.savePage = savePage;
+    const user = userEvent.setup();
+    render(createElement(PageEditor, { pageKey: "delivery" }));
+
+    expect(await screen.findByRole("button", { name: "Лид" })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Изображение шапки" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Новая глава" })).toBeNull();
+    await user.click(await screen.findByRole("button", { name: "Добавить слайд" }));
+    await user.type(screen.getByLabelText("Название модели"), "DSR 188");
+    await user.click(screen.getByRole("button", { name: "Сохранить" }));
+
+    expect(await screen.findByRole("status")).toBeTruthy();
+    expect(savePage).toHaveBeenCalledWith("delivery", expect.objectContaining({
+      recoveryCarousel: [expect.objectContaining({ title: "DSR 188", image: null })],
+    }));
+  });
+
   it.each([
-    { pageKey: "delivery", layout: "banner", clearedImage: undefined },
     { pageKey: "about", layout: "aside", clearedImage: null },
   ] as const)("saves and clears a hero placement from the common field on $pageKey", async ({ pageKey, layout, clearedImage }) => {
     const image = {
@@ -680,31 +701,25 @@ describe("PageEditor conflict recovery", () => {
     expect(mockState.client.publishPage).toHaveBeenCalledWith("warranty");
   });
 
-  it("creates a delivery chapter from the empty row and does not insert a proof block or a second hero", async () => {
+  it("keeps the Recovery editor focused on approved copy and carousel controls", async () => {
     const deliveryDraft = {
       id: "delivery",
-      seoTitle: "Доставка",
+      seoTitle: "Восстановление и утилизация шин",
       seoDescription: "",
-      hero: { eyebrow: "", title: "Доставка", lead: "" },
+      hero: { eyebrow: "", title: "Восстановление и утилизация шин", lead: "" },
       documents: [],
       sections: [{ id: "section-1", heading: "Срок", body: "По согласованию" }],
     };
     const record = { ...pageRecord, id: "delivery", draft: deliveryDraft, savedDraft: deliveryDraft, publishedSnapshot: deliveryDraft };
     mockState.client.getPage = vi.fn().mockResolvedValue(record);
-    const user = userEvent.setup();
     render(createElement(PageEditor, { pageKey: "delivery" }));
 
-    expect(await screen.findByRole("button", { name: "Срок" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Восстановление и утилизация шин" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Срок" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Форма заявки" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Добавить подтверждение" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Добавить кнопки" })).toBeNull();
-    expect(screen.getAllByRole("group", { name: "Изображение шапки" })).toHaveLength(1);
-    await user.click(screen.getByRole("button", { name: "Новая глава" }));
-    await user.type(screen.getByRole("textbox", { name: "Заголовок главы" }), "Маршрут");
-    await user.clear(screen.getByRole("textbox", { name: "Заголовок главы" }));
-    await user.click(screen.getByRole("button", { name: "Доставка" }));
-    expect(screen.queryByRole("textbox", { name: "Заголовок главы" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Маршрут" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Новая глава" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Изображение шапки" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Карусель восстановления шин" })).toBeTruthy();
   });
 
   it("saves a chapter without a heading and deletes a chapter from the trash button", async () => {

@@ -339,7 +339,9 @@ export function TireModelEditor({ id }: { id: string }) {
                   checked={(draft.applicationTypes ?? []).includes(category.value)}
                   onChange={() => patch({ applicationTypes: toggle(draft.applicationTypes ?? [], category.value) })}
                 />
-                <img className="choiceIcon" src={category.icon} alt="" width={28} height={28} />
+                {category.icon ? (
+                  <img className="choiceIcon" src={category.icon} alt="" width={28} height={28} />
+                ) : null}
                 {category.name}
               </label>
             ))}

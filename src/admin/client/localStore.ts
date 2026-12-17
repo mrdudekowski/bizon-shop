@@ -29,6 +29,7 @@ import type {
   WheelModelDraft,
   WheelTypeDraft,
   ArticleDraft,
+  TireIqCategoryDraft,
   PageCta,
   PageDraft,
   PageKey,
@@ -73,6 +74,7 @@ type StoreState = {
   shopProducts: EntityRecord<ShopProductDraft>[];
   pages: EntityRecord<PageDraft>[];
   materials: EntityRecord<ArticleDraft>[];
+  tireIqCategories: EntityRecord<TireIqCategoryDraft>[];
   users: AdminUser[];
   changeSets: ChangeSet[];
 };
@@ -183,6 +185,7 @@ function emptyPageDraft(key: PageKey): PageDraft {
     seoDescription: "",
     hero: emptySection(),
     documents: [],
+    ...(key === "delivery" ? { recoveryCarousel: [] } : {}),
   };
 }
 
@@ -214,7 +217,7 @@ function emptyDirectionDraft(id: string, name: string, slug: string): TireDirect
     description: "",
     shortDescription: "",
     sortOrder: 0,
-    showInMenu: false,
+    showInMenu: true,
   };
 }
 
@@ -259,6 +262,7 @@ function seed(): StoreState {
     shopProducts: [],
     pages: PAGE_KEYS.map(emptyPage),
     materials: [],
+    tireIqCategories: [],
     users: [{ id: "user-admin", login: "admin", role: "admin", disabled: false, capabilities: [] }],
     changeSets: [],
   };
@@ -1472,6 +1476,60 @@ export function createLocalAdminClient(storage: AdminStorage): AdminClient {
       return record;
     },
 
+    async listTireIqCategories() {
+      return load().tireIqCategories
+        .map((record) => ({ ...record.draft, status: listStatus(record), hasUnpublishedDraft: hasUnpublishedDraft(record) }))
+        .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "ru"));
+    },
+
+    async createTireIqCategory(input: { name: string; slug?: string; sortOrder?: number }) {
+      const state = load();
+      requirePermission(state, "edit_site_pages");
+      const name = input.name.trim();
+      const slug = input.slug?.trim() || slugifyTitle(name);
+      if (!name || !isValidSlug(slug)) throw new AdminClientError("invalid_slug");
+      if (state.tireIqCategories.some((record) => record.draft.slug === slug)) throw new AdminClientError("slug_taken");
+      const id = crypto.randomUUID();
+      const draft: TireIqCategoryDraft = { id, name, slug, sortOrder: Math.trunc(input.sortOrder ?? 0), status: "draft" };
+      const record: EntityRecord<TireIqCategoryDraft> = { id, draft, savedDraft: draft, publishedSnapshot: null, hidden: false, slugLocked: false, lastSavedBy: state.session.login, lastPublishedBy: null };
+      state.tireIqCategories.push(record);
+      save(state);
+      return draft;
+    },
+
+    async saveTireIqCategory(id: string, draft: TireIqCategoryDraft) {
+      const state = load();
+      requirePermission(state, "edit_site_pages");
+      const record = requireNamed(state.tireIqCategories, id);
+      if (!draft.name.trim() || !isValidSlug(draft.slug)) throw new AdminClientError("invalid_slug");
+      if (state.tireIqCategories.some((item) => item.id !== id && item.draft.slug === draft.slug)) throw new AdminClientError("slug_taken");
+      record.draft = { ...draft, id, name: draft.name.trim(), sortOrder: Math.trunc(draft.sortOrder) };
+      record.savedDraft = record.draft;
+      record.lastSavedBy = state.session.login;
+      save(state);
+      return { ...record.draft, status: listStatus(record) };
+    },
+
+    async publishTireIqCategory(id: string) {
+      const record = publishNamed(load, save, (state) => state.tireIqCategories, id, () => [], "material");
+      return { ...record.draft, status: "on_site" as const };
+    },
+
+    async hideTireIqCategory(id: string) {
+      const state = load();
+      if (state.materials.some((article) => article.publishedSnapshot?.categoryId === id && !article.hidden)) throw new AdminClientError("publish_blocked");
+      const record = hideNamed(load, save, (current) => current.tireIqCategories, id);
+      return { ...record.draft, status: "hidden" as const };
+    },
+
+    async deleteTireIqCategory(id: string) {
+      const state = load();
+      if (recordUsesParent(state.materials, id, (article) => article.categoryId ?? "")) throw new AdminClientError("publish_blocked");
+      deleteNamed(load, save, (current) => current.tireIqCategories, (current, categoryId) => {
+        current.tireIqCategories = current.tireIqCategories.filter((item) => item.id !== categoryId);
+      }, id);
+    },
+
     async listMaterials() {
       return load().materials
         .map((record) => ({
@@ -1490,7 +1548,7 @@ export function createLocalAdminClient(storage: AdminStorage): AdminClient {
       return requireNamed(load().materials, id);
     },
 
-    async createMaterial(input: { title: string; kind: "article" }) {
+    async createMaterial(input: { title: string; kind: "article"; categoryId?: string | null }) {
       return createNamed(load, save, (state) => state.materials, input.title, (id, slug) => ({
         id,
         kind: input.kind,
@@ -1502,6 +1560,7 @@ export function createLocalAdminClient(storage: AdminStorage): AdminClient {
         gallery: [],
         showInMenu: false,
         menuOrder: 0,
+        categoryId: input.categoryId ?? null,
         taxonomy: [],
       }), "material", "edit_site_pages");
     },
@@ -1511,7 +1570,11 @@ export function createLocalAdminClient(storage: AdminStorage): AdminClient {
     },
 
     async publishMaterial(id: string) {
-      return publishNamed<ArticleDraft>(load, save, (state) => state.materials, id, articlePublishBlockers, "material");
+      return publishNamed<ArticleDraft>(load, save, (state) => state.materials, id, (draft, state) => {
+        const category = state.tireIqCategories.find((item) => item.id === draft.categoryId);
+        if (category?.publishedSnapshot == null || category.hidden) throw new AdminClientError("category_not_published");
+        return articlePublishBlockers(draft);
+      }, "material");
     },
 
     async hideMaterial(id: string) {

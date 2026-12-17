@@ -21,6 +21,7 @@ export type PageImageFrame = {
     | "vehicle"
     | "page-hero"
     | "proof"
+    | "recovery-carousel"
     | "shop-category-carousel";
   /** The public component writes object-position from focalX / focalY. */
   usesFocal: boolean;
@@ -35,6 +36,7 @@ export const PAGE_IMAGE_FRAMES = {
   vehicle: { id: "vehicle", usesFocal: false },
   pageHero: { id: "page-hero", usesFocal: true },
   proof: { id: "proof", usesFocal: true },
+  recoveryCarousel: { id: "recovery-carousel", usesFocal: false },
   shopCategoryCarousel: { id: "shop-category-carousel", usesFocal: true },
 } as const satisfies Record<string, PageImageFrame>;
 
@@ -47,6 +49,7 @@ export function previewAspectRatio(frameId: PageImageFrame["id"] | undefined, vi
   // Legacy frame callers do not yet pass the page key for contract sizing.
   if (frameId === "page-hero") return viewport === "desktop" ? 5 / 4 : 5 / 2;
   if (frameId === "proof") return viewport === "mobile" ? 5 / 4 : 4 / 3;
+  if (frameId === "recovery-carousel") return 1;
   if (frameId === "shop-category-carousel") {
     const width = viewport === "mobile" ? 390 : viewport === "tablet" ? 820 : 1440;
     const height = viewport === "mobile" ? 844 : viewport === "tablet" ? 1024 : 900;
