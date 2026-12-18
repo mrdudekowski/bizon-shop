@@ -22,6 +22,7 @@ export function SmoothScrollRoot() {
         anchors: true,
         autoRaf: true,
         lerp: 0.085,
+        smoothWheel: false,
         respectReducedMotion: true,
         stopInertiaOnNavigate: true,
       }}
