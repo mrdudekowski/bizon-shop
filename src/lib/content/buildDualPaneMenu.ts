@@ -67,13 +67,6 @@ export function buildMainDualPaneMenuSections(input: {
       items: [],
     },
     {
-      id: "bizon-center",
-      label: "BIZON Center",
-      href: ROUTES.bizonCenter,
-      pane: "list",
-      items: [],
-    },
-    {
       id: "bizon",
       label: "BIZON",
       pane: "list",

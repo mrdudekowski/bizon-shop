@@ -14,7 +14,6 @@ describe("company links in the storefront menus", () => {
       "cooperation",
       "shop",
       "tire-iq",
-      "bizon-center",
       "bizon",
     ]);
     expect(sectionById.cooperation).toMatchObject({
@@ -25,9 +24,14 @@ describe("company links in the storefront menus", () => {
         { title: "Восстановление и утилизация", href: ROUTES.recovery },
       ],
     });
+    expect(sectionById.cooperation?.items).toContainEqual({
+      id: "find-dealer",
+      title: "Найти дилера",
+      href: ROUTES.bizonCenter,
+    });
+    expect(sectionById["bizon-center"]).toBeUndefined();
     expect(sectionById.shop).toMatchObject({ label: "BIZON Shop", href: ROUTES.shop, items: [] });
     expect(sectionById["tire-iq"]).toMatchObject({ label: "Tire IQ", href: ROUTES.tireIq, items: [] });
-    expect(sectionById["bizon-center"]).toMatchObject({ label: "BIZON Center", href: ROUTES.bizonCenter, items: [] });
     expect(sectionById.bizon).toMatchObject({
       label: "BIZON",
       items: [
@@ -91,7 +95,7 @@ describe("runtime tire model menu links", () => {
     });
     const catalog = sections.find((section) => section.id === "models");
 
-    expect(sections.map((section) => section.id)).toEqual(["models", "cooperation", "shop", "tire-iq", "bizon-center", "bizon"]);
+    expect(sections.map((section) => section.id)).toEqual(["models", "cooperation", "shop", "tire-iq", "bizon"]);
     expect(catalog?.label).toBe("Каталог моделей");
     expect(catalog?.footerLink).toBeUndefined();
     expect(catalog?.items).toEqual([
@@ -101,6 +105,6 @@ describe("runtime tire model menu links", () => {
     expect(sections.find((section) => section.id === "tire-iq")?.label).toBe("Tire IQ");
     expect(sections.find((section) => section.id === "cooperation")?.items)
       .toContainEqual({ id: "homologation", title: "Омологация", href: ROUTES.homologation });
-    expect(sections.find((section) => section.id === "bizon-center")).toMatchObject({ href: "/bizon-center", items: [] });
+    expect(sections.filter((section) => section.href === ROUTES.bizonCenter)).toHaveLength(0);
   });
 });
