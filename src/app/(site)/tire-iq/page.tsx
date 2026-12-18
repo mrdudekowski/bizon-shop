@@ -1,6 +1,5 @@
-import { TireIqCategoryDirectory } from "@/components/content/TireIqCategoryDirectory";
+import { TireIqCategoryRuntime } from "@/components/content/TireIqCategoryRuntime";
 import { PublishedContentUnavailable } from "@/components/content/PublishedContentUnavailable";
-import { TireIqPrimaryActions } from "@/components/content/TireIqPrimaryActions";
 import { getTireIqCategories } from "@/lib/content";
 import { loadPublished } from "@/lib/content/loadPublished";
 import { createPageMetadata } from "@/lib/seo/metadata";
@@ -22,8 +21,5 @@ export default async function TireIQPage() {
     );
   }
   const categories = loaded.value;
-  return <>
-    <TireIqPrimaryActions hasKnowledge={categories.length > 0} />
-    <TireIqCategoryDirectory categories={categories} />
-  </>;
+  return <TireIqCategoryRuntime categories={categories} />;
 }

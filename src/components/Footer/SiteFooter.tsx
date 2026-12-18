@@ -40,6 +40,25 @@ const SHOP_WHEELS_LINK: FooterLink = {
   accent: true,
 };
 
+const CHANNEL_HOSTS: Record<string, readonly string[]> = {
+  telegram: ["t.me", "telegram.me"],
+  whatsapp: ["wa.me", "whatsapp.com"],
+  max: ["max.ru"],
+  vk: ["vk.com"],
+  instagram: ["instagram.com"],
+};
+
+function hasExpectedChannelHost(channel: { id: string; href: string }): boolean {
+  const allowedHosts = CHANNEL_HOSTS[channel.id];
+  if (!allowedHosts) return true;
+  try {
+    const url = new URL(channel.href);
+    return url.protocol === "https:" && allowedHosts.some((host) => url.hostname === host || url.hostname.endsWith(`.${host}`));
+  } catch {
+    return false;
+  }
+}
+
 const FOOTER_CONFIG: Record<FooterSurface, FooterConfig> = {
   main: {
     description: "",
@@ -120,7 +139,7 @@ export function SiteFooter({
       : config.sections;
   const year = new Date().getFullYear();
   const profile = siteProfile ?? PLACEHOLDER_SITE_PROFILE;
-  const channels = visibleChannels(profile.channels);
+  const channels = visibleChannels(profile.channels).filter(hasExpectedChannelHost);
   const contactRows = [
     { label: "Телефон", value: profile.phone.trim() || PLACEHOLDER_SITE_PROFILE.phone, href: contactHref("phone", profile.phone) },
     { label: "Email", value: profile.email.trim() || PLACEHOLDER_SITE_PROFILE.email, href: contactHref("email", profile.email) },

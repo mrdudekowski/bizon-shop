@@ -99,6 +99,21 @@ describe("SiteFooter contacts", () => {
     expect(html).not.toContain("Актуальные ссылки на каналы связи");
   });
 
+  it("hides known social channels when their URL points to a different platform", () => {
+    const html = renderFooter({
+      ...PLACEHOLDER_SITE_PROFILE,
+      channels: [
+        { id: "telegram", label: "Telegram", href: "https://t.me/bizon", enabled: true },
+        { id: "whatsapp", label: "WhatsApp", href: "https://t.me/bizon", enabled: true },
+        { id: "vk", label: "VK", href: "https://t.me/bizon", enabled: true },
+      ],
+    });
+
+    expect(html).toContain('aria-label="Telegram"');
+    expect(html).not.toContain('aria-label="WhatsApp"');
+    expect(html).not.toContain('aria-label="VK"');
+  });
+
   it("shows the placeholder sentence when the editor clears a contact value", () => {
     const html = renderFooter({ ...PLACEHOLDER_SITE_PROFILE, phone: "", email: " ", address: "" });
 

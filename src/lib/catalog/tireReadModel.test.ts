@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CmsTireModel, CmsTireType } from "@/lib/content/types";
 
-import { buildTireCatalogReadModel, getRuntimeModelHref } from "./tireReadModel";
+import { buildTireCatalogReadModel, getRuntimeModelHref, getTireDirectionAbbreviation } from "./tireReadModel";
 
 const tbr = {
   slug: "tbr",
@@ -70,5 +70,18 @@ describe("getRuntimeModelHref", () => {
     expect(getRuntimeModelHref({ tireTypeSlug: "otr/special", slug: "model 1" })).toBe(
       "/models/view/?type=otr%2Fspecial&model=model+1",
     );
+  });
+});
+
+describe("getTireDirectionAbbreviation", () => {
+  it("keeps only the category code from a descriptive CMS slug", () => {
+    expect([
+      "tbr",
+      "otr",
+      "pcr-legkovye-shiny",
+      "agr-selskohozyaystvennye-shiny",
+      "mc-mototsikletnye-shiny",
+      "bc-velosipednye-shiny",
+    ].map(getTireDirectionAbbreviation)).toEqual(["TBR", "OTR", "PCR", "AGR", "MC", "BC"]);
   });
 });
