@@ -95,3 +95,45 @@ Run the focused Vitest tests for HeroTire and MainHero. The Playwright suite
 build and WebGL2-capable Chromium. It fences network requests to the local
 site and fixture responses. Run the fixture build in a disposable copy because
 the project's build command rotates existing export directories.
+
+## Reusable product renders
+
+Use `render_views.py` to generate the standard tread, three-quarter, and profile
+views from an existing Blender scene without replacing the input `.blend`:
+
+```powershell
+& 'D:\Blender\blender.exe' -b 'assets/hero-tire/<model>.blend' --python-exit-code 1 `
+  --python 'scripts/hero-tire/render_views.py' -- `
+  --output-dir 'assets/hero-tire/renders/<model>'
+```
+
+The script uses a collection named `Tire` for bounds when present. Otherwise it
+frames visible mesh objects after excluding snow and contact-print stage meshes.
+It saves a separate render-kit `.blend` with named `Tread`, `Three-quarter`, and
+`Profile` cameras plus 1200 × 1200 Cycles PNGs. The Tread camera looks down at
+the crown with the rolling direction vertical in frame; Profile looks along
+the wheel axle at the sidewall; Three-quarter shows both sidewall and crown.
+Pass `--resolution`, `--samples`, or `--lens` to adjust the render while
+keeping the camera convention and dimension-based framing.
+
+For a separate DSR158 tire-only still-render scene, use `render_tire_only.py`.
+It removes wheel and winter-stage meshes only from its derived copy, recreates
+the light warm-grey model-card studio, tunes rubber surface response, and saves
+the `Tread`, `Three-quarter`, and `Profile` cameras plus PNGs and a manifest.
+The source blend and public GLB remain inputs; they are not overwritten.
+
+```powershell
+& 'D:\Blender\blender.exe' -b 'assets/hero-tire/truck-1200r20.blend' --python-exit-code 1 `
+  --python 'scripts/hero-tire/render_tire_only.py' -- `
+  --output-dir 'assets/hero-tire/renders/dsr158-tire-only' --resolution 1254 --samples 64
+```
+
+To adjust only the saved three-quarter view and match the tire-card angle, use
+`update_tire_camera.py`. Preview first; without `--preview`, it replaces only
+`final/three-quarter.png` and updates the saved camera metadata and `.blend`.
+
+```powershell
+& 'D:\Blender\blender.exe' -b 'assets/hero-tire/renders/dsr158-tire-only/dsr158-tire-only.blend' --python-exit-code 1 `
+  --python 'scripts/hero-tire/update_tire_camera.py' -- `
+  --output-dir 'assets/hero-tire/renders/dsr158-tire-only' --preview
+```
