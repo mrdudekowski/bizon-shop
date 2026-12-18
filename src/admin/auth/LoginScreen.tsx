@@ -29,7 +29,7 @@ export function LoginScreen({ onLogin }: { onLogin: (session: AdminSession) => v
       } else if (reason instanceof AdminClientError && reason.code === "login_throttled") {
         setError(ERROR_TEXT.login_throttled);
       } else {
-        setError("Не удалось войти. Проверьте подключение и попробуйте ещё раз.");
+        setError("Не удалось подключиться к CMS. Если вы используете VPN, попробуйте отключить его и повторить вход. Если VPN выключен, проверьте интернет-соединение.");
       }
     } finally {
       setSubmitting(false);
