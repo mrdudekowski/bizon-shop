@@ -3,24 +3,41 @@ import { readFile } from "node:fs/promises";
 import { Box3, Raycaster, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-const glb = await readFile(new URL("../../public/models/truck-1200r20.glb", import.meta.url));
+const glb = await readFile(process.argv[2] ?? new URL("../../public/models/truck-1200r20.glb", import.meta.url));
 const { scene } = await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.length), "");
 assert.ok(!glb.includes("DOUBLE STAR"), "Old branding present");
-const marking = scene.children.find(m => m.name.startsWith("BIZON"));
-assert.ok(marking && marking.geometry.attributes.position.count > 100, "Missing moulded BIZON mark");
-const logoSize = new Box3().setFromObject(marking, true).getSize(new Vector3());
-assert.ok(logoSize.x > .25 && logoSize.y > .05 && logoSize.z > .001);
 scene.updateMatrixWorld();
-for (const name of ["Long_Haul_badge", "LONG_HAUL", "DSR158"]) {
-  const marks = scene.children.filter(mesh => mesh.name.startsWith(name));
-  assert.equal(marks.length, 2, name);
-  assert.equal(marks[0].geometry, marks[1].geometry);
-  const sides = marks.map(mesh => {
-    assert.equal(mesh.material.name, "Emboss");
-    const box = new Box3().setFromObject(mesh, true);
-    return Math.sign(box.getCenter(new Vector3()).z);
-  });
-  assert.equal(sides[0]*sides[1], -1, name);
+const walls = scene.children.filter(m => m.material.name === "Sidewall");
+assert.equal(walls.length, 2);
+assert.ok(walls[0].geometry === walls[1].geometry, "Expected two instances of the same moulded wall");
+assert.ok(!scene.children.some(m => /^(BIZON|DSR158|12.*R20|156|Long_Haul_badge|LONG_HAUL)/.test(m.name)),
+  "Raised dies must not be visible on the moulded wall");
+// Points in the original die outlines, measured in mm from the axle.
+const strokes = {
+  BIZON: [[-144.73,373.58],[-79.38,390.55],[-27.81,396.16],[42.75,397.09],[159.28,376.92]],
+  DSR158: [[355.41,136.91],[396.23,64.18],[401.1,-31.24]],
+  "12.00R20": [[-391.29,-86.69],[-383.53,-48.46],[-411.7,55.86]],
+  "156 / 153 J 20 PR": [[81.15,-391.62],[4.43,-399.87],[-79.56,-391.7]],
+  "LONG HAUL": [[-304.76,162.46],[-225.6,259.28]],
+  badge: [[-345,251.05],[-310.38,252.6],[-298.96,237.67]],
+};
+for (const side of [-1, 1]) {
+  function recess(x, y) {
+    const ray = new Raycaster(new Vector3(side*x/1000, y/1000, side*.3), new Vector3(0,0,-side));
+    const hit = ray.intersectObjects(walls)[0];
+    assert.ok(hit && hit.point.z*side > .13, `Missing wall at ${x},${y} side ${side}`);
+    const delta = Math.hypot(x, y)-399;
+    return 157.5 - delta**2*(delta < 0 ? .00154 : .00143) - 1000*side*hit.point.z;
+  }
+  for (const [label, points] of Object.entries(strokes)) {
+    for (const [x,y] of points) {
+      const depth = recess(x,y);
+      assert.ok(Math.abs(depth-1.05) < .1, `${label} side ${side} at ${x},${y}: ${depth} mm`);
+    }
+  }
+  for (const [x,y] of [[-127.95,363.32],[-139.24,389.07],[69.79,378.77],[411.56,-32.29],[-397.13,55.85]]) {
+    assert.ok(Math.abs(recess(x,y)) < .1, `Filled counter at ${x},${y}`);
+  }
 }
 for (const name of ["Dish", "Lip", "Vents", "Hex_nuts"]) {
   const color = scene.getObjectByName(name).geometry.getAttribute("color");

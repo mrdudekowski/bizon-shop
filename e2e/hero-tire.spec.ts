@@ -293,30 +293,41 @@ test("a vertical tread drag rolls the tire without moving the scene", async ({ p
 });
 
 for (const map of [rubber, powder, powderNormal, powderRoughness]) {
-  test(`a broken ${map} keeps the studio poster usable`, async ({ page }) => {
-    const errors: string[] = [];
-    page.on("pageerror", error => errors.push(error.message));
-    await page.addInitScript(() => {
-      const decode = HTMLImageElement.prototype.decode;
-      HTMLImageElement.prototype.decode = async function() {
-        try {
-          await decode.call(this);
-        } catch (error) {
-          if (this.src.startsWith("blob:")) document.documentElement.dataset.brokenMap = "true";
-          throw error;
-        }
-      };
+  for (const timing of ["before", "after"] as const) {
+    test(`a broken ${map} ${timing} GLB completion keeps the studio poster usable`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await page.addInitScript(() => {
+        const decode = HTMLImageElement.prototype.decode;
+        HTMLImageElement.prototype.decode = async function() {
+          try {
+            await decode.call(this);
+          } catch (error) {
+            if (this.src.startsWith("blob:")) document.documentElement.dataset.brokenMap = "true";
+            throw error;
+          }
+        };
+      });
+      // All five fetches share a signal. An early decode error cancels the GLB.
+      const early = timing === "before";
+      if (early) await page.route("**" + model, () => { /* Keep pending until the viewer aborts. */ });
+      const downloaded = early ? null : page.waitForResponse(r => r.url().endsWith(model));
+      const cancelled = early ? page.waitForEvent("requestfailed", r => r.url().endsWith(model)) : null;
+      await page.route("**" + map, async route => {
+        if (downloaded) await (await downloaded).finished();
+        await route.fulfill({ contentType: "application/octet-stream", body: "bad image" });
+      });
+      const texture = page.waitForResponse(r => r.url().endsWith(map));
+      await page.goto("/");
+      await (await texture).finished();
+      if (cancelled) expect((await cancelled).failure()?.errorText).toContain("ABORTED");
+      if (downloaded) expect((await downloaded).ok()).toBe(true);
+      await expect(page.locator("html")).toHaveAttribute("data-broken-map", "true");
+      await expect(page.getByAltText(poster)).toHaveCSS("opacity", "1");
+      await expect(page.getByRole("group", { name: "Ракурс шины" })).toHaveCount(0);
+      expect(errors).toEqual([]);
     });
-    await page.route("**" + map, route => route.fulfill({ contentType: "application/octet-stream", body: "bad image" }));
-    const texture = page.waitForResponse(r => r.url().endsWith(map));
-    const geometry = page.waitForResponse(r => r.url().endsWith(model));
-    await page.goto("/");
-    await Promise.all([(await texture).finished(), (await geometry).finished()]);
-    await expect(page.locator("html")).toHaveAttribute("data-broken-map", "true");
-    await expect(page.getByAltText(poster)).toHaveCSS("opacity", "1");
-    await expect(page.getByRole("group", { name: "Ракурс шины" })).toHaveCount(0);
-    expect(errors).toEqual([]);
-  });
+  }
 }
 
 for (const reason of ["reduced motion", "no WebGL", "invalid GLB"]) {

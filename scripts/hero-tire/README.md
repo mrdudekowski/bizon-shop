@@ -24,7 +24,46 @@ Long Haul denotes the application category. Metal wear is baked into COLOR_0.
 The browser adds fine tool marks on a 560 mm square XY projection centred
 on the axle, with ten lug seats at radius 125 mm and a lip at 267 mm.
 
-## Rebuild
+## DSR158 recessed sidewalls and catalog
+
+The hero and the stills use the same physical recesses. `deboss.py` projects
+the six original dies, including the SVG bison, into the wheel plane. It
+triangulates the outer skin, sloped rims and floors in radial bands, checks
+edge closure, and assigns continuous normals on the skin and floors. The
+1.05 mm depth and the revised crown carrying the 315 mm envelope are visual
+approximations. Both sides share one mesh rotated 180 degrees. Imprint is
+the floor tint in COLOR_0. There are no separate letters or web texture
+downloads for the marks. The existing viewer batches the two walls.
+
+Run this from the repository root on Windows with Blender 5.3 (Python 3.13).
+The dependency is installed in an isolated folder. The stills can use either
+the original wheel-free studio or a fresh hero build as input. For a fresh
+checkout, generate the hero first, then set `$studio` to
+`"$catalog/hero/assets/hero-tire/truck-1200r20.blend"` for the two catalog commands.
+
+```powershell
+$catalog = 'assets/hero-tire/renders/dsr158-catalog'
+$blender = 'D:/Blender/blender.exe'
+python -m pip install --target "$catalog/py313" --python-version 3.13 --only-binary=:all: --no-deps shapely==2.1.2
+$studio = 'assets/hero-tire/renders/dsr158-tire-only/dsr158-tire-only.blend'
+& $blender -b $studio --python-exit-code 1 -P scripts/hero-tire/catalog.py -- Three-quarter Profile Tread logo rear raking
+& $blender -b $studio --python-exit-code 1 -P scripts/hero-tire/catalog.py -- final
+& $blender -b --factory-startup --python-exit-code 1 -P scripts/hero-tire/build.py -- --output-root "$catalog/hero"
+node scripts/hero-tire/check.mjs "$catalog/hero/public/models/truck-1200r20.glb"
+& $blender -b "$catalog/hero/assets/hero-tire/truck-1200r20.blend" -o '//poster-' -F PNG -f 1
+```
+
+Inspect the three Cycles PNGs in `final`, the proofs and the poster. Copy
+only the reviewed GLB into `public/models` and encode `poster-0001.png` as
+`public/images/hero/truck-1200r20.webp` (Sharp, quality 91). Re-run
+`node scripts/hero-tire/check.mjs` there from the project root. The checker
+casts rays through strokes and counters on both sides. The previous raised
+mesh assertions no longer describe the model. `DSR158.blend` contains the
+three catalog cameras and a packed rubber map. Camera transforms, horizontal
+shift and lighting are in `asset-manifest.json`. Tread looks along +X with
++Z up, showing the entire upright tire.
+
+## Rebuild all source files (overwrites the original paths)
 
 From the public site root with Blender 5.3.1, Node and the locked npm packages
 installed, run in PowerShell (adjust the Blender executable path if needed).

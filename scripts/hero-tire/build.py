@@ -13,10 +13,14 @@ sys.dont_write_bytecode = True
 from tread import drive_pitch
 from rubber import compound_map, add_surface
 from winter import winter_stage
+from deboss import apply_deboss, shade_floor
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "assets/hero-tire"
-PUBLIC = ROOT / "public/models"
+output = ROOT
+if "--output-root" in sys.argv:
+    output = Path(sys.argv[sys.argv.index("--output-root")+1]).resolve()
+SOURCE = output / "assets/hero-tire"
+PUBLIC = output / "public/models"
 for folder in (SOURCE, PUBLIC):
     folder.mkdir(parents=True, exist_ok=True)
 
@@ -370,6 +374,7 @@ lettering("DSR158", 1.43, 62, 1.14)
 lettering("12.00R20", -1.61, 43, 1.16)
 lettering("156 / 153 J   20 PR", pi, 23, 1)
 bpy.context.view_layer.update()
+apply_deboss()
 bpy.ops.export_scene.gltf(filepath=str(PUBLIC/"truck-1200r20.glb"), export_format="GLB",
                           export_animations=False, export_yup=True, export_normals=True,
                           export_texcoords=True, export_vertex_color="ACTIVE",
@@ -396,7 +401,8 @@ tread.node_tree.links.new(depth_color.outputs[0], mix.inputs[2])
 tread.node_tree.links.new(mix.outputs[0], tread.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
 for mat, strength in ((tread, .42), (wall, .31), (body, .19)):
     add_surface(mat, compound, strength)
-winter_stage(PITCH, DEPTH, R, SOURCE / "powder.png", SOURCE / "snow-pbr")
+shade_floor()
+winter_stage(PITCH, DEPTH, R, SOURCE / "powder.png", ROOT / "assets/hero-tire/snow-pbr")
 
 
 def aim(obj, location):
