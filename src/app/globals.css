@@ -488,15 +488,16 @@ a {
 
 /* Размытие фона при открытом мобильном меню - визуально выделяет меню и фокусирует внимание */
 .page {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  flex-direction: column;
   transition: filter var(--transition-premium);
 }
 
-.page--with-mobile-nav { padding-bottom: 0; }
-@media (width < theme(--breakpoint-tablet-layout)) {
-  .page--with-mobile-nav { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
-}
-@media (width < theme(--breakpoint-tablet-layout)) and (max-height: 430px) {
-  .page--with-mobile-nav { padding-bottom: 0; }
+.page > main {
+  flex: 1 0 auto;
+  min-width: 0;
 }
 
 .page--blurred {
@@ -1340,32 +1341,24 @@ textarea.field-input {
   }
 }
 
-/* Кнопка «наверх»: на главной находится рядом с подвалом, на внутренних страницах плавает при прокрутке. */
-.back-to-top-placement--near-footer {
-  display: flex;
-  justify-content: center;
-  width: max-content;
-  max-width: 100%;
-  margin: 0;
-  padding: 0;
-}
-
+/* Общая кнопка «наверх» размещается по центру верхнего края подвала. */
 .back-to-top {
-  position: fixed;
-  right: max(20px, env(safe-area-inset-right, 0px));
-  bottom: max(24px, env(safe-area-inset-bottom, 0px));
-  z-index: var(--z-index-back-to-top);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-circle);
-  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
-  backdrop-filter: blur(16px);
-  color: var(--color-foreground);
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--bizon-white);
+  font: inherit;
+  font-size: var(--type-small);
+  font-weight: var(--weight-semibold);
+  text-shadow: 0 1px 6px color-mix(in srgb, var(--bizon-black) 72%, transparent);
   cursor: pointer;
   opacity: 0;
   visibility: hidden;
@@ -1375,30 +1368,7 @@ textarea.field-input {
     opacity var(--transition-premium),
     visibility var(--transition-premium),
     transform var(--transition-premium),
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
-  box-shadow: 0 4px 16px color-mix(in srgb, var(--bizon-neutral-900) 12%, transparent);
-}
-
-.back-to-top.back-to-top--near-footer {
-  position: static;
-  flex-direction: column;
-  flex: 0 0 auto;
-  gap: 0;
-  width: auto;
-  height: auto;
-  min-height: 44px;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  backdrop-filter: none;
-  box-shadow: none;
-  color: var(--bizon-white);
-  font: inherit;
-  font-size: var(--type-small);
-  font-weight: var(--weight-semibold);
-  padding: 0 8px;
+    color var(--transition-fast);
 }
 
 .back-to-top--visible {
@@ -1409,23 +1379,15 @@ textarea.field-input {
 }
 
 .back-to-top:hover {
-  border-color: var(--color-border-strong);
-  box-shadow: 0 6px 20px color-mix(in srgb, var(--bizon-neutral-900) 16%, transparent);
-}
-
-.back-to-top--near-footer:hover {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
   color: var(--bizon-coral-500);
 }
 
-.back-to-top--near-footer svg {
+.back-to-top svg {
   transform-origin: center;
   transition: transform var(--transition-fast);
 }
 
-.back-to-top--near-footer:hover svg {
+.back-to-top:hover svg {
   transform: scale(1.25);
 }
 
@@ -1436,23 +1398,6 @@ textarea.field-input {
 .back-to-top:focus-visible {
   outline: var(--focus-outline);
   outline-offset: var(--focus-offset);
-}
-
-@media (width < theme(--breakpoint-tablet-layout)) {
-  .back-to-top {
-    right: max(24px, env(safe-area-inset-right, 0px));
-    width: 40px;
-    height: 40px;
-  }
-}
-
-@media (width >= theme(--breakpoint-tablet-layout)) {
-  .back-to-top {
-    right: max(40px, env(safe-area-inset-right, 0px));
-    bottom: max(32px, env(safe-area-inset-bottom, 0px));
-    width: 48px;
-    height: 48px;
-  }
 }
 
 /* Shop context — усиленные Mint + Coral для дисков и аксессуаров */

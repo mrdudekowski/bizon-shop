@@ -2,7 +2,6 @@
 
 import { DualPaneMenu } from "@/components/DualPaneMenu/DualPaneMenu";
 import { BackToTop } from "@/components/BackToTop/BackToTop.jsx";
-import { getBackToTopMode } from "@/components/BackToTop/backToTopMode";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { MainChrome } from "@/components/main/MainChrome";
 import { ShopChrome } from "@/components/shop/ShopChrome";
@@ -36,7 +35,6 @@ export function SiteShell({ children, mainMenu, shopMenu, initialSiteProfile = n
   const [siteProfile, setSiteProfile] = useState(initialSiteProfile);
   const lenis = useLenis();
   const pathname = usePathname();
-  const backToTopMode = getBackToTopMode(pathname);
   const backToTop = <BackToTop onScrollToTop={() => scrollToTop(lenis)} />;
   const isShop = pathname === ROUTES.shop || pathname.startsWith(`${ROUTES.shop}/`);
   const cartKind = isShop ? "shop" : "bizon";
@@ -134,7 +132,7 @@ export function SiteShell({ children, mainMenu, shopMenu, initialSiteProfile = n
     <SiteProfileProvider value={siteProfile}>
     <>
       <div
-        className={`page page--with-mobile-nav ${menuOpen ? "page--blurred" : ""}`}
+        className={`page ${menuOpen ? "page--blurred" : ""}`}
         inert={menuOpen || cart.open ? true : undefined}
       >
         <a className="skip-link" href="#main">
@@ -160,12 +158,11 @@ export function SiteShell({ children, mainMenu, shopMenu, initialSiteProfile = n
         <main id="main" className={isShop ? "main--shop" : undefined}>{children}</main>
 
         {isShop ? (
-          <ShopFooter catalogLinks={categoryLinks} siteProfile={siteProfile} backToTop={backToTopMode === "near-footer" ? backToTop : null} />
+          <ShopFooter catalogLinks={categoryLinks} siteProfile={siteProfile} backToTop={backToTop} />
         ) : (
-          <Footer siteProfile={siteProfile} backToTop={backToTopMode === "near-footer" ? backToTop : null} />
+          <Footer siteProfile={siteProfile} backToTop={backToTop} />
         )}
 
-        {backToTopMode === "floating" ? backToTop : null}
         <MobileBottomNav context={isShop ? "shop" : "main"} cartCount={cart.count} />
       </div>
 

@@ -272,8 +272,14 @@
   }
   .legal { align-items: flex-start; }
   .legal nav { flex-direction: column; gap: .5rem; }
-  .footer[data-site-footer="main"] {
+  .footer {
     padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (width < theme(--breakpoint-tablet-layout)) and (max-height: 430px) {
+  .footer {
+    padding-bottom: 32px;
   }
 }
 
