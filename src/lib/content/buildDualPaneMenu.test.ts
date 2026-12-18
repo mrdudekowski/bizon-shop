@@ -57,6 +57,18 @@ describe("company links in the storefront menus", () => {
 });
 
 describe("runtime tire model menu links", () => {
+  it("uses the CMS category name instead of the descriptive route slug", () => {
+    const sections = buildMainDualPaneMenuSections({
+      tireTypes: [
+        { slug: "pcr-legkovye-shiny", name: "PCR", description: "", shortDescription: "", sortOrder: 0, showInMenu: true },
+      ],
+    });
+
+    expect(sections.find((section) => section.id === "models")?.items).toMatchObject([
+      { title: "PCR", href: "/models/pcr-legkovye-shiny" },
+    ]);
+  });
+
   it("omits published tire direction cards when showInMenu is false", () => {
     const sections = buildMainDualPaneMenuSections({
       tireTypes: [
@@ -70,8 +82,8 @@ describe("runtime tire model menu links", () => {
 
   it("shows published tire type cards in CMS order with count and description", () => {
     const tireTypes = [
-      { slug: "otr", name: "Карьерные шины", description: "description", shortDescription: "short", sortOrder: 5, showInMenu: true, imageUrl: "/otr.jpg", imageFocalX: 0.3 },
-      { slug: "tbr", name: "Грузовые шины", description: "description", shortDescription: "short", sortOrder: 1, showInMenu: true, imageUrl: "/tbr.jpg", imageFocalY: 0.7 },
+      { slug: "otr", name: "OTR", description: "description", shortDescription: "short", sortOrder: 5, showInMenu: true, imageUrl: "/otr.jpg", imageFocalX: 0.3 },
+      { slug: "tbr", name: "TBR", description: "description", shortDescription: "short", sortOrder: 1, showInMenu: true, imageUrl: "/tbr.jpg", imageFocalY: 0.7 },
     ] as CmsTireType[];
     const sections = buildMainDualPaneMenuSections({
       tireTypes,

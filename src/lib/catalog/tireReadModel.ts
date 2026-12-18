@@ -25,10 +25,9 @@ export function formatTireModelCount(count: number): string {
   return `${count} ${noun}`;
 }
 
-/** Direction slugs keep the display code first, followed by the descriptive route suffix. */
-export function getTireDirectionAbbreviation(slug: string): string {
-  const code = slug.trim().split("-")[0]?.toUpperCase();
-  return code || slug.toUpperCase();
+/** Direction labels come from CMS; the descriptive slug is reserved for route generation. */
+export function getTireDirectionLabel(name: string): string {
+  return name.trim();
 }
 
 export function getModelHref(model: CmsTireModel): string {

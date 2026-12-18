@@ -20,7 +20,7 @@ export function buildMainDualPaneMenuSections(input: {
     .filter((type) => type.showInMenu !== false)
     .map((type) => ({
       id: type.slug,
-      title: type.slug.toUpperCase(),
+      title: type.name.trim(),
       href: `${ROUTES.models}/${type.slug}`,
       imageUrl: type.imageUrl,
       imageFocalX: type.imageFocalX,
