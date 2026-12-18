@@ -350,7 +350,7 @@ body:has(main.main--shop [data-shop-home-canvas]) {
 
 body[data-canvas-page] {
   transition:
-    --page-canvas 760ms ease-in-out,
+    background-color 760ms ease-in-out,
     --page-ink 760ms ease-in-out;
 }
 
