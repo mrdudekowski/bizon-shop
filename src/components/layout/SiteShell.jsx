@@ -4,6 +4,7 @@ import { DualPaneMenu } from "@/components/DualPaneMenu/DualPaneMenu";
 import { BackToTop } from "@/components/BackToTop/BackToTop.jsx";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { MainChrome } from "@/components/main/MainChrome";
+import { CanvasToneRuntime } from "@/components/main/CanvasToneRuntime";
 import { ShopChrome } from "@/components/shop/ShopChrome";
 import { ShopFooter } from "@/components/shop/ShopFooter";
 import { Footer } from "@/components/Footer/Footer.jsx";
@@ -138,6 +139,8 @@ export function SiteShell({ children, mainMenu, shopMenu, initialSiteProfile = n
         <a className="skip-link" href="#main">
           Перейти к контенту
         </a>
+
+        <CanvasToneRuntime />
 
         {isShop ? (
           <ShopChrome

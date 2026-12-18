@@ -342,96 +342,36 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Scroll-driven: black while Shop crosses the viewport, white again shortly after it starts leaving. */
-@keyframes home-shop-canvas-in {
-  from {
-    background-color: var(--bizon-white);
-    --page-canvas: var(--bizon-white);
-    --page-ink: var(--bizon-neutral-900);
-  }
-  to {
-    background-color: var(--color-surface-inverse);
-    --page-canvas: var(--color-surface-inverse);
-    --page-ink: var(--bizon-white);
-  }
-}
-
-@keyframes home-shop-canvas-out {
-  from {
-    background-color: var(--color-surface-inverse);
-    --page-canvas: var(--color-surface-inverse);
-    --page-ink: var(--bizon-white);
-  }
-  to {
-    background-color: var(--bizon-white);
-    --page-canvas: var(--bizon-white);
-    --page-ink: var(--bizon-neutral-900);
-  }
-}
-
-@keyframes shop-canvas-to-light {
-  from {
-    background-color: var(--bizon-black);
-    --page-canvas: var(--bizon-black);
-  }
-  to {
-    background-color: var(--color-surface-muted);
-    --page-canvas: var(--color-surface-muted);
-  }
-}
-
-@keyframes shop-canvas-to-dark {
-  from {
-    background-color: var(--color-surface-muted);
-    --page-canvas: var(--color-surface-muted);
-  }
-  to {
-    background-color: var(--bizon-black);
-    --page-canvas: var(--bizon-black);
-  }
-}
-
+/* Home canvas targets change on section crossings; CSS completes each transition independently. */
 body:has(main.main--shop [data-shop-home-canvas]) {
   --page-canvas: var(--bizon-black);
+  --page-ink: var(--bizon-white);
 }
 
-@supports (animation-timeline: view()) and (timeline-scope: --shop-categories-canvas) {
-  body:has(main.main--shop [data-shop-home-canvas]) {
-    timeline-scope: --shop-categories-canvas, --shop-footer-canvas;
-  }
-
-  main.main--shop [data-shop-home-canvas] #categories {
-    view-timeline-name: --shop-categories-canvas;
-    view-timeline-axis: block;
-  }
-
-  body:has(main.main--shop [data-shop-home-canvas]) [data-site-footer="shop"] {
-    view-timeline-name: --shop-footer-canvas;
-    view-timeline-axis: block;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    body:has(main.main--shop [data-shop-home-canvas]) {
-      animation-name: shop-canvas-to-light, shop-canvas-to-dark;
-      animation-duration: auto, auto;
-      animation-timing-function: linear, linear;
-      animation-fill-mode: forwards, forwards;
-      animation-timeline: --shop-categories-canvas, --shop-footer-canvas;
-      animation-range: exit 0% exit 40%, entry 0% entry 40%;
-    }
-  }
+body[data-canvas-page] {
+  transition:
+    --page-canvas 760ms ease-in-out,
+    --page-ink 760ms ease-in-out;
 }
 
-@supports (animation-timeline: view()) {
-  body:has(#home-shop) {
-    timeline-scope: --home-shop-canvas;
-    animation-name: home-shop-canvas-in, home-shop-canvas-out;
-    animation-duration: auto, auto;
-    animation-timing-function: linear, linear;
-    animation-fill-mode: forwards, forwards;
-    animation-timeline: --home-shop-canvas, --home-shop-canvas;
-    animation-range: entry 0% entry 40%, exit 12% exit 42%;
-  }
+body[data-canvas-page="home"][data-canvas-tone="light"] {
+  --page-canvas: var(--bizon-white);
+  --page-ink: var(--bizon-neutral-900);
+}
+
+body[data-canvas-page="home"][data-canvas-tone="dark"] {
+  --page-canvas: var(--color-surface-inverse);
+  --page-ink: var(--bizon-white);
+}
+
+body[data-canvas-page="shop"][data-canvas-tone="light"] {
+  --page-canvas: var(--color-surface-muted);
+  --page-ink: var(--bizon-neutral-900);
+}
+
+body[data-canvas-page="shop"][data-canvas-tone="dark"] {
+  --page-canvas: var(--bizon-black);
+  --page-ink: var(--bizon-white);
 }
 
 h1,
@@ -1445,6 +1385,9 @@ textarea.field-input {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  body[data-canvas-page] {
+    transition: none;
+  }
   [data-scroll-reveal][data-scroll-reveal-state] {
     opacity: 1;
     translate: none;

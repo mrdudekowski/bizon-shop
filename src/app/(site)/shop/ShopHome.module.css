@@ -363,12 +363,8 @@
   padding: clamp(88px, 10vw, 160px) var(--page-gutter);
 }
 
-@supports (animation-timeline: view()) and (timeline-scope: --shop-categories-canvas) {
-  @media (prefers-reduced-motion: no-preference) {
-    .vehiclesSection {
-      background: transparent;
-    }
-  }
+:global(body[data-canvas-page="shop"]) .vehiclesSection {
+  background: transparent;
 }
 
 .vehiclesInner {
