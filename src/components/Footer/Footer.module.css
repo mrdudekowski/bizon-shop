@@ -265,6 +265,10 @@
 }
 
 @media (width < theme(--breakpoint-tablet-layout)) {
+  .backToTopSlot {
+    top: clamp(-24px, -4vw, -16px);
+  }
+
   .contact {
     grid-column: 1 / -1;
     padding-top: 1rem;

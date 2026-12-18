@@ -1340,6 +1340,20 @@ textarea.field-input {
   outline-offset: var(--focus-offset);
 }
 
+@media (width < theme(--breakpoint-tablet-layout)) {
+  .back-to-top {
+    min-width: clamp(48px, 13vw, 56px);
+    min-height: clamp(52px, 14vw, 60px);
+    padding: 2px 10px;
+    font-size: clamp(0.875rem, 3.8vw, 1rem);
+  }
+
+  .back-to-top svg {
+    width: clamp(26px, 7vw, 30px);
+    height: clamp(26px, 7vw, 30px);
+  }
+}
+
 /* Shop context — усиленные Mint + Coral для дисков и аксессуаров */
 [data-brand-context="shop"] {
   --color-kicker: var(--bizon-coral-400);
