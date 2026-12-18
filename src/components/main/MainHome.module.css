@@ -1029,6 +1029,7 @@
 }
 @media (max-width: 767px) {
   .hero {
+    min-height: 100svh;
     grid-template-rows: auto minmax(18rem, 1fr);
     align-content: stretch;
     padding-top: calc(var(--header-height) + 1rem);
