@@ -5,6 +5,7 @@ export const ROUTES = {
   home: "/",
   models: "/models",
   shop: "/shop",
+  shopForgedWheels: "/shop/wheels/forged",
   tireIq: "/tire-iq",
   bizonCenter: "/bizon-center",
   contact: "/contact",

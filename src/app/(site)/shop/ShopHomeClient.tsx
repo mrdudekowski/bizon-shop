@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ROUTES } from "@/constants/navigation";
 import { SiteArrow } from "@/components/SiteArrow/SiteArrow";
 import { BrandModelName } from "@/components/BrandModelName/BrandModelName";
 import { LoopedStrip } from "@/components/catalog/LoopedStrip";
@@ -85,7 +86,7 @@ export function ShopHomeClient({ initialPage, initialModels, initialCategories }
           <h1>{page.hero.title}</h1>
           <p className={styles.heroLead}>{page.hero.lead}</p>
           {page.hero.cta.label.trim() && page.hero.cta.href.trim() ? (
-            <Link className={styles.heroAction} href={page.hero.cta.href}>{page.hero.cta.label}</Link>
+            <Link className={styles.heroAction} href={ROUTES.shopForgedWheels}>{page.hero.cta.label}</Link>
           ) : null}
         </div>
       </section>

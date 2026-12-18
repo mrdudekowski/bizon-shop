@@ -811,6 +811,12 @@
     width: auto;
   }
 
+  .featuredLink {
+    align-self: flex-start;
+    width: fit-content;
+    max-width: calc(100% - max(16px, env(safe-area-inset-left)) - max(16px, env(safe-area-inset-right)));
+  }
+
   .galleryList {
     gap: 4px;
   }

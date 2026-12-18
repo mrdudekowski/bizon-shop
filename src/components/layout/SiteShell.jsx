@@ -177,7 +177,7 @@ export function SiteShell({ children, mainMenu, shopMenu, initialSiteProfile = n
         title={isShop ? "Меню BIZON Shop" : "Меню BIZON Tires"}
         homeHref={isShop ? ROUTES.shop : ROUTES.home}
         homeLabel={isShop ? "BIZON SHOP" : "BIZON"}
-        featuredItem={isShop ? { name: "Выбрать диски", link: "/shop#wheels" } : null}
+        featuredItem={isShop ? { name: "Выбрать диски", link: ROUTES.shopForgedWheels } : null}
         cartItem={isShop ? {
           name: `Корзина${cart.count > 0 ? ` · ${cart.count}` : ""}`,
           link: ROUTES.shopCart,

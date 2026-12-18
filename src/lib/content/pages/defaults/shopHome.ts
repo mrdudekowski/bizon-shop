@@ -3,6 +3,7 @@ import {
   SHOP_ORDER_STEPS,
   SHOP_VEHICLE_STORIES,
 } from "@/constants/shopHome";
+import { ROUTES } from "@/constants/navigation";
 import { SHOP_LIFESTYLE_CATEGORIES } from "@/constants/shopCategories";
 
 import type { ShopHomePageContent } from "../types";
@@ -15,7 +16,7 @@ export const SHOP_HOME_PAGE_DEFAULTS: ShopHomePageContent = {
     lead: "Выберите дизайн — параметры и совместимость проверит специалист BIZON.",
     imageUrl: "/images/premium/shop-hero-forged-wheel-model.png",
     imageAlt: "Кованый диск BIZON и модель в красном образе",
-    cta: { label: "Выбрать модель и проверить совместимость", href: "#wheels" },
+    cta: { label: "Выбрать диски", href: ROUTES.shopForgedWheels },
   },
   wheelsIntro: {
     kicker: "BIZON Forged",
