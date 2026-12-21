@@ -104,7 +104,7 @@ describe("MainHero", () => {
     expect(collectText(element)).not.toContain("Перейти в каталог");
   });
 
-  it("keeps the hero background black even when CMS media is assigned", () => {
+  it("uses the restored static tire hero and ignores CMS media", () => {
     const assigned = MainHero({
       content: {
         eyebrow: "",
@@ -132,7 +132,7 @@ describe("MainHero", () => {
       },
     });
 
-    expect(findImageSources(assigned)).toEqual([]);
-    expect(findImageSources(cleared)).toEqual([]);
+    expect(findImageSources(assigned)).toContain("/images/hero/truck-1200r20.webp");
+    expect(findImageSources(cleared)).toContain("/images/hero/truck-1200r20.webp");
   });
 });

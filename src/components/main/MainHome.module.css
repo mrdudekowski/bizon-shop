@@ -34,6 +34,7 @@
   color: var(--color-on-dark);
   background: #000;
 }
+.heroImage { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; object-position: center; opacity: .58; }
 .hero .inner {
   position: relative;
   z-index: 3;

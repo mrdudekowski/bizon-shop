@@ -1,15 +1,16 @@
 "use client";
 
 import type { HomeHeroContent } from "@/lib/content/pages/types";
+import Image from "next/image";
 
 import styles from "./MainHome.module.css";
-import { HeroTire } from "./HeroTire";
 
 export function MainHero({ content }: { content: HomeHeroContent }) {
   const hero = content;
 
   return (
     <section className={styles.hero} data-main-chrome-tone="dark" data-canvas-tone="dark">
+      <Image className={styles.heroImage} src="/images/hero/truck-1200r20.webp" alt="" fill priority sizes="100vw" />
       <div className={styles.inner}>
         <div className={styles.heroCopy}>
           {hero.eyebrow ? <p className={styles.eyebrow}>{hero.eyebrow}</p> : null}
@@ -23,7 +24,6 @@ export function MainHero({ content }: { content: HomeHeroContent }) {
           ) : null}
         </div>
       </div>
-      <HeroTire />
     </section>
   );
 }
