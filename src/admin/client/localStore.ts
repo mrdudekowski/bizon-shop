@@ -91,11 +91,18 @@ function clampPlacement(placement: ImagePlacement): ImagePlacement {
       const point = placement.focalByViewport?.[viewport];
       return point == null ? [] : [[viewport, { x: clamp01(point.x), y: clamp01(point.y) }]];
     })) as NonNullable<ImagePlacement["focalByViewport"]>;
+  const scaleByViewport = placement.scaleByViewport === undefined
+    ? undefined
+    : Object.fromEntries(FOCAL_VIEWPORTS.flatMap((viewport) => {
+      const scale = placement.scaleByViewport?.[viewport];
+      return scale == null ? [] : [[viewport, Number.isFinite(scale) ? Math.min(3, Math.max(1, scale)) : 1]];
+    })) as NonNullable<ImagePlacement["scaleByViewport"]>;
   return {
     ...placement,
     focalX: clamp01(placement.focalX),
     focalY: clamp01(placement.focalY),
     ...(focalByViewport === undefined ? {} : { focalByViewport }),
+    ...(scaleByViewport === undefined ? {} : { scaleByViewport }),
     crop: {
       x: clamp01(placement.crop.x),
       y: clamp01(placement.crop.y),

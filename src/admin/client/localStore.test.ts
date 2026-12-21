@@ -142,6 +142,19 @@ describe("createLocalAdminClient", () => {
     expect(reloaded.savedDraft?.mainImage?.focalByViewport).toEqual(saved.savedDraft?.mainImage?.focalByViewport);
   });
 
+  it("persists and clamps responsive scale in the local draft", async () => {
+    const storage = memory();
+    const client = createLocalAdminClient(storage);
+    const created = await client.createTireModel({ name: "LH01", directionId: "dir-long-haul" });
+    const saved = await client.saveTireModel(created.id, {
+      ...publishable(created.draft),
+      mainImage: { ...publishable(created.draft).mainImage!, scaleByViewport: { desktop: 1.5, tablet: 7, mobile: 0.4 } },
+    });
+    expect(saved.savedDraft?.mainImage?.scaleByViewport).toEqual({ desktop: 1.5, tablet: 3, mobile: 1 });
+    expect((await createLocalAdminClient(storage).getTireModel(created.id)).savedDraft?.mainImage?.scaleByViewport)
+      .toEqual(saved.savedDraft?.mainImage?.scaleByViewport);
+  });
+
   it("refuses to publish an unsaved draft", async () => {
     const client = createLocalAdminClient(memory());
     const created = await client.createTireModel({ name: "LH01", directionId: "dir-long-haul" });

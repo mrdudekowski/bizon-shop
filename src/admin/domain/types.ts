@@ -11,6 +11,7 @@ export type FocalViewport = (typeof FOCAL_VIEWPORTS)[number];
 export type FocalPoint = { x: number; y: number };
 
 export type FocalByViewport = Partial<Record<FocalViewport, FocalPoint>>;
+export type ScaleByViewport = Partial<Record<FocalViewport, number>>;
 
 export type ImagePlacement = {
   assetId: string;
@@ -20,6 +21,7 @@ export type ImagePlacement = {
   focalX: number;
   focalY: number;
   focalByViewport?: FocalByViewport;
+  scaleByViewport?: ScaleByViewport;
   crop: { x: number; y: number; width: number; height: number };
 };
 

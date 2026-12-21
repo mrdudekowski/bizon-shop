@@ -12,6 +12,7 @@ export function pageHeroImageDragPosition({
   frameHeight,
   naturalWidth,
   naturalHeight,
+  scale = 1,
 }: {
   current: FocalPoint;
   deltaX: number;
@@ -20,6 +21,7 @@ export function pageHeroImageDragPosition({
   frameHeight: number;
   naturalWidth: number;
   naturalHeight: number;
+  scale?: number;
 }): FocalPoint {
   const point = { x: normalize(current.x), y: normalize(current.y) };
   if (![frameWidth, frameHeight, naturalWidth, naturalHeight].every(
@@ -31,10 +33,10 @@ export function pageHeroImageDragPosition({
 
   // CSS aligns the object in the remaining (negative) space after cover sizing.
   if (imageRatio > frameRatio && Number.isFinite(deltaX)) {
-    const overflow = frameHeight * imageRatio - frameWidth;
+    const overflow = frameHeight * imageRatio * Math.max(1, scale) - frameWidth;
     if (overflow > 0 && Number.isFinite(overflow)) point.x = normalize(point.x - deltaX / overflow);
   } else if (imageRatio < frameRatio && Number.isFinite(deltaY)) {
-    const overflow = frameWidth / imageRatio - frameHeight;
+    const overflow = frameWidth / imageRatio * Math.max(1, scale) - frameHeight;
     if (overflow > 0 && Number.isFinite(overflow)) point.y = normalize(point.y - deltaY / overflow);
   }
 

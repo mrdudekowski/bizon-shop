@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveFocalPoint, setFocalPoint } from "./focalPosition";
+import { resolveFocalPoint, resolveScale, setFocalPoint, setScale } from "./focalPosition";
 import type { ImagePlacement } from "./types";
 
 const image: ImagePlacement = {
@@ -30,5 +30,20 @@ describe("responsive focal points", () => {
 
   it("clamps edited coordinates to the normalized image bounds", () => {
     expect(setFocalPoint(image, "tablet", { x: -0.3, y: 1.4 }).focalByViewport?.tablet).toEqual({ x: 0, y: 1 });
+  });
+});
+
+describe("responsive image scale", () => {
+  it("defaults to 100 percent and updates only the selected viewport", () => {
+    expect(resolveScale(image, "desktop")).toBe(1);
+    const updated = setScale(setScale(image, "desktop", 1.5), "mobile", 2.25);
+    expect(resolveScale(updated, "desktop")).toBe(1.5);
+    expect(resolveScale(updated, "tablet")).toBe(1);
+    expect(resolveScale(updated, "mobile")).toBe(2.25);
+  });
+
+  it("clamps scale to supported bounds", () => {
+    expect(resolveScale(setScale(image, "tablet", 9), "tablet")).toBe(3);
+    expect(resolveScale(setScale(image, "tablet", 0.1), "tablet")).toBe(1);
   });
 });

@@ -170,6 +170,8 @@
 .viewportActive { border-color: var(--line); background: white; color: var(--ink); box-shadow: 0 1px 2px rgba(20, 30, 45, .08); }
 .viewportButton:focus-visible, .viewportActive:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .viewportControls svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.scaleControl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; max-width: 100%; min-width: 0; color: var(--ink-muted); font-size: 12px; }
+.scaleControl input[type=range] { width: 100%; max-width: 100%; min-width: 0; accent-color: var(--accent); }
 @media (min-width: 800px) {
   .stage:not(:has([data-page-frame])) { grid-template-columns: minmax(0, min(100%, var(--cms-preview-max, 22rem))) minmax(16rem, 1fr); }
 }

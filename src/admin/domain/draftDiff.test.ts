@@ -110,6 +110,12 @@ describe("diffDraft", () => {
     expect(changes[0].after.kind).toBe("image");
   });
 
+  it("marks responsive scale edits as a content change", () => {
+    const before = tireModel({ mainImage: { ...placement, scaleByViewport: { desktop: 1 } } });
+    const after = tireModel({ mainImage: { ...placement, scaleByViewport: { desktop: 1, mobile: 1.8 } } });
+    expect(diffDraft(before, after, "tire-model")).toHaveLength(1);
+  });
+
   it("resolves a site-relative media preview in the publication diff", () => {
     const changes = diffDraft(null, tireModel(), "tire-model", [
       { id: "asset-1", dataUrl: "/images/premium/highway-fleet-portrait.png" },

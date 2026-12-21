@@ -2,7 +2,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type KeyboardEvent as ReactKeyboardEvent, type DragEvent, type ReactNode } from "react";
 import type { FocalPoint, FocalViewport, ImagePlacement, MediaListItem } from "@/admin/domain/types";
 import { FOCAL_VIEWPORTS } from "@/admin/domain/types";
-import { resolveFocalPoint, setFocalPoint } from "@/admin/domain/focalPosition";
+import { resolveFocalPoint, resolveScale, setFocalPoint, setScale } from "@/admin/domain/focalPosition";
 import { resolveMediaPreviewUrl } from "@/admin/domain/catalogPreviewUrl";
 import { browserAdminClient } from "@/admin/client/localStore";
 import { MediaPicker } from "./MediaPicker";
@@ -223,10 +223,11 @@ export function PlacementFields({ value, onChange, label = "Фото", thumbs, p
       current: drag.current,
       deltaX: event.clientX - drag.clientX,
       deltaY: event.clientY - drag.clientY,
-      frameWidth: width,
-      frameHeight: height,
+      frameWidth: previewRef.current?.getBoundingClientRect().width ?? width,
+      frameHeight: previewRef.current?.getBoundingClientRect().height ?? height,
       naturalWidth: drag.image.naturalWidth,
       naturalHeight: drag.image.naturalHeight,
+      scale: resolveScale(value, viewport),
     });
     imageDrag.current = { ...drag, current: next, clientX: event.clientX, clientY: event.clientY };
     if (next.x !== drag.current.x || next.y !== drag.current.y) {
@@ -256,6 +257,7 @@ export function PlacementFields({ value, onChange, label = "Фото", thumbs, p
   }
   const focusEnabled = showFocus && frame?.usesFocal !== false;
   const activePoint = value ? resolveFocalPoint(value, viewport) : { x: 0.5, y: 0.5 };
+  const activeScale = value ? resolveScale(value, viewport) : 1;
   const placementStyle = value ? ({ "--focus-x": `${activePoint.x * 100}%`, "--focus-y": `${activePoint.y * 100}%` } as React.CSSProperties) : undefined;
   const pageHeroGeometry = frame?.id === "page-hero" && pageHeroPreview
     ? pageHeroFrameGeometry(pageHeroPreview, viewport)
@@ -271,7 +273,7 @@ export function PlacementFields({ value, onChange, label = "Фото", thumbs, p
   };
   const referenceViewport = pageHeroPreview ? pageHeroReferenceViewport(viewport) : undefined;
   const focalStyle = frame?.usesFocal
-    ? ({ "--frame-position": focalObjectPosition(activePoint.x, activePoint.y) } as React.CSSProperties)
+    ? ({ "--frame-position": focalObjectPosition(activePoint.x, activePoint.y), transform: `scale(${activeScale})`, transformOrigin: `${activePoint.x * 100}% ${activePoint.y * 100}%` } as React.CSSProperties)
     : undefined;
   const displayUrl = previewSrc || previewUrl;
   const replaceLabel = value ? (
@@ -365,6 +367,18 @@ export function PlacementFields({ value, onChange, label = "Фото", thumbs, p
                 </button>)}
                 {referenceViewport ? <span className={styles.viewportDimensions} aria-live="polite">{referenceViewport.width} × {referenceViewport.height} px</span> : null}
               </div> : null}
+              {focusEnabled && value ? <label className={styles.scaleControl}>
+                <span>Масштаб кадра: {Math.round(activeScale * 100)}%</span>
+                <input
+                  aria-label="Масштаб кадра"
+                  type="range"
+                  min="1"
+                  max="3"
+                  step="0.05"
+                  value={activeScale}
+                  onChange={(event) => onChange(setScale(value, viewport, Number(event.target.value)))}
+                />
+              </label> : null}
               <label>Подпись к фото<input value={value.alt} onChange={(event) => patch({ alt: event.target.value })} /></label>
               <button type="button" className="ghost" onClick={() => { onChange(undefined); setPreviewUrl(null); }}>Убрать фото</button>
             </div>

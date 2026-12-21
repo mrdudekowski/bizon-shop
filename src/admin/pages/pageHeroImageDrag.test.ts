@@ -35,6 +35,10 @@ describe("pageHeroImageDragPosition", () => {
     expect(pageHeroImageDragPosition({ ...landscape, deltaX: -1000 }).x).toBe(1);
   });
 
+  it("uses the enlarged cover overflow when dragging a zoomed image", () => {
+    expect(pageHeroImageDragPosition({ ...landscape, scale: 2 })).toEqual({ x: 5 / 12, y: 0.6 });
+  });
+
   it("keeps both axes unchanged when the image already matches the frame", () => {
     expect(pageHeroImageDragPosition({ ...landscape, naturalWidth: 400 })).toEqual(landscape.current);
   });

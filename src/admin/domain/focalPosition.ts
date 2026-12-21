@@ -14,6 +14,19 @@ export function resolveFocalPoint(image: ImagePlacement, viewport: FocalViewport
   };
 }
 
+export function resolveScale(image: ImagePlacement, viewport: FocalViewport): number {
+  const scale = image.scaleByViewport?.[viewport] ?? 1;
+  return Number.isFinite(scale) ? Math.min(3, Math.max(1, scale)) : 1;
+}
+
+export function setScale(image: ImagePlacement, viewport: FocalViewport, scale: number): ImagePlacement {
+  const scaleByViewport = Object.fromEntries(FOCAL_VIEWPORTS.map((mode) => [
+    mode,
+    mode === viewport ? Math.min(3, Math.max(1, Number.isFinite(scale) ? scale : 1)) : resolveScale(image, mode),
+  ])) as NonNullable<ImagePlacement["scaleByViewport"]>;
+  return { ...image, scaleByViewport };
+}
+
 export function setFocalPoint(
   image: ImagePlacement,
   viewport: FocalViewport,

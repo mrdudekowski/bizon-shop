@@ -39,6 +39,30 @@ afterEach(() => {
 });
 
 describe("PlacementFields upload flow", () => {
+  it("applies and edits scale separately for each viewport", async () => {
+    const onChange = vi.fn();
+    mockState.client = { listAssets: vi.fn().mockResolvedValue([]) };
+    const user = userEvent.setup();
+    render(createElement(PlacementFields, {
+      label: "Фото главной",
+      value: { ...originalPlacement, scaleByViewport: { desktop: 1.4, tablet: 1.1 } },
+      onChange,
+      previewSrc: "/preview.jpg",
+      frame: PAGE_IMAGE_FRAMES.homeHero,
+    }));
+
+    const image = screen.getByRole("img", { name: "Фото" });
+    expect((image as HTMLImageElement).style.transform).toBe("scale(1.4)");
+    await user.click(screen.getByRole("button", { name: "Мобильный" }));
+    expect((image as HTMLImageElement).style.transform).toBe("scale(1)");
+    await user.click(screen.getByRole("slider", { name: "Масштаб кадра" }));
+    fireEvent.change(screen.getByRole("slider", { name: "Масштаб кадра" }), { target: { value: "1.8" } });
+
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({
+      scaleByViewport: { desktop: 1.4, tablet: 1.1, mobile: 1.8 },
+    }));
+  });
+
   it("limits image file selection to formats supported by the backend", async () => {
     mockState.client = { listAssets: vi.fn().mockResolvedValue([]) };
     const user = userEvent.setup();
