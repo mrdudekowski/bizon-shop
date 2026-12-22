@@ -47,6 +47,21 @@
   font-weight: var(--weight-bold);
 }
 
+.policySubsection {
+  margin-left: clamp(0px, 2vw, 1.5rem);
+  padding-left: clamp(0.75rem, 2vw, 1.25rem);
+  border-left: 1px solid var(--color-border);
+}
+
+.policySectionHeading {
+  margin: 0 0 0.85rem;
+  font-size: clamp(1.05rem, 1.5vw, 1.2rem);
+  font-weight: var(--weight-semibold);
+  line-height: 1.4;
+  letter-spacing: var(--tracking-normal);
+  text-wrap: pretty;
+}
+
 .policyHeading {
   margin: clamp(1.5rem, 3vw, 2rem) 0 0.75rem;
   font-size: clamp(1.15rem, 1.7vw, 1.35rem);
@@ -73,6 +88,17 @@
 
 .policySection .policyParagraph {
   margin-bottom: 0.85rem;
+}
+
+.policyList {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+  max-width: 65ch;
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+  color: var(--color-foreground);
+  line-height: var(--leading-body);
 }
 
 .policySection > :last-child {

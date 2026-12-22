@@ -9,12 +9,10 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  place-items: center;
-  border: 0;
   background: transparent;
   color: inherit;
   padding: 0;
-  cursor: pointer;
+  text-decoration: none;
 }
 
 .mobileCatalogToggle svg {
@@ -46,23 +44,6 @@
   font-weight: var(--weight-bold);
 }
 
-.categoryIcon,
-.categoryMarks svg {
-  display: block;
-  width: 26px;
-  height: 26px;
-  max-width: 28px;
-  max-height: 28px;
-}
-
-.categoryIcon {
-  object-fit: contain;
-}
-
-.categoryIcon[data-tone="dark"] {
-  filter: invert(1);
-}
-
 .brandSlot {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -75,81 +56,6 @@
 
 .wordmarkLink {
   grid-area: 1 / 1;
-  opacity: 1;
-  transition: opacity 360ms ease;
-  transition-delay: calc((var(--mark-count) - 1) * 55ms);
-}
-
-.brandSlot[data-icons="true"] .wordmarkLink {
-  opacity: 0;
-  pointer-events: none;
-  transition-delay: 0s;
-}
-
-.categoryMarks {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  pointer-events: none;
-}
-
-.mobileCategoryMarks {
-  grid-area: 1 / 1;
-  justify-self: center;
-  justify-content: center;
-  gap: 4px;
-  width: max-content;
-  max-width: 100%;
-  overflow: visible;
-}
-
-.categoryMarks a {
-  display: grid;
-  place-items: center;
-  color: inherit;
-  opacity: 0;
-  pointer-events: none;
-  transition: color var(--transition-fast), opacity 180ms ease;
-  transition-delay: 0ms;
-}
-
-.mobileCategoryMarks a {
-  flex: 0 1 32px;
-  width: 32px;
-  max-width: 32px;
-  min-width: 0;
-  height: 32px;
-}
-
-.categoryMarks[data-open="true"] a {
-  opacity: 1;
-  pointer-events: auto;
-  transition: color var(--transition-fast), opacity 340ms ease;
-  transition-delay: calc(80ms + var(--mark-index) * 65ms);
-}
-
-.categoryMarks a:hover,
-.categoryMarks a:focus-visible {
-  color: var(--chrome-hover-color);
-}
-
-.categoryMarks .categoryIcon {
-  width: 100%;
-  height: 100%;
-  max-width: 28px;
-  max-height: 28px;
-}
-
-.mobileCategoryMarks .categoryIcon {
-  width: 22px;
-  height: 22px;
-  max-width: 22px;
-  max-height: 22px;
-}
-
-.categoryMarks svg {
-  width: 22px;
-  height: 22px;
 }
 
 @media (width < theme(--breakpoint-tablet-layout)) {
@@ -157,19 +63,7 @@
   .cartSlot { display: none; }
 }
 
-@media (width >= theme(--breakpoint-tablet-layout)) {
-  .mobileCategoryMarks { display: none; }
-}
-
 @media (width >= theme(--breakpoint-wide-layout)) {
   .desktopHomeIcon { display: inline-flex; }
   .compactHomeArrow { display: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wordmarkLink,
-  .categoryMarks a,
-  .categoryIcon {
-    transition: none;
-  }
 }

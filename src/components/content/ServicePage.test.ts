@@ -92,6 +92,30 @@ describe("ServicePage documents", () => {
     expect(html).not.toContain("Старый раздел");
   });
 
+  it("renders privacy chapters, subsections, and bullet lists with matching hierarchy", () => {
+    const html = renderToStaticMarkup(createElement(ServicePage, {
+      runtimePageKey: "privacy-policy",
+      title: "Политика",
+      description: "",
+      breadcrumbs: [],
+      features: [],
+      editorial: {
+        hero: { title: "Политика", lead: "", eyebrow: "" },
+        sections: [
+          { id: "privacy-chapter-3", heading: "3. КАКИЕ ДАННЫЕ", body: "" },
+          { id: "privacy-subsection-3-1", heading: "3.1. Обратная связь", body: "Цели обработки:\n• консультации;\n• обратная связь.\n3.1.1. Отдельное условие." },
+        ],
+      },
+    }));
+
+    expect(html).toContain("<h2>3. КАКИЕ ДАННЫЕ</h2>");
+    expect(html).toContain('<h3 class=');
+    expect(html).toContain("3.1. Обратная связь");
+    expect(html).toContain("<ul class=");
+    expect(html).toContain("<li>консультации;</li>");
+    expect(html).not.toContain("• консультации;");
+  });
+
   it("keeps an explicitly empty CMS section list empty", () => {
     const html = renderToStaticMarkup(
       createElement(ServicePage, {

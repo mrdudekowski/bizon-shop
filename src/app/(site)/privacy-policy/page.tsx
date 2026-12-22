@@ -1,9 +1,7 @@
 import { notFound } from "next/navigation";
-import { LegalRequisites } from "@/components/content/LegalRequisites";
 import { ServicePage } from "@/components/content/ServicePage";
 import { ROUTES } from "@/constants/navigation";
 import { getPublishedStubOverlay } from "@/lib/content/getPageContent";
-import { PLACEHOLDER_SITE_PROFILE } from "@/lib/content/siteProfile";
 import { getPageRegistryEntry } from "@/lib/content/pages/registry";
 import { createPageMetadata, textOrFallback } from "@/lib/seo/metadata";
 
@@ -18,12 +16,8 @@ export async function generateMetadata() {
 }
 
 export default async function PrivacyPolicyPage() {
-  const [page, contactPage] = await Promise.all([
-    getPublishedStubOverlay("privacy-policy"),
-    getPublishedStubOverlay("contact"),
-  ]);
+  const page = await getPublishedStubOverlay("privacy-policy");
   if (!page) notFound();
-  const siteProfile = contactPage?.siteProfile ?? PLACEHOLDER_SITE_PROFILE;
   return (
     <ServicePage
       runtimePageKey="privacy-policy"
@@ -39,9 +33,6 @@ export default async function PrivacyPolicyPage() {
       features={page?.features ?? []}
       editorial={page}
       notice={undefined}
-      renderChildrenWithEditorial
-    >
-      <LegalRequisites siteProfile={siteProfile} />
-    </ServicePage>
+    />
   );
 }

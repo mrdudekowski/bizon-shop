@@ -32,7 +32,6 @@ export function SiteShell({ children, mainMenu, shopMenu, initialSiteProfile = n
   const [runtimeShopMenu, setRuntimeShopMenu] = useState(shopMenu);
   const [menuRefreshed, setMenuRefreshed] = useState(false);
   const [publishedCategories, setPublishedCategories] = useState(null);
-  const [publishedCategoryIcons, setPublishedCategoryIcons] = useState({});
   const [siteProfile, setSiteProfile] = useState(initialSiteProfile);
   const lenis = useLenis();
   const pathname = usePathname();
@@ -50,30 +49,10 @@ export function SiteShell({ children, mainMenu, shopMenu, initialSiteProfile = n
     ...categoryItems.filter((item) => item.id !== "all-categories"),
     ...categoryItems.filter((item) => item.id === "all-categories"),
   ].map((item) => ({ href: item.href, label: item.title }));
-  const categoryMarks = categoryLinks.flatMap((link) => {
-    const slug = link.href.startsWith("/shop/") ? link.href.slice("/shop/".length) : "";
-    return slug && !slug.includes("/")
-      ? [{ href: link.href, label: link.label, slug, iconUrl: publishedCategoryIcons[slug] }]
-      : [];
-  });
   useBodyScrollLock(cart.open, "cart-open");
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetchBrowserPublishedJson("/v1/pages/shop-home", controller.signal)
-      .then((page) => {
-        if (controller.signal.aborted || !page || typeof page !== "object") return;
-        const tiles = page.catalog?.tiles;
-        if (!Array.isArray(tiles)) return;
-        setPublishedCategoryIcons(Object.fromEntries(
-          tiles.flatMap((tile) =>
-            tile && typeof tile.categorySlug === "string" && typeof tile.iconUrl === "string"
-              ? [[tile.categorySlug, tile.iconUrl]]
-              : [],
-          ),
-        ));
-      })
-      .catch(() => {});
     void readPublishedRevision(controller.signal)
       .then((refresh) => {
         if (!refresh || controller.signal.aborted) return;
@@ -148,8 +127,6 @@ export function SiteShell({ children, mainMenu, shopMenu, initialSiteProfile = n
             onMenuToggle={toggleMenu}
             cartCount={cart.count}
             onCartOpen={() => cart.setOpen(true)}
-            categoryLinks={categoryLinks}
-            categoryMarks={categoryMarks}
           />
         ) : (
           <MainChrome
