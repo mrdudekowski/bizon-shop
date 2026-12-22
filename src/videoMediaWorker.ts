@@ -1,6 +1,7 @@
 import { execFile as execFileCallback } from "node:child_process";
 import { promisify } from "node:util";
 import { createRequire } from "node:module";
+import { chmodSync } from "node:fs";
 import { createWriteStream } from "node:fs";
 import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -22,7 +23,10 @@ function resolveBinary(envName: "VIDEO_FFMPEG_PATH" | "VIDEO_FFPROBE_PATH", pack
   if (configured) return configured;
   try {
     const packaged = require(packageName) as { path?: unknown };
-    if (typeof packaged.path === "string" && packaged.path.trim()) return packaged.path;
+    if (typeof packaged.path === "string" && packaged.path.trim()) {
+      if (process.platform !== "win32") chmodSync(packaged.path, 0o755);
+      return packaged.path;
+    }
   } catch { /* Optional platform binary is absent; use the system PATH fallback. */ }
   return fallback;
 }
@@ -43,8 +47,15 @@ async function run(binary: string, args: string[], timeout = 20 * 60_000): Promi
     return result.stdout;
   } catch (error) {
     const code = error && typeof error === "object" && "code" in error ? String(error.code) : "process_failed";
-    const stderr = error && typeof error === "object" && "stderr" in error && typeof error.stderr === "string" ? error.stderr.slice(-4000) : "";
-    console.error("video_media.command_failed", { code, stderr: stderr || undefined });
+    const details = error && typeof error === "object" ? error as { message?: unknown; path?: unknown; syscall?: unknown; stderr?: unknown } : {};
+    const stderr = typeof details.stderr === "string" ? details.stderr.slice(-4000) : "";
+    console.error("video_media.command_failed", {
+      code,
+      message: typeof details.message === "string" ? details.message : undefined,
+      path: typeof details.path === "string" ? details.path : undefined,
+      syscall: typeof details.syscall === "string" ? details.syscall : undefined,
+      stderr: stderr || undefined,
+    });
     throw new VideoProcessingError(code === "ENOENT" ? "ffmpeg_unavailable" : "video_processing_failed", code !== "ENOENT");
   }
 }
