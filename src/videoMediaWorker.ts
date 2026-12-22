@@ -1,5 +1,6 @@
 import { execFile as execFileCallback } from "node:child_process";
 import { promisify } from "node:util";
+import { createRequire } from "node:module";
 import { createWriteStream } from "node:fs";
 import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -14,6 +15,20 @@ const execFile = promisify(execFileCallback);
 const MAX_DURATION_SECONDS = 30;
 const LEASE_MINUTES = 30;
 const MAX_ATTEMPTS = 3;
+const require = createRequire(import.meta.url);
+
+function resolveBinary(envName: "VIDEO_FFMPEG_PATH" | "VIDEO_FFPROBE_PATH", packageName: string, fallback: string): string {
+  const configured = process.env[envName]?.trim();
+  if (configured) return configured;
+  try {
+    const packaged = require(packageName) as { path?: unknown };
+    if (typeof packaged.path === "string" && packaged.path.trim()) return packaged.path;
+  } catch { /* Optional platform binary is absent; use the system PATH fallback. */ }
+  return fallback;
+}
+
+const FFMPEG_PATH = resolveBinary("VIDEO_FFMPEG_PATH", "@ffmpeg-installer/ffmpeg", "ffmpeg");
+const FFPROBE_PATH = resolveBinary("VIDEO_FFPROBE_PATH", "@ffprobe-installer/ffprobe", "ffprobe");
 
 type Probe = { streams?: { codec_name?: string; width?: number; height?: number; avg_frame_rate?: string }[]; format?: { duration?: string } };
 type ClaimedJob = { id: string; media_id: string; source_key: string; attempt_count: number };
@@ -33,7 +48,7 @@ async function run(binary: string, args: string[], timeout = 20 * 60_000): Promi
 }
 
 async function probe(path: string): Promise<{ width: number; height: number; durationSeconds: number; fps: number; codec: string }> {
-  const raw = await run(process.env.VIDEO_FFPROBE_PATH?.trim() || "ffprobe", ["-v", "error", "-show_streams", "-show_format", "-of", "json", path], 60_000);
+  const raw = await run(FFPROBE_PATH, ["-v", "error", "-show_streams", "-show_format", "-of", "json", path], 60_000);
   let result: Probe;
   try { result = JSON.parse(raw) as Probe; } catch { throw new VideoProcessingError("video_probe_failed"); }
   const stream = result.streams?.find((item) => item.width && item.height);
@@ -49,7 +64,7 @@ async function probe(path: string): Promise<{ width: number; height: number; dur
 async function encode(input: string, output: string, maxWidth: number, maxHeight: number, sourceFps: number): Promise<void> {
   const filters = [`scale=w='min(${maxWidth},iw)':h='min(${maxHeight},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2`, "setsar=1"];
   if (sourceFps > 30) filters.push("fps=30");
-  await run(process.env.VIDEO_FFMPEG_PATH?.trim() || "ffmpeg", [
+  await run(FFMPEG_PATH, [
     "-hide_banner", "-loglevel", "error", "-y", "-i", input, "-map", "0:v:0", "-an", "-sn", "-dn",
     "-vf", filters.join(","), "-c:v", "libx264", "-preset", process.env.VIDEO_FFMPEG_PRESET?.trim() || "medium", "-crf", "21",
     "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-f", "mp4", output,
@@ -57,7 +72,7 @@ async function encode(input: string, output: string, maxWidth: number, maxHeight
 }
 
 async function poster(input: string, output: string): Promise<void> {
-  await run(process.env.VIDEO_FFMPEG_PATH?.trim() || "ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-ss", "0", "-i", input, "-frames:v", "1", "-vf", "scale=w='min(1280,iw)':h='min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2", "-c:v", "libwebp", "-quality", "82", output], 60_000);
+  await run(FFMPEG_PATH, ["-hide_banner", "-loglevel", "error", "-y", "-ss", "0", "-i", input, "-frames:v", "1", "-vf", "scale=w='min(1280,iw)':h='min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2", "-c:v", "libwebp", "-quality", "82", output], 60_000);
 }
 
 async function download(stream: Readable, path: string): Promise<void> {

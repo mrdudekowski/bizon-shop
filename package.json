@@ -23,5 +23,12 @@
     "@types/pg": "^8.23.1",
     "typescript": "5.8.2",
     "vitest": "^5.0.3"
+  },
+  "optionalDependencies": {
+    "@ffmpeg-installer/ffmpeg": "^1.1.0",
+    "@ffmpeg-installer/linux-x64": "^4.1.0",
+    "@ffprobe-installer/ffprobe": "^2.1.2",
+    "@ffprobe-installer/linux-x64": "^5.2.0",
+    "@ffprobe-installer/win32-x64": "^5.1.0"
   }
 }

@@ -67,7 +67,7 @@ Video upload uses browser-to-S3 multipart requests. The backend creates upload s
 
 ## Runtime requirements
 
-- The backend runtime must provide `ffmpeg` and `ffprobe` on `PATH`, or set `VIDEO_FFMPEG_PATH` and `VIDEO_FFPROBE_PATH` to executable paths.
+- The backend uses bundled FFmpeg and ffprobe binaries for supported npm platforms. `VIDEO_FFMPEG_PATH` and `VIDEO_FFPROBE_PATH` override those paths; if an optional platform package is missing, the worker falls back to `ffmpeg` and `ffprobe` on `PATH`.
 - Processing is sequential at one job per backend process because encoding is CPU intensive. A worker lease lets another process recover after a crash.
 - Keep enough temporary disk for the source plus both MP4 outputs. The worker removes temporary files after each job.
 - `VIDEO_FFMPEG_PRESET` can override the default `medium`; profile a disposable 30 second source before changing it.
