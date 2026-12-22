@@ -8,13 +8,18 @@ export function BackgroundVideo({ video, className }: { video?: VideoBackgroundC
   const root = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
   useEffect(() => {
     if (!video || typeof window === "undefined") return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const node = root.current;
     if (!node || motion.matches) return;
     let visible = false;
-    const update = () => setActive(visible && document.visibilityState === "visible" && !motion.matches);
+    const update = () => {
+      const nextActive = visible && document.visibilityState === "visible" && !motion.matches;
+      if (!nextActive) setIsPlaying(false);
+      setActive(nextActive);
+    };
     const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update(); }, { rootMargin: "160px" });
     observer.observe(node);
     const visibility = () => update();
@@ -33,9 +38,9 @@ export function BackgroundVideo({ video, className }: { video?: VideoBackgroundC
     "--video-t-x": `${tablet.x * 100}%`, "--video-t-y": `${tablet.y * 100}%`, "--video-t-scale": scale("tablet"),
     "--video-m-x": `${mobile.x * 100}%`, "--video-m-y": `${mobile.y * 100}%`, "--video-m-scale": scale("mobile"),
   } as React.CSSProperties;
-  return <div ref={root} className={`${styles.root} ${className ?? ""}`} style={style} aria-hidden="true">
+  return <div ref={root} className={`${styles.root} ${className ?? ""}`} style={style} aria-hidden="true" data-playing={isPlaying}>
     <img className={styles.poster} src={video.posterUrl} alt="" />
-    {active && !failed ? <video className={styles.video} muted autoPlay loop playsInline poster={video.posterUrl} onError={() => setFailed(true)}>
+    {active && !failed ? <video className={styles.video} muted autoPlay loop playsInline poster={video.posterUrl} onLoadStart={() => setIsPlaying(false)} onPlaying={() => setIsPlaying(true)} onError={() => { setIsPlaying(false); setFailed(true); }}>
       <source src={video.desktopUrl} type="video/mp4" media="(min-width: 1024px)" />
       <source src={video.compactUrl} type="video/mp4" />
     </video> : null}
