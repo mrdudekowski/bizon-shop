@@ -2,6 +2,7 @@
 
 import type { HomeHeroContent } from "@/lib/content/pages/types";
 import Image from "next/image";
+import { responsiveFocalStyle } from "@/lib/content/responsiveFocalPosition";
 
 import styles from "./MainHome.module.css";
 import { BackgroundVideo } from "@/components/content/BackgroundVideo";
@@ -11,7 +12,19 @@ export function MainHero({ content }: { content: HomeHeroContent }) {
 
   return (
     <section className={styles.hero} data-main-chrome-tone="dark" data-canvas-tone="dark">
-      {hero.video ? <BackgroundVideo video={hero.video} className={styles.heroImage} /> : <Image className={styles.heroImage} src="/images/hero/truck-1200r20.webp" alt="" fill priority sizes="100vw" />}
+      {hero.video ? (
+        <BackgroundVideo video={hero.video} className={styles.heroImage} />
+      ) : hero.imageUrl ? (
+        <Image
+          className={`${styles.heroImage} responsiveFocalImage`}
+          src={hero.imageUrl}
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          style={responsiveFocalStyle(hero.imageFocalByViewport, hero.imageFocalX, hero.imageFocalY)}
+        />
+      ) : null}
       <div className={styles.inner}>
         <div className={styles.heroCopy}>
           {hero.eyebrow ? <p className={styles.eyebrow}>{hero.eyebrow}</p> : null}
