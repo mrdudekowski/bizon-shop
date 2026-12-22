@@ -124,8 +124,7 @@
   gap: 18px;
 }
 
-.collectionKicker,
-.darkKicker {
+.collectionKicker {
   margin: 0;
   color: var(--bizon-coral-500);
   font-size: var(--type-caption);
@@ -134,8 +133,7 @@
   text-transform: uppercase;
 }
 
-.modelsIntro h2,
-.vehiclesHead h2 {
+.modelsIntro h2 {
   margin: 0;
   font-size: clamp(3rem, 7vw, 7.5rem);
   font-weight: var(--weight-medium);
@@ -145,14 +143,6 @@
 }
 
 .modelsIntro h2 { max-width: 12ch; font-size: clamp(2.75rem, 5.2vw, 5.5rem); }
-
-.vehiclesHead > div > p:last-child {
-  max-width: 720px;
-  margin: 0;
-  color: var(--color-text-subtle);
-  font-size: clamp(1.05rem, 1.5vw, 1.35rem);
-  line-height: var(--leading-body);
-}
 
 .modelStrip {
   margin-top: clamp(32px, 4vw, 52px);
@@ -184,8 +174,7 @@
   }
 }
 
-.modelCard:focus-visible,
-.selectionAction:focus-visible {
+.modelCard:focus-visible {
   outline: var(--focus-outline);
   outline-offset: 4px;
 }
@@ -357,123 +346,6 @@
   font-weight: var(--weight-bold);
 }
 
-.vehiclesSection {
-  background: var(--color-surface-muted);
-  color: var(--page-ink, var(--bizon-neutral-900));
-  padding: clamp(88px, 10vw, 160px) var(--page-gutter);
-}
-
-:global(body[data-canvas-page="shop"]) .vehiclesSection {
-  background: transparent;
-}
-
-.vehiclesInner {
-  max-width: var(--container-max);
-  margin: 0 auto;
-}
-
-.vehiclesHead {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 36px;
-}
-
-.vehiclesHead > div {
-  display: grid;
-  max-width: 960px;
-  gap: 18px;
-}
-
-.darkKicker {
-  color: var(--bizon-coral-500);
-}
-
-.vehiclesHead h2 {
-  max-width: 10ch;
-}
-
-.vehiclesHead > div > p:last-child {
-  color: color-mix(in srgb, var(--page-ink, var(--bizon-neutral-900)) 62%, transparent);
-}
-
-.selectionAction {
-  display: inline-flex;
-  min-height: 48px;
-  align-items: center;
-  border-radius: var(--radius-pill);
-  background: var(--bizon-coral-500);
-  color: var(--bizon-white);
-  padding: 13px 20px;
-  font-weight: var(--weight-ui);
-  transition: background-color var(--transition-premium), transform var(--transition-premium);
-}
-
-.selectionAction:hover {
-  background: var(--bizon-coral-600);
-  transform: var(--transform-hover-lift);
-}
-
-.vehicleGrid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: clamp(48px, 7vw, 88px);
-}
-
-.vehicleFeature,
-.vehicleCard {
-  position: relative;
-  min-height: 360px;
-  overflow: hidden;
-  border-radius: var(--radius-panel);
-  background: var(--bizon-neutral-900);
-  margin: 0;
-}
-
-.vehicleFeature {
-  grid-column: span 3;
-  min-height: clamp(420px, 46vw, 700px);
-}
-
-.vehicleCard {
-  grid-column: span 2;
-  min-height: clamp(320px, 30vw, 480px);
-}
-
-.vehicleFeature :global(img),
-.vehicleCard :global(img) {
-  object-fit: var(--media-fit-cover);
-  transition: transform var(--transition-media);
-}
-
-.vehicleFeature:hover :global(img),
-.vehicleCard:hover :global(img) {
-  transform: scale(1.02);
-}
-
-.vehicleFeature::after,
-.vehicleCard::after {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(0deg, color-mix(in srgb, var(--color-overlay-shop) 70%, transparent), transparent 42%);
-  content: "";
-}
-
-.vehicleFeature figcaption,
-.vehicleCard figcaption {
-  position: absolute;
-  right: 24px;
-  bottom: 22px;
-  left: 24px;
-  z-index: 1;
-  color: var(--color-on-dark-muted);
-  font-size: 0.82rem;
-  font-weight: var(--weight-ui);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-}
-
 @media (min-width: 1280px) {
   .heroContent {
     padding-top: clamp(72px, 10vh, 100px);
@@ -529,31 +401,6 @@
   .orderSteps article:nth-child(3n + 1):last-child { grid-column: 3 / span 2; border-right: 0; }
 }
 
-@media (max-width: 900px) {
-  .vehiclesHead {
-    grid-template-columns: 1fr;
-    align-items: start;
-  }
-
-  .selectionAction {
-    width: fit-content;
-  }
-
-  .vehicleGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .vehicleFeature,
-  .vehicleCard {
-    grid-column: auto;
-    min-height: clamp(280px, 48vw, 420px);
-  }
-
-  .vehicleFeature:first-child {
-    grid-column: 1 / -1;
-  }
-}
-
 @media (max-width: 800px) {
   .heroContent,
   .content { width: min(var(--container-max), calc(100% - (var(--page-gutter) * 2))); }
@@ -572,57 +419,28 @@
     padding-top: 64px;
   }
 
-  .modelsIntro h2,
-  .vehiclesHead h2 {
+  .modelsIntro h2 {
     font-size: clamp(2rem, 9.5vw, 3.25rem);
   }
 
   .categoriesEmpty { align-items: flex-start; flex-direction: column; }
 
-  .vehiclesSection {
-    padding-right: 16px;
-    padding-left: 16px;
-  }
 }
 
 @media (max-width: 767px) {
   .hero { min-height: 75svh; }
 
-  .heroAction,
-  .selectionAction {
+  .heroAction {
     justify-self: center;
     margin-inline: auto;
   }
 
   .orderSteps article > p { display: none; }
 
-  .vehicleGrid {
-    display: flex;
-    min-width: 0;
-    gap: 12px;
-    overflow-x: auto;
-    margin-right: -16px;
-    padding-right: 16px;
-    scroll-snap-type: x mandatory;
-    touch-action: pan-x pan-y;
-    overscroll-behavior-inline: contain;
-    scrollbar-width: none;
-  }
-
-  .vehicleGrid::-webkit-scrollbar { display: none; }
-
-  .vehicleFeature,
-  .vehicleCard {
-    flex: 0 0 min(86vw, 390px);
-    min-height: clamp(300px, 72vw, 420px);
-    scroll-snap-align: start;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .modelMedia :global(img),
-  .vehicleFeature :global(img),
-  .vehicleCard :global(img) {
+  .modelMedia :global(img) {
     transition: none;
   }
 }

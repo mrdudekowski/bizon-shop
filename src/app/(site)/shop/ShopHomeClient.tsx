@@ -9,6 +9,7 @@ import { BrandModelName } from "@/components/BrandModelName/BrandModelName";
 import { LoopedStrip } from "@/components/catalog/LoopedStrip";
 import { ShopCategoryShowcase } from "@/components/shop/ShopCategoryShowcase";
 import { ShopOrderSteps } from "./ShopOrderSteps";
+import { ShopVehicleBento } from "./ShopVehicleBento";
 import { ScrollRevealRuntime } from "@/components/main/ScrollRevealRuntime";
 import type { CmsShopCategory, CmsWheelModel } from "@/lib/content/types";
 import type { ShopHomePageContent } from "@/lib/content/pages/types";
@@ -136,28 +137,7 @@ export function ShopHomeClient({ initialPage, initialModels, initialCategories }
         )}
       </section>
 
-      <section className={styles.vehiclesSection} data-scroll-reveal-group="" data-shop-section="vehicles" data-shop-chrome-tone="light" data-canvas-tone="light" aria-labelledby="vehicles-title">
-        <div className={styles.vehiclesInner}>
-          <div className={styles.vehiclesHead} data-scroll-reveal="">
-            <div>
-              <p className={styles.darkKicker}>{page.vehicles.eyebrow}</p>
-              <h2 id="vehicles-title">{page.vehicles.title}</h2>
-              <p>{page.vehicles.lead}</p>
-            </div>
-            {page.vehicles.cta.label.trim() && page.vehicles.cta.href.trim() ? (
-              <Link className={styles.selectionAction} href={page.vehicles.cta.href}>{page.vehicles.cta.label}</Link>
-            ) : null}
-          </div>
-          <div className={styles.vehicleGrid}>
-            {page.vehicles.slides.map((story, index) => (
-              <figure className={index < 2 ? styles.vehicleFeature : styles.vehicleCard} key={`${story.image}-${index}`} data-scroll-reveal="">
-                <Image src={story.image} alt={story.alt} fill sizes={index < 2 ? "(max-width: 767px) 100vw, 50vw" : "(max-width: 767px) 100vw, 33vw"} />
-                <figcaption>{story.title}</figcaption>
-              </figure>
-            ))}
-          </div>
-        </div>
-      </section>
+      <ShopVehicleBento {...page.vehicles} />
     </div>
   );
 }
