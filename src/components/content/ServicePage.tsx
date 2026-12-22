@@ -66,6 +66,33 @@ function renderPolicyParagraph(sectionId: string, value: string, index: number) 
   return <p key={key} className={styles.policyParagraph}>{content}</p>;
 }
 
+function renderPolicyBody(sectionId: string, body: string) {
+  const rows = body.split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
+  const nodes: ReactNode[] = [];
+  let bullets: string[] = [];
+
+  const flushBullets = () => {
+    if (bullets.length === 0) return;
+    nodes.push(
+      <ul className={styles.policyList} key={`${sectionId}-list-${nodes.length}`}>
+        {bullets.map((item, index) => <li key={`${sectionId}-bullet-${nodes.length}-${index}`}>{item}</li>)}
+      </ul>,
+    );
+    bullets = [];
+  };
+
+  for (const [index, row] of rows.entries()) {
+    if (row.startsWith("• ")) {
+      bullets.push(row.slice(2));
+    } else {
+      flushBullets();
+      nodes.push(renderPolicyParagraph(sectionId, row, index));
+    }
+  }
+  flushBullets();
+  return nodes;
+}
+
 const OMITTED_FEATURE_HEADINGS = new Set([
   "Как проходит первичное обращение",
   "Три шага для первичной проверки",
@@ -220,11 +247,14 @@ export function ServicePage({
                 ? section.body.split(/\r?\n/).map((paragraph) => paragraph.trim()).filter(Boolean)
                 : section.body.split(/\r?\n\s*\r?\n/).map((paragraph) => paragraph.trim()).filter(Boolean);
               if (!section.heading.trim() && paragraphs.length === 0) return null;
+              const isPolicySubsection = isPrivacyPolicy && /^\d+\.\d+\./u.test(section.heading.trim());
               return (
-                <section key={section.id} className={`${styles.editorialSection} ${isPrivacyPolicy ? styles.policySection : ""}`}>
-                  {section.heading.trim() ? <h2>{section.heading}</h2> : null}
+                <section key={section.id} className={`${styles.editorialSection} ${isPrivacyPolicy ? styles.policySection : ""} ${isPolicySubsection ? styles.policySubsection : ""}`}>
+                  {section.heading.trim() ? (isPolicySubsection
+                    ? <h3 className={styles.policySectionHeading}>{section.heading}</h3>
+                    : <h2>{section.heading}</h2>) : null}
                   {isPrivacyPolicy
-                    ? paragraphs.map((paragraph, index) => renderPolicyParagraph(section.id, paragraph, index))
+                    ? renderPolicyBody(section.id, section.body)
                     : paragraphs.map((paragraph, index) => (
                       <p key={`${section.id}-${index}`}>{paragraph}</p>
                     ))}
