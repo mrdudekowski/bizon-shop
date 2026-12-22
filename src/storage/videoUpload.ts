@@ -57,7 +57,9 @@ export async function beginVideoUpload(
     const media = await query(
       `INSERT INTO media (title, alt, filename, mime_type, url, object_key, declared_mime_type, filesize, video_status)
        VALUES ($1, '', $2, 'video/mp4', $3, $4, 'video/mp4', $5, 'uploading') RETURNING id`,
-      [name, "source.mp4", publicUrl, objectKey, byteSize],
+      // media.filename is unique. Keep the S3 object name stable inside its
+      // per-session folder, but give each media row a unique filename.
+      [name, `source-${sessionId}.mp4`, publicUrl, objectKey, byteSize],
     );
     if (!media[0]?.id) throw new Error("video_media_insert_empty");
     assetId = String(media[0].id);

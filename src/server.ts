@@ -406,7 +406,10 @@ async function handleRequest(
     } catch (error) {
       const code = error instanceof VideoUploadError ? error.code : "internal_error";
       if (!(error instanceof VideoUploadError)) console.error("admin.video_upload_action_failed", { errorClass: error instanceof Error ? error.name : "unknown" });
-      sendJson(res, error instanceof VideoUploadError ? (code === "upload_expired" ? 410 : 400) : 500, { ok: false, code }, originHeaders);
+      const status = error instanceof VideoUploadError
+        ? code === "upload_expired" ? 410 : code === "storage_unavailable" ? 503 : 400
+        : 500;
+      sendJson(res, status, { ok: false, code }, originHeaders);
     }
     return;
   }

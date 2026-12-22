@@ -40,7 +40,20 @@ describe("video multipart upload service", () => {
     const result = await beginVideoUpload(db.run, objectStore, { ownerUserId: "user-7", name: "tractor.mp4", mimeType: "video/mp4", byteSize: VIDEO_PART_SIZE + 10 });
     expect(result).toMatchObject({ assetId: "44", status: "uploading", partSize: VIDEO_PART_SIZE, parts: [{ partNumber: 1 }, { partNumber: 2 }] });
     expect(objectStore.createMultipartUpload).toHaveBeenCalledWith(expect.objectContaining({ key: expect.stringMatching(/^bizon\/media\/videos\/[a-f0-9-]+\/source\.mp4$/) }));
+    expect(db.run).toHaveBeenNthCalledWith(1, expect.any(String), expect.arrayContaining(["tractor.mp4", expect.stringMatching(/^source-[a-f0-9-]+\.mp4$/)]));
     expect(db.run).toHaveBeenCalledTimes(2);
+  });
+
+  it("uses a unique media filename when the same video name is uploaded again", async () => {
+    process.env.S3_BUCKET = "test-bucket";
+    process.env.S3_PUBLIC_URL = "https://cdn.test";
+    const objectStore = store();
+    const db = query([{ id: 44 }]);
+    const input = { ownerUserId: "user-7", name: "tractor.mp4", mimeType: "video/mp4", byteSize: 10 };
+    await beginVideoUpload(db.run, objectStore, input);
+    await beginVideoUpload(db.run, objectStore, input);
+    const mediaFilenames = [db.run.mock.calls[0][1]?.[1], db.run.mock.calls[2][1]?.[1]];
+    expect(mediaFilenames[0]).not.toBe(mediaFilenames[1]);
   });
 
   it.each([
