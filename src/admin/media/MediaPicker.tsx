@@ -18,10 +18,11 @@ type Props = {
   itemLabel?: string;
   emptyMessage?: string;
   buttonLabel?: string;
+  allowUpload?: boolean;
   onSelect: (asset: MediaListItem) => Promise<void> | void;
 };
 
-export function MediaPicker({ excludeIds = [], disabled = false, compact = false, filterMimeTypes, pickerTitle = "Выбрать изображение", itemLabel = "изображение", emptyMessage, buttonLabel, onSelect }: Props) {
+export function MediaPicker({ excludeIds = [], disabled = false, compact = false, filterMimeTypes, pickerTitle = "Выбрать изображение", itemLabel = "изображение", emptyMessage, buttonLabel, allowUpload = true, onSelect }: Props) {
   const [open, setOpen] = useState(false);
   const [assets, setAssets] = useState<MediaListItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -123,7 +124,7 @@ export function MediaPicker({ excludeIds = [], disabled = false, compact = false
         <header className={styles.header}>
           <div><h2 id="media-picker-title">{pickerTitle}</h2><p>Сначала показаны файлы, которые нигде не используются.</p></div>
           <div className={styles.headerActions}>
-            <div className={styles.uploadWrap}>
+            {allowUpload ? <div className={styles.uploadWrap}>
               <button type="button" className={styles.uploadButton} disabled={uploading || selectingId !== null} onClick={() => fileInputRef.current?.click()}>
                 {uploading ? "Загружаем…" : "Загрузить"}
               </button>
@@ -139,7 +140,7 @@ export function MediaPicker({ excludeIds = [], disabled = false, compact = false
                   event.target.value = "";
                 }}
               />
-            </div>
+            </div> : null}
             <button type="button" className={styles.close} aria-label="Закрыть галерею" onClick={() => setOpen(false)}>×</button>
           </div>
         </header>
@@ -151,7 +152,7 @@ export function MediaPicker({ excludeIds = [], disabled = false, compact = false
         {loading ? <p className={styles.status}>Загружаем галерею…</p> : visibleAssets.length === 0 ? <p className={styles.empty}>{emptyMessage ?? "Подходящих изображений нет."}</p> :
           <ul className={styles.grid} aria-label={`${pickerTitle}: ${visibleAssets.length}`}>{visibleAssets.map((asset) => <li key={asset.id}>
             <button className={styles.asset} type="button" disabled={selectingId !== null} aria-label={`Выбрать ${asset.name}`} onClick={() => void select(asset)}>
-              {resolveMediaPreviewUrl(asset.dataUrl) ? <img src={resolveMediaPreviewUrl(asset.dataUrl)!} alt="" /> : null}<strong>{asset.name}</strong><span>{asset.mimeType || "Тип не указан"}</span>
+              {resolveMediaPreviewUrl(asset.videoMetadata?.posterUrl ?? asset.dataUrl) ? <img src={resolveMediaPreviewUrl(asset.videoMetadata?.posterUrl ?? asset.dataUrl)!} alt="" /> : null}<strong>{asset.name}</strong><span>{asset.mimeType || "Тип не указан"}</span>
               {asset.usedBy.length > 0 ? <small>Используется: {asset.usedBy.join(", ")}</small> : <small>Нигде не используется</small>}
             </button>
           </li>)}</ul>}

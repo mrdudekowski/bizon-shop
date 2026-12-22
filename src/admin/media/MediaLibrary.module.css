@@ -35,3 +35,9 @@
   .asset > button { grid-column: 2; justify-self: start; }
   .history li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }
+.videoUpload { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0; }
+.videoUpload > label { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 8px 12px; cursor: pointer; }
+.videoUpload input[type=file] { position: absolute; inset: 0; width: 100%; max-width: 100%; min-width: 0; height: 100%; opacity: 0; cursor: pointer; }
+.videoUpload input:disabled { cursor: progress; }
+.videoProgress { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; width: min(100%, 28rem); min-width: 0; color: var(--ink-muted); font-size: 13px; }
+.videoProgress progress { width: 100%; max-width: 100%; min-width: 0; accent-color: var(--accent); }

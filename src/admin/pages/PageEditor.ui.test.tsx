@@ -195,6 +195,16 @@ describe("PageEditor conflict recovery", () => {
     }));
   });
 
+  it("exposes video controls for all four BIZON homepage placements", async () => {
+    const record = { ...pageRecord, id: "home", draft: homeDraft, savedDraft: homeDraft, publishedSnapshot: homeDraft };
+    mockState.client.getPage = vi.fn().mockResolvedValue(record);
+    render(createElement(PageEditor, { pageKey: "home" }));
+    expect(await screen.findByText("Видео для hero")).toBeTruthy();
+    expect(screen.getByText("Видео баннера TIRE IQ")).toBeTruthy();
+    expect(screen.getByText("Видео баннера BRANDING")).toBeTruthy();
+    expect(screen.getByText("Видео баннера BIZON SHOP")).toBeTruthy();
+  });
+
   it("exposes and saves the existing Expertise media and CTA placements", async () => {
     const record = { ...pageRecord, id: "home", draft: homeDraft, savedDraft: homeDraft, publishedSnapshot: homeDraft };
     const savePage = vi.fn().mockResolvedValue(record);
@@ -207,7 +217,8 @@ describe("PageEditor conflict recovery", () => {
     render(createElement(PageEditor, { pageKey: "home" }));
     await user.click(await screen.findByRole("tab", { name: "Экспертиза" }));
 
-    await user.click(await screen.findByRole("button", { name: "Выбрать из галереи" }));
+    const expertiseImageFields = screen.getByRole("group", { name: "Изображение экспертизы" });
+    await user.click(within(expertiseImageFields).getByRole("button", { name: "Выбрать из галереи" }));
     await user.click(await screen.findByRole("button", { name: "Выбрать expertise.jpg" }));
     const expertiseCta = screen.getByRole("group", { name: "Кнопка экспертизы" });
     const ctaLabel = within(expertiseCta).getByLabelText("Текст");

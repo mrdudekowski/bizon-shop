@@ -18,7 +18,7 @@ function mediaActionError(error: unknown): string {
   return "Не удалось выполнить действие. Обновите страницу и попробуйте ещё раз.";
 }
 
-export type MediaTypeFilter = "all" | "image" | "pdf";
+export type MediaTypeFilter = "all" | "image" | "video" | "pdf";
 export type MediaSortOrder = "default" | "newest" | "oldest" | "name";
 
 export function MediaLibrary() {
@@ -32,6 +32,9 @@ export function MediaLibrary() {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<MediaTypeFilter>("all");
   const [sortOrder, setSortOrder] = useState<MediaSortOrder>("default");
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [videoProgress, setVideoProgress] = useState<{ sent: number; total: number } | null>(null);
+  const [videoStatus, setVideoStatus] = useState("");
 
   const reload = useCallback(async () => {
     const client = browserAdminClient();
@@ -47,6 +50,7 @@ export function MediaLibrary() {
     const filtered = byUsage.filter((asset) => {
       if (query && !asset.name.toLocaleLowerCase("ru-RU").includes(query)) return false;
       if (typeFilter === "image" && !asset.mimeType.startsWith("image/")) return false;
+      if (typeFilter === "video" && asset.mimeType !== "video/mp4") return false;
       if (typeFilter === "pdf" && asset.mimeType !== "application/pdf") return false;
       return true;
     });
@@ -104,18 +108,41 @@ export function MediaLibrary() {
     }
   }
 
+  async function uploadVideo(file: File | undefined) {
+    if (!file || uploadingVideo) return;
+    setError("");
+    setUploadingVideo(true);
+    setVideoStatus("Загрузка видео в хранилище…");
+    setVideoProgress({ sent: 0, total: file.size });
+    try {
+      await browserAdminClient().uploadVideo(file, (sent, total) => setVideoProgress({ sent, total }), (status) => {
+        setVideoStatus(status === "processing" ? "Видео загружено. Подготавливаем версии для сайта…" : status === "ready" ? "Видео готово" : status === "failed" ? "Не удалось обработать видео" : "Загрузка видео в хранилище…");
+      });
+      await reload();
+    } catch (cause) {
+      setError(cause instanceof AdminClientError && cause.code === "publish_blocked" ? "Нужен корректный MP4 до 500 МБ." : "Не удалось загрузить видео. Проверьте соединение и попробуйте ещё раз.");
+    } finally {
+      setUploadingVideo(false);
+    }
+  }
+
   function updateFilter(next: Partial<MediaUsageFilter>) {
     setUsageFilter((current) => ({ ...current, ...next }));
   }
 
   return <main className={styles.page}>
-    <header className={styles.header}><div><h1>Файлы</h1><p>Загруженные изображения и места, где они используются.</p></div><span>{assets.length} файлов</span></header>
+    <header className={styles.header}><div><h1>Файлы</h1><p>Изображения, видео и места, где они используются.</p></div><span>{assets.length} файлов</span></header>
+    <div className={styles.videoUpload}>
+      <label className="ghost">{uploadingVideo ? "Загружаем видео…" : "Загрузить видео MP4"}<input aria-label="Загрузить видео MP4" type="file" accept=".mp4,video/mp4" disabled={uploadingVideo} onChange={(event) => { void uploadVideo(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} /></label>
+      {videoProgress ? <div className={styles.videoProgress} aria-live="polite"><span>{videoStatus} {videoProgress.total ? `${Math.floor(videoProgress.sent / videoProgress.total * 100)}%` : ""}</span><progress max={videoProgress.total} value={videoProgress.sent} /></div> : null}
+    </div>
     {error ? <p className={styles.error} role="alert">{error}</p> : null}
     <div className={styles.filters} aria-label="Фильтры файлов">
       <label className={styles.searchField}>Поиск по названию<input type="search" placeholder="Например, hero или atlas" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
       <label>Тип файла<select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as MediaTypeFilter)}>
         <option value="all">Все типы</option>
         <option value="image">Изображения</option>
+        <option value="video">Видео</option>
         <option value="pdf">PDF-документы</option>
       </select></label>
       <label>Сортировка по дате<select value={sortOrder} onChange={(event) => setSortOrder(event.target.value as MediaSortOrder)}>
@@ -139,8 +166,9 @@ export function MediaLibrary() {
     </div>
     {loading ? <AdminLoading label="Загружаем файлы…" /> : assets.length === 0 ? <p className={styles.empty}>Загруженных файлов пока нет.</p> : visibleAssets.length === 0 ? <p className={styles.empty}>Файлы по выбранным фильтрам не найдены.</p> : <ul className={styles.list}>
       {visibleAssets.map((asset) => <li className={styles.asset} key={asset.id}>
-        <img className={styles.preview} src={resolveMediaPreviewUrl(asset.dataUrl) ?? undefined} alt="" />
-        <div className={styles.details}><strong>{asset.name}</strong><span>{asset.mimeType || "Тип не указан"}{asset.createdAt ? ` · ${new Date(asset.createdAt).toLocaleDateString("ru-RU")}` : ""}</span>
+        {asset.mimeType === "video/mp4" ? <img className={styles.preview} src={resolveMediaPreviewUrl(asset.videoMetadata?.posterUrl ?? asset.dataUrl) ?? undefined} alt="" /> : <img className={styles.preview} src={resolveMediaPreviewUrl(asset.dataUrl) ?? undefined} alt="" />}
+        <div className={styles.details}><strong>{asset.name}</strong><span>{asset.mimeType || "Тип не указан"}{asset.createdAt ? ` · ${new Date(asset.createdAt).toLocaleDateString("ru-RU")}` : ""}{asset.videoMetadata?.durationSeconds ? ` · ${Math.round(asset.videoMetadata.durationSeconds)} сек` : ""}</span>
+          {asset.videoStatus && asset.videoStatus !== "ready" ? <span className={styles.unused}>{asset.videoStatus === "processing" ? "Обрабатывается" : asset.videoStatus === "uploading" ? "Загружается" : "Ошибка обработки"}</span> : null}
           {asset.usages?.length || asset.usedBy.length ? <span className={styles.usageStatus}><i aria-label="Файл используется" title="Файл используется" />Файл используется{asset.usages?.length ? ` · ${asset.usages.length} ${asset.usages.length === 1 ? "размещение" : "размещений"}` : ""}</span> : null}
           {asset.replacementPending ? <span className={styles.unused}>Новая версия покажется на сайте после публикации.</span> : null}
           {asset.usages?.length ? <div className={styles.usage}><b>Размещения:</b><ul>{asset.usages.map((usage) => <li key={usage.id}>

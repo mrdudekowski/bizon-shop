@@ -45,6 +45,7 @@ export type AdminClient = {
   hideTireDirection(id: string): Promise<EntityRecord<TireDirectionDraft>>;
   deleteTireDirection(id: string): Promise<void>;
   createAsset(file: { name: string; mimeType: string; body?: Blob; dataUrl?: string }): Promise<{ id: string }>;
+  uploadVideo(file: File, onProgress: (sent: number, total: number) => void, onStatus: (status: "uploading" | "processing" | "ready" | "failed") => void, signal?: AbortSignal): Promise<{ id: string }>;
   replaceAsset(id: string, file: { name: string; mimeType: string; body?: Blob; dataUrl?: string }): Promise<{ id: string; replacementAssetId: string }>;
   cancelAssetReplacement(id: string): Promise<void>;
   listTireModels(): Promise<TireModelListItem[]>;

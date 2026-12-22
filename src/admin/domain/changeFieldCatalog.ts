@@ -363,6 +363,7 @@ function readPath(draft: unknown, parts: (string | number)[]): unknown {
 }
 
 export function isCataloguedField(entityType: StatusEntity, path: string): boolean {
+  if (entityType === "page" && /^(hero|shopCampaign|expertise|branding)\.video(?:\.(?:assetId|focalByViewport|scaleByViewport))?$/.test(path)) return true;
   const catalog = CATALOGS[entityType];
   if (catalog == null) return false;
   let node: CatalogNode | undefined = { children: catalog.root };

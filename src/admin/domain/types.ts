@@ -25,6 +25,12 @@ export type ImagePlacement = {
   crop: { x: number; y: number; width: number; height: number };
 };
 
+export type VideoPlacement = {
+  assetId: string;
+  focalByViewport?: FocalByViewport;
+  scaleByViewport?: ScaleByViewport;
+};
+
 export type DocumentLink = {
   assetId: string;
   title: string;
@@ -455,21 +461,23 @@ export type HomePageDraft = {
   seoDescription: string;
   hero: PageSectionCopy & {
     image?: ImagePlacement | null;
+    video?: VideoPlacement | null;
     primaryCta: PageCta;
     secondaryCta: PageCta;
     metricLabel: string;
     metricText: string;
   };
   directions: PageSectionCopy;
-  expertise: PageSectionCopy & { image?: ImagePlacement | null; cta: PageCta };
+  expertise: PageSectionCopy & { image?: ImagePlacement | null; video?: VideoPlacement | null; cta: PageCta };
   branding: PageSectionCopy & {
     cta: PageCta;
     beforeCaption: string;
     afterCaption: string;
     beforeImage?: ImagePlacement | null;
     afterImage?: ImagePlacement | null;
+    video?: VideoPlacement | null;
   };
-  shopCampaign: PageSectionCopy & { image?: ImagePlacement | null; frames?: ImagePlacement[]; cta: PageCta };
+  shopCampaign: PageSectionCopy & { image?: ImagePlacement | null; video?: VideoPlacement | null; frames?: ImagePlacement[]; cta: PageCta };
 };
 
 export type ShopHomeCategorySlide = {
@@ -512,7 +520,7 @@ export type ShopHomePageDraft = {
   id: "shop-home";
   seoTitle: string;
   seoDescription: string;
-  hero: PageSectionCopy & { image?: ImagePlacement | null; cta: PageCta };
+  hero: PageSectionCopy & { image?: ImagePlacement | null; video?: VideoPlacement | null; cta: PageCta };
   wheelsIntro: PageSectionCopy & { kicker: string };
   homeCarousel: { diskCaption: string };
   orderSteps: { id: string; title: string; description: string }[];
@@ -581,6 +589,8 @@ export type MediaListItem = {
   usages?: MediaUsageRecord[];
   usedBy: string[];
   replacementPending?: boolean;
+  videoStatus?: "uploading" | "processing" | "ready" | "failed";
+  videoMetadata?: { durationSeconds?: number; width?: number; height?: number; posterUrl?: string; renditions?: { desktop?: string; compact?: string } };
 };
 
 export type MediaDeletionHistoryItem = {

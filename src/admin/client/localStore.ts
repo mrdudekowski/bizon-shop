@@ -45,6 +45,7 @@ import type {
 
 import type { AdminClient, SiteDeployLookup, SiteDeployResult } from "./adminClient";
 import { AdminClientError } from "./errors";
+import { uploadSignedVideoParts } from "@/admin/media/videoUpload";
 import { withPublishedSnapshotFallback } from "./publishedSnapshotAdmin";
 import { ERROR_TEXT } from "./errorText";
 import { actorSession, cancelOverlappingPacks, currentUser, recordEditorMutation, requirePermission } from "./applyChangeSet";
@@ -950,6 +951,14 @@ export function createLocalAdminClient(storage: AdminStorage): AdminClient {
       });
       save(state);
       return { id };
+    },
+
+    async uploadVideo(file, onProgress, onStatus, signal) {
+      if (signal?.aborted) throw new DOMException("Upload cancelled", "AbortError");
+      onProgress(file.size, file.size);
+      const asset = await this.createAsset({ name: file.name, mimeType: "video/mp4", dataUrl: "" });
+      onStatus("ready");
+      return asset;
     },
 
     async replaceAsset(id, file) {
@@ -2176,6 +2185,44 @@ function remoteAdminClient(): AdminClient {
         body: file.body,
         headers: { "content-type": file.mimeType || "application/octet-stream" },
       }) as Promise<{ id: string }>;
+    },
+    async uploadVideo(file, onProgress, onStatus, signal) {
+      const mimeType = file.type || (file.name.toLowerCase().endsWith(".mp4") ? "video/mp4" : "");
+      if (mimeType !== "video/mp4" || file.size <= 0 || file.size > 500 * 1024 * 1024) throw new AdminClientError("publish_blocked");
+      if (signal?.aborted) throw new DOMException("Upload cancelled", "AbortError");
+      onStatus("uploading");
+      const started = await request("/v1/admin/assets/video-upload", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: file.name, mimeType: "video/mp4", byteSize: file.size }),
+        signal,
+      }) as { sessionId: string; assetId: string; partSize: number; parts: { partNumber: number; url: string }[] };
+      let completed = false;
+      try {
+        const parts = await uploadSignedVideoParts(file, started.parts, started.partSize, onProgress, signal);
+        await request("/v1/admin/assets/video-upload/complete", {
+          method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sessionId: started.sessionId, parts }), signal,
+        });
+        completed = true;
+        onStatus("processing");
+        const stopAt = Date.now() + 10 * 60_000;
+        while (Date.now() < stopAt) {
+          if (signal?.aborted) throw new DOMException("Upload cancelled", "AbortError");
+          await new Promise<void>((resolve, reject) => {
+            const onAbort = () => { clearTimeout(timer); reject(new DOMException("Upload cancelled", "AbortError")); };
+            const timer = setTimeout(() => { signal?.removeEventListener("abort", onAbort); resolve(); }, 2000);
+            signal?.addEventListener("abort", onAbort, { once: true });
+          });
+          const current = await request(`/v1/admin/assets/video-upload/${encodeURIComponent(started.assetId)}`, { method: "GET", signal }) as { status: "processing" | "ready" | "failed" };
+          onStatus(current.status);
+          if (current.status === "ready") return { id: started.assetId };
+          if (current.status === "failed") throw new AdminClientError("publish_blocked");
+        }
+        throw new AdminClientError("network");
+      } catch (error) {
+        if (!completed) await request("/v1/admin/assets/video-upload/abort", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sessionId: started.sessionId }) }).catch(() => undefined);
+        throw error;
+      }
     },
     async replaceAsset(id: string, file: { name: string; mimeType: string; body?: Blob; dataUrl?: string }) {
       const params = new URLSearchParams({ name: file.name, type: file.mimeType });

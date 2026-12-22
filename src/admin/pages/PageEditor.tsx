@@ -28,6 +28,7 @@ import {
 } from "@/admin/domain/types";
 import { PlacementFields } from "@/admin/media/PlacementFields";
 import { DocumentFields } from "@/admin/media/DocumentFields";
+import { VideoPlacementFields } from "@/admin/media/VideoPlacementFields";
 
 import { editorialSaveBlockReason } from "./editorialSaveBlock";
 import { PAGE_LABELS } from "./pageLabels";
@@ -454,6 +455,7 @@ function HomeFields({
         value={draft.hero.image}
         onChange={(image) => onChange({ ...draft, hero: { ...draft.hero, image: image ?? null } })}
       />
+      <VideoPlacementFields label="Видео для hero" frame={PAGE_IMAGE_FRAMES.homeHero} value={draft.hero.video} onChange={(video) => onChange({ ...draft, hero: { ...draft.hero, video } })} />
       <CtaFields
         label="Основная кнопка"
         value={draft.hero.primaryCta}
@@ -494,6 +496,7 @@ function HomeFields({
         value={draft.expertise.image}
         onChange={(image) => onChange({ ...draft, expertise: { ...draft.expertise, image: image ?? null } })}
       />
+      <VideoPlacementFields label="Видео баннера TIRE IQ" frame={PAGE_IMAGE_FRAMES.expertise} value={draft.expertise.video} onChange={(video) => onChange({ ...draft, expertise: { ...draft.expertise, video } })} />
       <CtaFields
         label="Кнопка экспертизы"
         value={draft.expertise.cta}
@@ -529,6 +532,7 @@ function HomeFields({
         value={draft.branding.afterImage}
         onChange={(afterImage) => onChange({ ...draft, branding: { ...draft.branding, afterImage: afterImage ?? null } })}
       />
+      <VideoPlacementFields label="Видео баннера BRANDING" helperText="Если выбрать видео, оно заменит сравнение фото «до / после» на сайте. Фото сохранятся в черновике." frame={PAGE_IMAGE_FRAMES.branding} value={draft.branding.video} onChange={(video) => onChange({ ...draft, branding: { ...draft.branding, video } })} />
       <SectionFields
         title="Кампания магазина"
         value={draft.shopCampaign}
@@ -541,6 +545,7 @@ function HomeFields({
         value={draft.shopCampaign.image}
         onChange={(image) => onChange({ ...draft, shopCampaign: { ...draft.shopCampaign, image: image ?? null } })}
       />
+      <VideoPlacementFields label="Видео баннера BIZON SHOP" frame={PAGE_IMAGE_FRAMES.shopCampaign} value={draft.shopCampaign.video} onChange={(video) => onChange({ ...draft, shopCampaign: { ...draft.shopCampaign, video } })} />
       {(draft.shopCampaign.frames ?? []).map((frame, index) => (
         <div key={`${frame.assetId}-${index}`}>
           <PlacementFields
@@ -611,6 +616,7 @@ function ShopHomeFields({
         value={draft.hero.image}
         onChange={(image) => onChange({ ...draft, hero: { ...draft.hero, image: image ?? null } })}
       />
+      <VideoPlacementFields label="Видео hero BIZON Shop" frame={PAGE_IMAGE_FRAMES.shopHero} value={draft.hero.video} onChange={(video) => onChange({ ...draft, hero: { ...draft.hero, video } })} />
       <CtaFields
         label="Кнопка hero"
         value={draft.hero.cta}
