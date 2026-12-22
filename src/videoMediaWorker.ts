@@ -1,7 +1,7 @@
 import { execFile as execFileCallback } from "node:child_process";
 import { promisify } from "node:util";
 import { createRequire } from "node:module";
-import { chmodSync } from "node:fs";
+import { chmodSync, copyFileSync } from "node:fs";
 import { createWriteStream } from "node:fs";
 import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -32,8 +32,18 @@ function resolveBinary(envName: "VIDEO_FFMPEG_PATH" | "VIDEO_FFPROBE_PATH", pack
     catch { /* Optional Linux binary is absent; use the system PATH fallback. */ }
   }
   if (packagedPath) {
-    if (process.platform !== "win32") chmodSync(packagedPath, 0o755);
-    return packagedPath;
+    if (process.platform === "win32") return packagedPath;
+    const executablePath = join(tmpdir(), `bizon-${process.pid}-${envName === "VIDEO_FFMPEG_PATH" ? "ffmpeg" : "ffprobe"}`);
+    try {
+      copyFileSync(packagedPath, executablePath);
+      chmodSync(executablePath, 0o755);
+      return executablePath;
+    } catch (error) {
+      console.error("video_media.binary_prepare_failed", {
+        binary: envName,
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
   return fallback;
 }
