@@ -3271,7 +3271,7 @@ async function writePageVideos(draft: PageDraft): Promise<void> {
     const scale = Object.fromEntries(FOCAL_VIEWPORTS.map((viewport) => {
       const value = video.scaleByViewport?.[viewport] ?? 1;
       if (!Number.isFinite(value)) throw new AdminClientError("publish_blocked");
-      return [viewport, Math.min(3, Math.max(1, value))];
+      return [viewport, Math.min(3, Math.max(0.25, value))];
     }));
     await query(
       `INSERT INTO cms_page_video_placements (page_key, placement_key, media_id, focal_by_viewport, scale_by_viewport)
