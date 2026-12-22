@@ -458,41 +458,29 @@ describe("PageEditor conflict recovery", () => {
     }));
   });
 
-  it("edits the legal summary on the privacy page and saves it to the contact profile", async () => {
-    const privacyDraft = { id: "privacy-policy", seoTitle: "Политика", seoDescription: "", hero: { eyebrow: "", title: "", lead: "" }, documents: [] };
-    const contactDraft = {
-      id: "contact",
-      seoTitle: "Контакты",
+  it("loads the policy chapters from the supplied document into a reviewable draft", async () => {
+    const privacyDraft = {
+      id: "privacy-policy",
+      seoTitle: "Политика",
       seoDescription: "",
-      hero: { eyebrow: "", title: "", lead: "" },
+      hero: { eyebrow: "Документы", title: "Политика конфиденциальности", lead: "" },
       documents: [],
-      siteProfile: {
-        phone: "",
-        email: "",
-        address: "",
-        legalSummary: "",
-        requisites: [],
-        channels: [],
-      },
+      featuresHeading: "Ключевые положения",
+      features: [{ id: "operator", title: "Оператор", text: "Старый текст" }],
+      sections: [{ id: "old-section", heading: "Старый раздел", body: "Старый текст" }],
     };
     const privacyRecord = { ...pageRecord, id: "privacy-policy", draft: privacyDraft, savedDraft: privacyDraft, publishedSnapshot: privacyDraft };
-    const contactRecord = { ...pageRecord, id: "contact", draft: contactDraft, savedDraft: contactDraft, publishedSnapshot: contactDraft };
-    const saveSiteProfileSlice = vi.fn().mockResolvedValue(contactRecord);
-    mockState.client.getPage = vi.fn(async (key: string) => (key === "contact" ? contactRecord : privacyRecord));
-    mockState.client.savePage = vi.fn().mockResolvedValue(privacyRecord);
-    mockState.client.saveSiteProfileSlice = saveSiteProfileSlice;
+    mockState.client.getPage = vi.fn().mockResolvedValue(privacyRecord);
     const user = userEvent.setup();
     render(createElement(PageEditor, { pageKey: "privacy-policy" }));
 
-    const summary = await screen.findByLabelText("Краткое описание реквизитов");
-    expect(summary).toHaveProperty("value", "");
-    await user.type(summary, "ООО «Бизон».");
-    await user.click(screen.getByRole("button", { name: "Сохранить" }));
+    expect(await screen.findByRole("heading", { name: "Структура политики" })).toBeTruthy();
+    expect(screen.queryByLabelText("Краткое описание реквизитов")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Загрузить структуру из документа" }));
 
-    expect(saveSiteProfileSlice).toHaveBeenCalledWith({
-      legalSummary: "ООО «Бизон».",
-      requisites: [],
-    });
+    expect(screen.getAllByRole("button", { name: /^Поднять (главу|подраздел)/u })).toHaveLength(16);
+    expect(screen.getByLabelText("Заголовок главы")).toHaveProperty("value", "1. ОБЩИЕ ПОЛОЖЕНИЯ");
+    expect(screen.getByLabelText("Текст")).toHaveProperty("value", expect.stringContaining("1.1."));
   });
 
   it("publishes the contact card switch with the contact draft", async () => {

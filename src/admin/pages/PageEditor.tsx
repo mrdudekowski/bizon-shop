@@ -34,6 +34,8 @@ import { VideoPlacementFields } from "@/admin/media/VideoPlacementFields";
 import { editorialSaveBlockReason } from "./editorialSaveBlock";
 import { PAGE_LABELS } from "./pageLabels";
 import { PageHeroImageFields } from "./PageHeroImageFields";
+import { PrivacyPolicyFields } from "./PrivacyPolicyFields";
+import { PRIVACY_POLICY_LAST_UPDATED, PRIVACY_POLICY_TITLE } from "./privacyPolicyTemplate";
 import { TextPageCanvas } from "./TextPageCanvas";
 import { PAGE_IMAGE_FRAMES } from "./pageImageFrame";
 import { dropClearedCanvasBlocks, isTextCanvasPage } from "./textPageDraft";
@@ -173,6 +175,35 @@ function StubFields({
   const patchFormField = (index: number, patch: Partial<PageFormDraft["fields"][number]>) => {
     patchForm({ fields: formFields.map((field, fieldIndex) => (fieldIndex === index ? { ...field, ...patch } : field)) });
   };
+  if (draft.id === "privacy-policy") {
+    return (
+      <>
+        <SectionFields
+          title="Шапка политики"
+          value={draft.hero}
+          onChange={(hero) => onChange({ ...draft, hero: { ...draft.hero, ...hero } })}
+        />
+        <PrivacyPolicyFields
+          sections={draft.sections ?? []}
+          onChange={(sections, templateApplied) => {
+            onChange({
+              ...draft,
+              hero: templateApplied
+                ? { ...draft.hero, eyebrow: "", title: PRIVACY_POLICY_TITLE, lead: `Последнее обновление: ${PRIVACY_POLICY_LAST_UPDATED}` }
+                : draft.hero,
+              sections,
+              features: [],
+              featuresHeading: "",
+              notice: null,
+              proof: null,
+              cta: null,
+            });
+          }}
+        />
+        <DocumentFields value={draft.documents} onChange={(documents) => onChange({ ...draft, documents })} />
+      </>
+    );
+  }
   return (
     <>
       <SectionFields
@@ -769,73 +800,10 @@ function ShopHomeFields({
   );
 }
 
-type LegalDraft = { legalSummary: string; requisites: SiteProfileDraft["requisites"] };
-
-function legalDraftOf(profile: SiteProfileDraft | undefined): LegalDraft {
-  return { legalSummary: profile?.legalSummary ?? "", requisites: profile?.requisites ?? [] };
-}
-
-function LegalRequisitesFields({
-  value,
-  onChange,
-}: {
-  value: LegalDraft;
-  onChange: (next: LegalDraft) => void;
-}) {
-  const patchRequisite = (index: number, patch: Partial<SiteProfileDraft["requisites"][number]>) => {
-    onChange({
-      ...value,
-      requisites: value.requisites.map((requisite, requisiteIndex) => (requisiteIndex === index ? { ...requisite, ...patch } : requisite)),
-    });
-  };
-  return (
-    <section className={styles.section}>
-      <h2>Юридические реквизиты</h2>
-      <p className="subheading">
-        Показываются на странице политики конфиденциальности. Краткое описание стоит над списком реквизитов.
-      </p>
-      <label className={styles.fullWidth}>
-        Краткое описание реквизитов
-        <textarea value={value.legalSummary} onChange={(event) => onChange({ ...value, legalSummary: event.target.value })} />
-      </label>
-      {value.requisites.map((requisite, index) => (
-        <fieldset className={styles.row} key={requisite.id}>
-          <legend>{requisite.label || "Новый реквизит"}</legend>
-          <label>
-            Подпись
-            <input value={requisite.label} onChange={(event) => patchRequisite(index, { label: event.target.value })} />
-          </label>
-          <label>
-            Значение
-            <textarea value={requisite.value} onChange={(event) => patchRequisite(index, { value: event.target.value })} />
-          </label>
-          <button
-            type="button"
-            onClick={() => onChange({ ...value, requisites: value.requisites.filter((_, requisiteIndex) => requisiteIndex !== index) })}
-          >
-            Удалить реквизит
-          </button>
-        </fieldset>
-      ))}
-      <button
-        type="button"
-        onClick={() => onChange({
-          ...value,
-          requisites: [...value.requisites, { id: `requisite-${crypto.randomUUID()}`, label: "", value: "" }],
-        })}
-      >
-        Добавить реквизит
-      </button>
-    </section>
-  );
-}
-
 export function PageEditor({ pageKey }: { pageKey: PageKey }) {
   const session = useAdminSession();
   const [record, setRecord] = useState<EntityRecord<PageDraft> | null>(null);
-  const [legal, setLegal] = useState<LegalDraft | null>(null);
-  const [savedLegal, setSavedLegal] = useState("");
-  const [role, setRole] = useAdminRole();
+  const [, setRole] = useAdminRole();
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -843,30 +811,16 @@ export function PageEditor({ pageKey }: { pageKey: PageKey }) {
 
   useEffect(() => {
     const client = browserAdminClient();
-    void Promise.all([
-      client.getSession(),
-      client.getPage(pageKey),
-      pageKey === "privacy-policy" ? client.getPage("contact") : Promise.resolve(null),
-    ]).then(([session, page, contact]) => {
+    void Promise.all([client.getSession(), client.getPage(pageKey)]).then(([session, page]) => {
       setRole(session.role);
       setRecord(page);
-      if (pageKey !== "privacy-policy") {
-        setLegal(null);
-        setSavedLegal("");
-        return;
-      }
-      const profile = contact?.draft.id === "contact" ? contact.draft.siteProfile : undefined;
-      const next = legalDraftOf(profile);
-      setLegal(next);
-      setSavedLegal(JSON.stringify(next));
     });
   }, [pageKey, setRole]);
 
   if (session == null || record == null) return <main><AdminLoading /></main>;
   if (!canEditorPerform(session, "edit_site_pages")) return <SectionAccessNotice title="Страницы" icon="pages" />;
   const draft = record.draft;
-  const legalDirty = legal != null && JSON.stringify(legal) !== savedLegal;
-  const dirty = JSON.stringify(draft) !== JSON.stringify(record.savedDraft) || legalDirty;
+  const dirty = JSON.stringify(draft) !== JSON.stringify(record.savedDraft);
   const saveBlockReason = editorialSaveBlockReason(draft.id, {
     features: "features" in draft ? draft.features : undefined,
     sections: "sections" in draft ? draft.sections : undefined,
@@ -892,11 +846,7 @@ export function PageEditor({ pageKey }: { pageKey: PageKey }) {
     setSaving(true);
     setMessage("");
     try {
-      if (legalDirty && legal) {
-        await browserAdminClient().saveSiteProfileSlice({ legalSummary: legal.legalSummary, requisites: legal.requisites });
-      }
       setRecord(await browserAdminClient().savePage(pageKey, payload));
-      if (legal) setSavedLegal(JSON.stringify(legal));
       setMessage(DOCUMENT_STATUS.saved);
     } catch (error) {
       setMessage(actionErrorText(error, "Не удалось сохранить"));
@@ -969,10 +919,6 @@ export function PageEditor({ pageKey }: { pageKey: PageKey }) {
         <StubFields draft={draft} onChange={setDraft} />
       )}
       {searchFields}
-
-      {draft.id === "privacy-policy" && legal ? (
-        <LegalRequisitesFields value={legal} onChange={setLegal} />
-      ) : null}
 
       <DocumentReviewFooter
         entityType="page"
