@@ -207,6 +207,7 @@ describe("ServicePage documents", () => {
     );
     expect(shopDelivery).toContain("Имя получателя");
     expect(shopDelivery).not.toContain("Следующий шаг");
+    expect(shopDelivery.indexOf("Имя получателя")).toBeLessThan(shopDelivery.indexOf("Срок поставки зависит от производителя"));
 
     const shopPayment = renderToStaticMarkup(
       createElement(ServicePage, {

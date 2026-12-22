@@ -241,6 +241,12 @@ export function ServicePage({
           </ContactRequest>
         ) : null}
 
+        {termsContext?.current === "delivery" && termsParagraph("delivery") ? (
+          <section className={styles.editorialSection} data-delivery-terms aria-label="Условия срока поставки">
+            <p>{termsParagraph("delivery")}</p>
+          </section>
+        ) : null}
+
         {activeDocuments.length > 0 ? (
           <section className={styles.documents} aria-labelledby="service-documents-heading">
             <h2 id="service-documents-heading">Документы</h2>
@@ -270,7 +276,7 @@ export function ServicePage({
           </section>
         ) : null}
 
-        {termsContext && termsParagraph(termsContext.current) ? (
+        {termsContext && termsContext.current !== "delivery" && termsParagraph(termsContext.current) ? (
           <section className={styles.editorialSection}>
             <p>{termsParagraph(termsContext.current)}</p>
           </section>
