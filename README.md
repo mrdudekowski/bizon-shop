@@ -61,3 +61,20 @@ npm run typecheck
 npm test
 ```
 
+# Video media processing
+
+Video upload uses browser-to-S3 multipart requests. The backend creates upload sessions, checks ownership and object size, then queues durable FFmpeg work in PostgreSQL. It does not read the 500 MB source into an HTTP request buffer.
+
+## Runtime requirements
+
+- The backend runtime must provide `ffmpeg` and `ffprobe` on `PATH`, or set `VIDEO_FFMPEG_PATH` and `VIDEO_FFPROBE_PATH` to executable paths.
+- Processing is sequential at one job per backend process because encoding is CPU intensive. A worker lease lets another process recover after a crash.
+- Keep enough temporary disk for the source plus both MP4 outputs. The worker removes temporary files after each job.
+- `VIDEO_FFMPEG_PRESET` can override the default `medium`; profile a disposable 30 second source before changing it.
+- The backend migration `0050-video-media-upload` must be applied before enabling video upload.
+
+## S3 CORS
+
+Allow `PUT` from the exact CMS origin, allow the `content-type` request header, and expose the `ETag` response header. The browser uses that ETag to complete the multipart upload. Keep the bucket credentials only on the backend; signed part URLs are scoped to one object key and part number.
+
+The current checkout has local FFmpeg binaries available. Timeweb runtime installation, CPU/RAM, temporary disk, S3 CORS, and a 500 MB processing run still need confirmation in the intended non-production Timeweb environment before publishing the CMS controls.

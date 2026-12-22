@@ -2,7 +2,7 @@ import { isPageFormKey, loadPageForm } from "./content/pageForm";
 import { readSiteProfile } from "./content/siteProfile";
 import { mapArticle, type CmsArticle, type CmsTireIqCategory } from "./mapArticle";
 import { articleBodyMediaIds, normalizeArticleBody } from "./articleBody";
-import { mapHomePatch, mapShopHomePatch, mapStubPatch, publishedShopCampaignFrames, type HomePatch, type ShopHomePatch, type StubPatch } from "./mapPage";
+import { mapHomePatch, mapShopHomePatch, mapStubPatch, publishedShopCampaignFrames, type HomePatch, type ShopHomePatch, type StubPatch, type VideoBackground } from "./mapPage";
 import {
   mapShopCategory,
   mapShopProduct,
@@ -337,6 +337,31 @@ export async function readTireVariants(
   );
 }
 
+async function readPageVideoBackgrounds(db: ReadDatabase, pageKey: "home" | "shop-home"): Promise<Map<string, VideoBackground>> {
+  const rows = await db.query(
+    `SELECT placement.placement_key, placement.focal_by_viewport, placement.scale_by_viewport, media.video_metadata
+     FROM cms_page_video_placements AS placement
+     JOIN pages ON pages.key = placement.page_key AND pages.status = 'published'
+     JOIN media ON media.id = placement.media_id AND media.mime_type = 'video/mp4' AND media.video_status = 'ready'
+     WHERE placement.page_key = $1`,
+    [pageKey],
+  );
+  const result = new Map<string, VideoBackground>();
+  for (const row of rows) {
+    const metadata = row.video_metadata as Record<string, unknown> | null;
+    const renditions = metadata?.renditions as Record<string, unknown> | undefined;
+    if (typeof metadata?.posterUrl !== "string" || typeof renditions?.desktop !== "string" || typeof renditions?.compact !== "string") continue;
+    result.set(String(row.placement_key), {
+      desktopUrl: renditions.desktop,
+      compactUrl: renditions.compact,
+      posterUrl: metadata.posterUrl,
+      focalByViewport: row.focal_by_viewport as VideoBackground["focalByViewport"],
+      scaleByViewport: row.scale_by_viewport as VideoBackground["scaleByViewport"],
+    });
+  }
+  return result;
+}
+
 export async function readHomePatch(db: ReadDatabase): Promise<HomePatch | null> {
   const [homeRow] = await db.query(`
     SELECT pages.seo_seo_title, pages.seo_seo_description, pages.home_hero_eyebrow, pages.home_hero_title,
@@ -365,6 +390,7 @@ export async function readHomePatch(db: ReadDatabase): Promise<HomePatch | null>
   `);
 
   if (!homeRow) return null;
+  const videos = await readPageVideoBackgrounds(db, "home");
   const focals = await readPageImageFocals(db, "home");
   const withFocal = (key: string, x: string, y: string, viewport: string, assetId: unknown) => {
     const focal = focals.get(key);
@@ -381,6 +407,10 @@ export async function readHomePatch(db: ReadDatabase): Promise<HomePatch | null>
   } as Parameters<typeof mapHomePatch>[0]);
   const frames = (await readPublishedShopCampaignFrames(db)) ?? [];
   if (frames.length > 0) home.shopCampaign = { ...home.shopCampaign, frames };
+  home.hero.video = videos.get("hero");
+  home.shopCampaign = { ...home.shopCampaign, video: videos.get("shopCampaign") };
+  if (home.expertise) home.expertise.video = videos.get("expertise");
+  if (home.branding) home.branding.video = videos.get("branding");
   return home;
 }
 
@@ -420,6 +450,7 @@ export async function readShopHomePatch(db: ReadDatabase): Promise<ShopHomePatch
     WHERE pages.key = 'shop-home' AND pages.status = 'published'
   `);
   if (!row) return null;
+  const videos = await readPageVideoBackgrounds(db, "shop-home");
   const parentId = row.id;
   const [carousel, catalogTiles, vehicles, orderSteps, focals] = await Promise.all([
     db.query(
@@ -493,13 +524,15 @@ export async function readShopHomePatch(db: ReadDatabase): Promise<ShopHomePatch
       } : {}),
     } : tile;
   });
-  return mapShopHomePatch({
+  const page = mapShopHomePatch({
     row: row as Parameters<typeof mapShopHomePatch>[0]["row"],
     carousel: carousel as Parameters<typeof mapShopHomePatch>[0]["carousel"],
     vehicles: vehicles as Parameters<typeof mapShopHomePatch>[0]["vehicles"],
     orderSteps,
     catalogTiles: catalogTilesWithFocals as Parameters<typeof mapShopHomePatch>[0]["catalogTiles"],
   });
+  page.hero.video = videos.get("hero");
+  return page;
 }
 
 export async function readArticles(db: ReadDatabase): Promise<CmsArticle[]> {

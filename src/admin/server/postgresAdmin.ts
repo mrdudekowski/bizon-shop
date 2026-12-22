@@ -51,11 +51,12 @@ import type {
   TireModelListItem,
   TireModelRecord,
   TireSizeDraft,
+  VideoPlacement,
   WheelModelDraft,
   WheelTypeDraft,
   WheelVariantDraft,
 } from "../domain/types";
-import { PAGE_KEYS } from "../domain/types";
+import { FOCAL_VIEWPORTS, PAGE_KEYS } from "../domain/types";
 import { canEditorPerform, type EditorAction } from "../domain/editorPermissions";
 import {
   cancelOverlappingPacks,
@@ -841,6 +842,14 @@ async function mapPage(row: Row): Promise<PageDraft> {
   const key = str(row.key) as PageKey;
   const seoTitle = str(row.seo_seo_title);
   const seoDescription = str(row.seo_seo_description);
+  const videoRows = key === "home" || key === "shop-home"
+    ? await query("SELECT placement_key, media_id::text AS asset_id, focal_by_viewport, scale_by_viewport FROM cms_page_video_placements WHERE page_key = $1", [key])
+    : [];
+  const videos = new Map(videoRows.map((video) => [str(video.placement_key), {
+    assetId: str(video.asset_id),
+    focalByViewport: video.focal_by_viewport as VideoPlacement["focalByViewport"],
+    scaleByViewport: video.scale_by_viewport as VideoPlacement["scaleByViewport"],
+  }]));
   const recoveryCarousel = key === "delivery"
     ? await query("SELECT id, title, alt, image_id FROM pages_recovery_carousel_slides WHERE _parent_id=$1 ORDER BY _order, id", [row.id])
     : null;
@@ -852,6 +861,7 @@ async function mapPage(row: Row): Promise<PageDraft> {
       hero: {
         ...section(row.home_hero_eyebrow, row.home_hero_title, row.home_hero_lead),
         image: placement(row.home_hero_image_id, str(row.home_hero_image_alt)),
+        ...(videos.has("hero") ? { video: videos.get("hero") } : {}),
         primaryCta: { label: str(row.home_hero_primary_cta_label), href: str(row.home_hero_primary_cta_href) },
         secondaryCta: { label: str(row.home_hero_secondary_cta_label), href: str(row.home_hero_secondary_cta_href) },
         metricLabel: str(row.home_hero_metric_label),
@@ -861,6 +871,7 @@ async function mapPage(row: Row): Promise<PageDraft> {
       expertise: {
         ...section(row.home_expertise_eyebrow, row.home_expertise_title, row.home_expertise_lead),
         image: placement(row.home_expertise_image_id, str(row.home_expertise_image_alt)),
+        ...(videos.has("expertise") ? { video: videos.get("expertise") } : {}),
         cta: { label: str(row.home_expertise_cta_label), href: str(row.home_expertise_cta_href) },
       },
       branding: {
@@ -870,10 +881,12 @@ async function mapPage(row: Row): Promise<PageDraft> {
         afterCaption: str(row.home_branding_after_caption),
         beforeImage: placement(row.home_branding_before_image_id, str(row.home_branding_before_image_alt)),
         afterImage: placement(row.home_branding_after_image_id, str(row.home_branding_after_image_alt)),
+        ...(videos.has("branding") ? { video: videos.get("branding") } : {}),
       },
       shopCampaign: {
         ...section(row.home_shop_campaign_eyebrow, row.home_shop_campaign_title, row.home_shop_campaign_lead),
         image: placement(row.home_shop_campaign_image_id, str(row.home_shop_campaign_image_alt)),
+        ...(videos.has("shopCampaign") ? { video: videos.get("shopCampaign") } : {}),
         cta: { label: str(row.home_shop_campaign_cta_label), href: str(row.home_shop_campaign_cta_href) },
       },
     };
@@ -895,6 +908,7 @@ async function mapPage(row: Row): Promise<PageDraft> {
       hero: {
         ...section(row.shop_hero_eyebrow, row.shop_hero_title, row.shop_hero_lead),
         image: placement(row.shop_hero_image_id, str(row.shop_hero_image_alt)),
+        ...(videos.has("hero") ? { video: videos.get("hero") } : {}),
         cta: { label: str(row.shop_hero_cta_label), href: str(row.shop_hero_cta_href) },
       },
       wheelsIntro: {
@@ -1672,6 +1686,7 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
           COALESCE(staged.mime_type, media.mime_type) AS mime_type,
           COALESCE(staged.url, media.url) AS url,
           COALESCE(staged.created_at, media.created_at) AS created_at,
+          media.video_status, media.video_metadata,
           (staged.id IS NOT NULL) AS replacement_pending
          FROM media
          LEFT JOIN cms_media_replacements AS pending ON pending.target_media_id = media.id
@@ -1740,6 +1755,8 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
           usages,
           usedBy: [...new Set(usedBy)],
           replacementPending: row.replacement_pending === true,
+          ...(row.video_status ? { videoStatus: str(row.video_status) as "uploading" | "processing" | "ready" | "failed" } : {}),
+          ...(row.video_metadata && typeof row.video_metadata === "object" ? { videoMetadata: row.video_metadata } : {}),
         });
       }
       return result;
@@ -1759,10 +1776,13 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
     async deleteAsset(id) {
       requirePermission("delete");
       await query("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");
-      const mediaRows = await query("SELECT object_key, filename, title, mime_type FROM media WHERE id = $1 FOR UPDATE", [Number(id)]);
+      const mediaRows = await query("SELECT object_key, filename, title, mime_type, video_status FROM media WHERE id = $1 FOR UPDATE", [Number(id)]);
       if (mediaRows.length === 0) return;
       const objectKey = str(mediaRows[0].object_key);
       if (!objectKey) throw new AdminClientError("media_storage_key_missing");
+      const objectKeys = str(mediaRows[0].mime_type) === "video/mp4"
+        ? [objectKey, `${objectKey.slice(0, objectKey.lastIndexOf("/"))}/1080.mp4`, `${objectKey.slice(0, objectKey.lastIndexOf("/"))}/720.mp4`, `${objectKey.slice(0, objectKey.lastIndexOf("/"))}/poster.webp`]
+        : [objectKey];
       await removePendingMediaReplacement(
         query,
         id,
@@ -1770,11 +1790,11 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
         async (key) => getObjectStore().delete({ key }),
       );
       await unlinkStoredMediaReferences(query, id);
-      await query(
+      for (const key of objectKeys) await query(
         `INSERT INTO cms_media_cleanup (object_key, reason)
          VALUES ($1, 'media_delete_requested')
          ON CONFLICT (object_key) DO UPDATE SET reason = EXCLUDED.reason`,
-        [objectKey],
+        [key],
       );
       await query("DELETE FROM media WHERE id = $1", [Number(id)]);
       await query(
@@ -1784,11 +1804,11 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
         [String(id), str(mediaRows[0].title || mediaRows[0].filename), str(mediaRows[0].mime_type), objectKey, actor.id, actor.login],
       );
       afterTransactionCommit(async () => {
-        try {
-          await getObjectStore().delete({ key: objectKey });
-          await query("DELETE FROM cms_media_cleanup WHERE object_key = $1", [objectKey]);
+        for (const key of objectKeys) try {
+          await getObjectStore().delete({ key });
+          await query("DELETE FROM cms_media_cleanup WHERE object_key = $1", [key]);
         } catch {
-          console.error("media.delete_retry_queued", { key: objectKey });
+          console.error("media.delete_retry_queued", { key });
         }
       });
     },
@@ -3225,6 +3245,42 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
   });
 }
 
+async function writePageVideos(draft: PageDraft): Promise<void> {
+  if (draft.id !== "home" && draft.id !== "shop-home") return;
+  const placements: [string, VideoPlacement | null | undefined][] = draft.id === "home"
+    ? [["hero", draft.hero.video], ["shopCampaign", draft.shopCampaign.video], ["expertise", draft.expertise.video], ["branding", draft.branding.video]]
+    : [["hero", draft.hero.video]];
+  const chosen = placements.filter((item): item is [string, VideoPlacement] => Boolean(item[1]));
+  const ids = chosen.map(([, video]) => Number(video.assetId));
+  if (ids.some((id) => !Number.isSafeInteger(id) || id <= 0)) throw new AdminClientError("publish_blocked");
+  if (ids.length > 0) {
+    const assets = await query("SELECT id, video_metadata FROM media WHERE id = ANY($1::int[]) AND mime_type = 'video/mp4' AND video_status = 'ready' FOR SHARE", [ids]);
+    if (assets.length !== new Set(ids).size || assets.some((asset) => {
+      const metadata = asset.video_metadata as Record<string, unknown> | null;
+      const renditions = metadata?.renditions as Record<string, unknown> | undefined;
+      return typeof metadata?.posterUrl !== "string" || typeof renditions?.desktop !== "string" || typeof renditions?.compact !== "string";
+    })) throw new AdminClientError("publish_blocked");
+  }
+  await query("DELETE FROM cms_page_video_placements WHERE page_key = $1", [draft.id]);
+  for (const [placementKey, video] of chosen) {
+    const focal = Object.fromEntries(FOCAL_VIEWPORTS.map((viewport) => {
+      const point = video.focalByViewport?.[viewport] ?? { x: .5, y: .5 };
+      if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) throw new AdminClientError("publish_blocked");
+      return [viewport, { x: Math.min(1, Math.max(0, point.x)), y: Math.min(1, Math.max(0, point.y)) }];
+    }));
+    const scale = Object.fromEntries(FOCAL_VIEWPORTS.map((viewport) => {
+      const value = video.scaleByViewport?.[viewport] ?? 1;
+      if (!Number.isFinite(value)) throw new AdminClientError("publish_blocked");
+      return [viewport, Math.min(3, Math.max(1, value))];
+    }));
+    await query(
+      `INSERT INTO cms_page_video_placements (page_key, placement_key, media_id, focal_by_viewport, scale_by_viewport)
+       VALUES ($1, $2, $3, $4::jsonb, $5::jsonb)`,
+      [draft.id, placementKey, Number(video.assetId), JSON.stringify(focal), JSON.stringify(scale)],
+    );
+  }
+}
+
 async function writePage(draft: PageDraft) {
   if (draft.id === "home") {
     await query(
@@ -3293,6 +3349,7 @@ async function writePage(draft: PageDraft) {
         draft.branding.afterImage?.alt ?? "",
       ],
     );
+    await writePageVideos(draft);
     return;
   }
   if (draft.id === "shop-home") {
@@ -3343,6 +3400,7 @@ async function writePage(draft: PageDraft) {
         [slide.id, slide.parentId, slide.order, slide.title, slide.alt, slide.imageId],
       );
     }
+    await writePageVideos(draft);
     return;
   }
   if (EDITORIAL_STUB_PAGE_KEYS.has(draft.id)) {

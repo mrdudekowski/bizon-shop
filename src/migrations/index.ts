@@ -38,6 +38,8 @@ import { requestSourceFormBizonCenterMigration } from "./0046-request-source-for
 import { recoveryCarouselMigration } from "./0047-recovery-carousel";
 import { bizonCenterTemporaryCopyMigration } from "./0048-bizon-center-temporary-copy";
 import { tireIqCategoriesMigration } from "./0049-tire-iq-categories";
+import { videoMediaUploadMigration } from "./0050-video-media-upload";
+import { pageVideoPlacementsMigration } from "./0051-page-video-placements";
 import type { Migration } from "../migrationRunner";
 import { cmsEditorSchemaMigration } from "./0001-cms-editor-schema";
 import { shopCategoryCarouselMigration } from "./0002-shop-category-carousel";
@@ -99,6 +101,8 @@ export const MIGRATIONS: readonly Migration[] = [
   recoveryCarouselMigration,
   bizonCenterTemporaryCopyMigration,
   tireIqCategoriesMigration,
+  videoMediaUploadMigration,
+  pageVideoPlacementsMigration,
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS.at(-1)?.version ?? "0";

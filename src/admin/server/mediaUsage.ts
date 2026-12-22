@@ -232,6 +232,22 @@ export const mediaUsageSql = `
     FROM products_variants_rels AS rels JOIN products_variants AS variants ON variants.id = rels.parent_id
       JOIN products ON products.id = variants._parent_id JOIN shop_categories ON shop_categories.id = products.shop_category_id
     WHERE rels.media_id = ANY($1::int[]) AND rels.path = 'image'
+    UNION ALL
+    SELECT video.media_id, 'cms_page_video_placements|' || video.page_key || '|' || video.placement_key,
+      CASE WHEN video.page_key = 'shop-home' THEN 'shop' ELSE 'home' END,
+      CASE WHEN video.page_key = 'shop-home' THEN 'Bizon Shop' ELSE 'Главная BIZON' END,
+      video.page_key, CASE WHEN video.page_key = 'shop-home' THEN 'Главная BIZON Shop' ELSE 'Главная BIZON' END,
+      video.placement_key, CASE video.placement_key
+        WHEN 'hero' THEN 'Hero → видео'
+        WHEN 'shopCampaign' THEN 'Баннер BIZON Shop → видео'
+        WHEN 'expertise' THEN 'Баннер TIRE IQ → видео'
+        WHEN 'branding' THEN 'Баннер BRANDING → видео'
+        ELSE 'Видео'
+      END,
+      CASE WHEN pages.status = 'published' THEN 'published' ELSE 'hidden' END,
+      false, NULL::text, false, NULL::text
+    FROM cms_page_video_placements AS video JOIN pages ON pages.key = video.page_key
+    WHERE video.media_id = ANY($1::int[])
   )
   SELECT * FROM usages
 `;

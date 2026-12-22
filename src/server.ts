@@ -44,6 +44,8 @@ import {
   storeRequestAttachment,
 } from "./requestAttachment";
 import { getObjectStore } from "./storage/objectStore";
+import { abortVideoUpload, beginVideoUpload, completeVideoUpload, VideoUploadError } from "./storage/videoUpload";
+import { startVideoMediaWorker } from "./videoMediaWorker";
 import { checkRateLimit, trustedClientAddress } from "./security/rateLimit";
 import { getStaticSiteDeployStatus, isSiteAffectingPublicationMethod, triggerStaticSiteDeploy } from "./deploy/timewebApps";
 import { publishedContentFailureDetails, readPublishedContentRevision, readPublishedContentSnapshot } from "./contentRevision";
@@ -368,6 +370,43 @@ async function handleRequest(
       sendJson(res, 200, { ok: true, result: sessionOf(account) }, originHeaders);
     } catch {
       sendJson(res, 500, { ok: false, code: "storage_unavailable" }, originHeaders);
+    }
+    return;
+  }
+
+  const videoStatusMatch = /^\/v1\/admin\/assets\/video-upload\/([0-9]+)$/.exec(path);
+  if ((method === "POST" && ["/v1/admin/assets/video-upload", "/v1/admin/assets/video-upload/complete", "/v1/admin/assets/video-upload/abort"].includes(path)) || (method === "GET" && videoStatusMatch)) {
+    try {
+      const account = await currentAccount(req);
+      if (account == null) {
+        sendJson(res, 401, { ok: false, code: "unauthorized" }, originHeaders);
+        return;
+      }
+      if (account.role !== "admin" && !account.capabilities.includes("edit_site_pages")) {
+        sendJson(res, 403, { ok: false, code: "forbidden" }, originHeaders);
+        return;
+      }
+      const database = getDatabase();
+      if (videoStatusMatch) {
+        const rows = await database.query("SELECT id, video_status AS status, video_metadata AS metadata FROM media WHERE id = $1", [videoStatusMatch[1]]);
+        if (!rows[0]) {
+          sendJson(res, 404, { ok: false, code: "publish_blocked" }, originHeaders);
+          return;
+        }
+        sendJson(res, 200, { ok: true, result: { assetId: String(rows[0].id), status: rows[0].status ?? "failed", metadata: rows[0].metadata ?? {} } }, originHeaders);
+        return;
+      }
+      const body = await readJson(req) as { name?: unknown; mimeType?: unknown; byteSize?: unknown; sessionId?: unknown; parts?: unknown };
+      const result = path.endsWith("/complete")
+        ? await completeVideoUpload(database, getObjectStore(), { sessionId: body.sessionId, ownerUserId: account.id, parts: body.parts })
+        : path.endsWith("/abort")
+          ? await abortVideoUpload(database.query, getObjectStore(), { sessionId: body.sessionId, ownerUserId: account.id }).then(() => null)
+          : await beginVideoUpload(database.query, getObjectStore(), { ownerUserId: account.id, name: body.name, mimeType: body.mimeType, byteSize: body.byteSize });
+      sendJson(res, 200, { ok: true, result }, originHeaders);
+    } catch (error) {
+      const code = error instanceof VideoUploadError ? error.code : "internal_error";
+      if (!(error instanceof VideoUploadError)) console.error("admin.video_upload_action_failed", { errorClass: error instanceof Error ? error.name : "unknown" });
+      sendJson(res, error instanceof VideoUploadError ? (code === "upload_expired" ? 410 : 400) : 500, { ok: false, code }, originHeaders);
     }
     return;
   }
@@ -1072,6 +1111,7 @@ prepareAuth().then(
   () => {
     console.log("CMS accounts ready");
     startMediaCleanupWorker();
+    startVideoMediaWorker(getDatabase(), getObjectStore());
     startRequestEmailWorker((sql, params) => getDatabase().query(sql, params));
     startRequestTelegramWorker((sql, params) => getDatabase().query(sql, params));
     servers.forEach((server, index) => {

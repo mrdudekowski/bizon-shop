@@ -62,6 +62,8 @@ type HomeRow = {
 };
 
 export type FocalByViewport = Partial<Record<"desktop" | "tablet" | "mobile", { x: number; y: number }>>;
+export type ScaleByViewport = Partial<Record<"desktop" | "tablet" | "mobile", number>>;
+export type VideoBackground = { desktopUrl: string; compactUrl: string; posterUrl: string; focalByViewport: FocalByViewport; scaleByViewport: ScaleByViewport };
 
 type HomeCta = {
   label?: string;
@@ -84,6 +86,7 @@ export type HomePatch = {
     imageFocalX?: number;
     imageFocalY?: number;
     imageFocalByViewport?: FocalByViewport;
+    video?: VideoBackground;
   };
   shopCampaign?: {
     eyebrow?: string;
@@ -94,12 +97,13 @@ export type HomePatch = {
     imageFocalX?: number;
     imageFocalY?: number;
     imageFocalByViewport?: FocalByViewport;
+    video?: VideoBackground;
     frames?: { imageUrl: string; imageAlt: string; imageFocalX?: number; imageFocalY?: number; imageFocalByViewport?: FocalByViewport }[];
     cta?: HomeCta;
   };
   directions?: { eyebrow?: string; title?: string; lead?: string };
-  expertise?: { eyebrow?: string; title?: string; lead?: string; imageUrl?: string | null; imageAlt?: string; imageFocalX?: number; imageFocalY?: number; imageFocalByViewport?: FocalByViewport; cta?: HomeCta };
-  branding?: { eyebrow?: string; title?: string; lead?: string; cta?: HomeCta; beforeCaption?: string; afterCaption?: string; beforeImageUrl?: string | null; beforeImageAlt?: string; beforeImageFocalX?: number; beforeImageFocalY?: number; beforeImageFocalByViewport?: FocalByViewport; afterImageUrl?: string | null; afterImageAlt?: string; afterImageFocalX?: number; afterImageFocalY?: number; afterImageFocalByViewport?: FocalByViewport };
+  expertise?: { eyebrow?: string; title?: string; lead?: string; imageUrl?: string | null; imageAlt?: string; imageFocalX?: number; imageFocalY?: number; imageFocalByViewport?: FocalByViewport; video?: VideoBackground; cta?: HomeCta };
+  branding?: { eyebrow?: string; title?: string; lead?: string; video?: VideoBackground; cta?: HomeCta; beforeCaption?: string; afterCaption?: string; beforeImageUrl?: string | null; beforeImageAlt?: string; beforeImageFocalX?: number; beforeImageFocalY?: number; beforeImageFocalByViewport?: FocalByViewport; afterImageUrl?: string | null; afterImageAlt?: string; afterImageFocalX?: number; afterImageFocalY?: number; afterImageFocalByViewport?: FocalByViewport };
 };
 
 function publicImageUrl(value: string | null | undefined): string | undefined {
@@ -450,6 +454,7 @@ export type ShopHomePatch = {
     lead?: string;
     imageUrl?: string | null;
     imageAlt?: string;
+    video?: VideoBackground;
     cta?: HomeCta;
   };
   wheelsIntro?: {

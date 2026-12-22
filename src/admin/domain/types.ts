@@ -8,6 +8,7 @@ export const FOCAL_VIEWPORTS = ["desktop", "tablet", "mobile"] as const;
 export type FocalViewport = (typeof FOCAL_VIEWPORTS)[number];
 export type FocalPoint = { x: number; y: number };
 export type FocalByViewport = Partial<Record<FocalViewport, FocalPoint>>;
+export type ScaleByViewport = Partial<Record<FocalViewport, number>>;
 
 export type ImagePlacement = {
   assetId: string;
@@ -17,8 +18,11 @@ export type ImagePlacement = {
   focalX: number;
   focalY: number;
   focalByViewport?: FocalByViewport;
+  scaleByViewport?: ScaleByViewport;
   crop: { x: number; y: number; width: number; height: number };
 };
+
+export type VideoPlacement = { assetId: string; focalByViewport?: FocalByViewport; scaleByViewport?: ScaleByViewport };
 
 export type DocumentLink = {
   assetId: string;
@@ -419,21 +423,23 @@ export type HomePageDraft = {
   seoDescription: string;
   hero: PageSectionCopy & {
     image?: ImagePlacement | null;
+    video?: VideoPlacement | null;
     primaryCta: PageCta;
     secondaryCta: PageCta;
     metricLabel: string;
     metricText: string;
   };
   directions: PageSectionCopy;
-  expertise: PageSectionCopy & { image?: ImagePlacement | null; cta: PageCta };
+  expertise: PageSectionCopy & { image?: ImagePlacement | null; video?: VideoPlacement | null; cta: PageCta };
   branding: PageSectionCopy & {
     cta: PageCta;
     beforeCaption: string;
     afterCaption: string;
     beforeImage?: ImagePlacement | null;
     afterImage?: ImagePlacement | null;
+    video?: VideoPlacement | null;
   };
-  shopCampaign: PageSectionCopy & { image?: ImagePlacement | null; frames?: ImagePlacement[]; cta: PageCta };
+  shopCampaign: PageSectionCopy & { image?: ImagePlacement | null; video?: VideoPlacement | null; frames?: ImagePlacement[]; cta: PageCta };
 };
 
 export type ShopHomeCategorySlide = {
@@ -476,7 +482,7 @@ export type ShopHomePageDraft = {
   id: "shop-home";
   seoTitle: string;
   seoDescription: string;
-  hero: PageSectionCopy & { image?: ImagePlacement | null; cta: PageCta };
+  hero: PageSectionCopy & { image?: ImagePlacement | null; video?: VideoPlacement | null; cta: PageCta };
   wheelsIntro: PageSectionCopy & { kicker: string };
   homeCarousel: { diskCaption: string };
   orderSteps: { id: string; title: string; description: string }[];
@@ -545,6 +551,8 @@ export type MediaListItem = {
   usages?: MediaUsageRecord[];
   usedBy: string[];
   replacementPending?: boolean;
+  videoStatus?: "uploading" | "processing" | "ready" | "failed";
+  videoMetadata?: { durationSeconds?: number; width?: number; height?: number; posterUrl?: string; renditions?: { desktop?: string; compact?: string } };
 };
 
 export type MediaDeletionHistoryItem = {
