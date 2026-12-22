@@ -136,6 +136,7 @@ describe("PageHeroImageFields", () => {
       naturalWidth: { value: 800 },
       naturalHeight: { value: 200 },
     });
+    vi.spyOn(shot, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 200, 100));
     vi.spyOn(image, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 200, 100));
     const setPointerCapture = vi.fn();
     Object.assign(drag, { setPointerCapture, hasPointerCapture: () => true });

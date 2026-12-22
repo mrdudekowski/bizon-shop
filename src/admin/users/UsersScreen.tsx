@@ -27,6 +27,7 @@ const CAPABILITY_LABEL: Record<EditorCapability, string> = {
 export function UsersScreen() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const resetDialogRef = useRef<HTMLDialogElement>(null);
+  const permissionsDialogRef = useRef<HTMLDialogElement>(null);
   const [session, setSession] = useState<AdminSession | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [passwordHistory, setPasswordHistory] = useState<PasswordResetHistoryItem[]>([]);
@@ -37,6 +38,9 @@ export function UsersScreen() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [createCapabilities, setCreateCapabilities] = useState<EditorCapability[]>([]);
+  const [permissionUser, setPermissionUser] = useState<AdminUser | null>(null);
+  const [permissionDraft, setPermissionDraft] = useState<EditorCapability[]>([]);
+  const [view, setView] = useState<"users" | "history">("users");
   const [message, setMessage] = useState("");
   const activeAdmins = users.filter((user) => user.role === "admin" && !user.disabled).length;
 
@@ -97,13 +101,27 @@ export function UsersScreen() {
 
   function saveCapabilities(userId: string, capabilities: EditorCapability[]) {
     setMessage("");
-    void browserAdminClient().setUserCapabilities(userId, capabilities).then(reload).catch(showError);
+    void browserAdminClient().setUserCapabilities(userId, capabilities).then(() => {
+      permissionsDialogRef.current?.close();
+      setPermissionUser(null);
+      return reload();
+    }).catch(showError);
+  }
+
+  function openPermissions(user: AdminUser) {
+    setPermissionUser(user);
+    setPermissionDraft(user.capabilities ?? []);
+    permissionsDialogRef.current?.showModal();
   }
 
   return (
     <main className={styles.screen}>
-      <div className={styles.pageHead}><div><h1>Пользователи</h1><p className="subheading">Управление доступом к редактору BIZON.</p></div><button className="primary" type="button" onClick={openCreate}><Icon name="plus" size={18}/> Добавить пользователя</button></div>
+      <div className={styles.pageHead}><div><h1>{view === "users" ? "Пользователи" : "История сбросов пароля"}</h1><p className="subheading">Управление доступом к редактору BIZON.</p></div>{view === "users" ? <button className="primary" type="button" onClick={openCreate}><Icon name="plus" size={18}/> Добавить пользователя</button> : null}</div>
       {message ? <p role="status">{message}</p> : null}
+      <div className={styles.viewTabs} role="tablist" aria-label="Раздел пользователей">
+        <button type="button" role="tab" aria-selected={view === "users"} onClick={() => setView("users")}>Пользователи <span>{users.length}</span></button>
+        <button type="button" role="tab" aria-selected={view === "history"} onClick={() => setView("history")}>История сбросов <span>{passwordHistory.length}</span></button>
+      </div>
       <dialog ref={dialogRef} className={styles.dialog}>
       <form
         className={styles.form}
@@ -200,6 +218,17 @@ export function UsersScreen() {
           <div className={styles.actions}><button type="button" className="ghost" onClick={() => resetDialogRef.current?.close()}>Отмена</button><button className="primary" type="submit">Сохранить новый пароль</button></div>
         </form>
       </dialog>
+      <dialog ref={permissionsDialogRef} className={styles.dialog}>
+        <form className={styles.form} onSubmit={(event) => { event.preventDefault(); if (permissionUser) saveCapabilities(permissionUser.id, permissionDraft); }}>
+          <h2>Права: {permissionUser?.login}</h2>
+          <fieldset className={styles.capabilitySet}>
+            <legend>Доступ редактора</legend>
+            {(Object.keys(CAPABILITY_LABEL) as EditorCapability[]).map((capability) => <label key={capability}><input type="checkbox" checked={permissionDraft.includes(capability)} onChange={(event) => setPermissionDraft(toggleCapability(permissionDraft, capability, event.target.checked))}/>{CAPABILITY_LABEL[capability]}</label>)}
+          </fieldset>
+          <div className={styles.actions}><button type="button" className="ghost" onClick={() => permissionsDialogRef.current?.close()}>Отмена</button><button className="primary" type="submit">Сохранить права</button></div>
+        </form>
+      </dialog>
+      {view === "users" ? <>
       <ul className={styles.userList}>
         {users.map((user) => (
           <li className={styles.userRow} key={user.id}>
@@ -229,21 +258,7 @@ export function UsersScreen() {
               <option value="admin">Администратор</option>
             </select>
             </label>
-            {user.role === "admin" ? <p className={styles.fullAccess}>Полный доступ</p> : user.role === "editor" ? (
-              <fieldset className={styles.capabilitySet} disabled={user.disabled}>
-                <legend>Права</legend>
-                {(Object.keys(CAPABILITY_LABEL) as EditorCapability[]).map((capability) => (
-                  <label key={capability}>
-                    <input
-                      type="checkbox"
-                      checked={(user.capabilities ?? []).includes(capability)}
-                      onChange={(event) => saveCapabilities(user.id, toggleCapability(user.capabilities ?? [], capability, event.target.checked))}
-                    />
-                    {CAPABILITY_LABEL[capability]}
-                  </label>
-                ))}
-              </fieldset>
-            ) : <p className={styles.hint}>{user.role === "sales_manager" ? "Доступ к заявкам клиентов" : "Доступ к разделам контента пока не предоставлен; заявки и пользователи скрыты"}</p>}
+            {user.role === "admin" ? <p className={styles.fullAccess}>Полный доступ</p> : user.role === "editor" ? <button type="button" className="ghost" disabled={user.disabled} onClick={() => openPermissions(user)}>Настроить права</button> : <p className={styles.hint}>{user.role === "sales_manager" ? "Доступ к заявкам клиентов" : "Доступ к разделам контента пока не предоставлен; заявки и пользователи скрыты"}</p>}
             <span className={user.disabled ? styles.badge : styles.badgeOnSite}>{user.disabled ? "Отключён" : "Активен"}</span>
             <div className={styles.userActions}>
               {user.login !== session.login ? <button type="button" className="ghost" onClick={() => openPasswordReset(user)}>Сбросить пароль</button> : <span className={styles.hint}>Сбросить пароль может другой администратор</span>}
@@ -264,8 +279,9 @@ export function UsersScreen() {
           </li>
         ))}
       </ul>
-      <section aria-labelledby="password-history-heading">
-        <h2 id="password-history-heading">История сбросов пароля</h2>
+      <div className={styles.tableFoot}>{users.filter((user) => !user.disabled).length} активных из {users.length}</div>
+      </> : <section aria-labelledby="password-history-heading">
+        <h2 id="password-history-heading" className={styles.srOnly}>История сбросов пароля</h2>
         {passwordHistory.length === 0 ? <p className={styles.hint}>Сбросов пока не было</p> : (
           <ul className={styles.userList}>
             {passwordHistory.map((entry) => (
@@ -277,8 +293,7 @@ export function UsersScreen() {
             ))}
           </ul>
         )}
-      </section>
-      <div className={styles.tableFoot}>{users.filter((user) => !user.disabled).length} активных из {users.length}</div>
+      </section>}
     </main>
   );
 }

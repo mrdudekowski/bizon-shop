@@ -57,6 +57,7 @@ describe("saved publication drafts", () => {
     render(createElement(SavedDraftList, { drafts: [newDraft], onUpdated: vi.fn() }));
 
     expect(screen.getByText(/новая карточка/)).toBeTruthy();
+    await user.click(screen.getByText("Ещё"));
     await user.click(screen.getByRole("button", { name: "Отменить черновик" }));
     expect(screen.getByRole("dialog").textContent).toContain("будут удалены");
     await user.click(screen.getByRole("button", { name: "Восстановить" }));

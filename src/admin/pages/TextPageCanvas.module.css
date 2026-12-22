@@ -88,8 +88,8 @@
 }
 
 .recoverySlideActions button {
-  min-width: 40px;
-  min-height: 40px;
+  min-width: 44px;
+  min-height: 44px;
   border: 1px solid var(--line, #e4e4e4);
   border-radius: 8px;
   background: var(--surface, #fff);
@@ -97,6 +97,7 @@
   font: inherit;
   cursor: pointer;
 }
+.recoverySlideActions button:has(svg) { display: inline-grid; width: 44px; place-items: center; padding: 0; }
 
 .recoverySlideActions button:disabled {
   cursor: not-allowed;

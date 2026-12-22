@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -409,6 +409,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
       : []),
   ];
   const { primary, more } = splitNav(items);
+  const navGroups = [
+    { label: "Каталог", items: items.filter((item) => ["/", "/wheels", "/shop"].includes(item.href)) },
+    { label: "Контент", items: items.filter((item) => ["/pages", "/materials/", "/media"].includes(item.href)) },
+    { label: "Работа", items: items.filter((item) => ["/requests", "/publications"].includes(item.href)) },
+    { label: "Система", items: items.filter((item) => item.href === "/users") },
+  ].filter((group) => group.items.length > 0);
 
   return (
     <div className={styles.shell}>
@@ -427,13 +433,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
               />
             </Link>
           </div>
-          {items.map((item) => (
+          {navGroups.map((group) => <Fragment key={group.label}>
+            <span className={styles.navGroupLabel}>{group.label}</span>
+            {group.items.map((item) => (
             <Link key={item.href} href={item.href} title={item.label} aria-label={item.href === "/requests" && newRequestCount != null && newRequestCount > 0 ? `${item.label}, ${newRequestCount} новых` : item.label} aria-current={isNavCurrent(pathname, item.href) ? "page" : undefined}>
               <Icon name={item.icon} />
               <span>{item.label}</span>
               {item.href === "/requests" && newRequestCount != null && newRequestCount > 0 ? <span className={styles.requestBadge} aria-hidden="true">{newRequestCount}</span> : null}
             </Link>
-          ))}
+            ))}
+          </Fragment>)}
           <div className={styles.sidebarBottom}>
             <div className={styles.roles}>
               <span className={styles.avatar}><Icon name="users" size={18} /></span>

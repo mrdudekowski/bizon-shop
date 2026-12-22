@@ -33,7 +33,7 @@ export function ShopProductList() {
   const [shopTileIconIds, setShopTileIconIds] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const { view, setView } = useCatalogView("shop-categories", categories.length);
+  const { view, setView } = useCatalogView("shop-categories", categories.length, "list");
 
   async function reload() {
     setError("");

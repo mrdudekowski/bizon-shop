@@ -30,9 +30,12 @@ describe("publication list saved drafts", () => {
     render(createElement(PublicationList));
 
     expect(await screen.findByRole("heading", { name: "Черновики (1)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Требует решения" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText("BIZON D930")).toBeTruthy();
     await user.selectOptions(screen.getByLabelText("Статус"), "drafts");
     expect(screen.getByRole("heading", { name: "Черновики (1)" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "История" }));
+    expect(screen.queryByRole("heading", { name: "Черновики (1)" })).toBeNull();
   });
 
   it("shows a load error instead of presenting an API failure as an empty queue", async () => {

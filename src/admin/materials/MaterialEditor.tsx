@@ -119,6 +119,13 @@ export function MaterialEditor({ id }: { id: string }) {
       <section className={styles.section}>
         <h2>Карточка</h2>
         <label>
+          Категория Tire IQ
+          <select value={draft.categoryId ?? ""} onChange={(event) => patch({ categoryId: event.target.value || null })}>
+            <option value="">Выберите категорию</option>
+            {categories.map((category) => <option key={category.id} value={category.id}>{category.name}{category.status === "draft" ? " — черновик" : ""}</option>)}
+          </select>
+        </label>
+        <label>
           Название
           <input value={draft.title} onChange={(event) => patch({ title: event.target.value })} />
         </label>
@@ -134,13 +141,6 @@ export function MaterialEditor({ id }: { id: string }) {
         <label>
           <input type="checkbox" checked={draft.showInMenu} onChange={(event) => patch({ showInMenu: event.target.checked })} />
           Показывать в меню
-        </label>
-        <label>
-          Категория Tire IQ
-          <select value={draft.categoryId ?? ""} onChange={(event) => patch({ categoryId: event.target.value || null })}>
-            <option value="">Выберите категорию</option>
-            {categories.map((category) => <option key={category.id} value={category.id}>{category.name}{category.status === "draft" ? " — черновик" : ""}</option>)}
-          </select>
         </label>
       </section>
       <section className={styles.section}>

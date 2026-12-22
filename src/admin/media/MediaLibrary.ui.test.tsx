@@ -15,6 +15,17 @@ afterEach(() => {
 });
 
 describe("media library usage and deletion controls", () => {
+  it("shows a load error instead of an empty library when the API fails", async () => {
+    mockState.client = {
+      getSession: vi.fn().mockResolvedValue({ login: "admin", role: "admin", capabilities: [] }),
+      listAssets: vi.fn().mockRejectedValue(new Error("offline")),
+      listMediaDeletionHistory: vi.fn().mockResolvedValue([]),
+    };
+    render(createElement(MediaLibrary));
+
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "Не удалось загрузить файлы. Проверьте соединение и обновите страницу.");
+    expect(screen.queryByText("Загруженных файлов пока нет.")).toBeNull();
+  });
   it("filters by actual usage with a cascading page and placement selector and detaches only the chosen link", async () => {
     const user = userEvent.setup();
     const usage = (id: string, pageKey: string, pageLabel: string, placementKey: string, placementLabel: string) => ({
@@ -45,6 +56,9 @@ describe("media library usage and deletion controls", () => {
     render(createElement(MediaLibrary));
 
     await screen.findByText("shared.jpg");
+    expect(screen.getByText("Дополнительные фильтры").closest("details")?.open).toBe(false);
+    expect(screen.getByText("Размещения (2)").closest("details")?.open).toBe(false);
+    await user.click(screen.getByText("Дополнительные фильтры"));
     const topLevel = screen.getByLabelText("Страница / раздел");
     await user.selectOptions(topLevel, "shop");
     await user.selectOptions(screen.getByLabelText("Вложенная страница"), "shop-home");
@@ -54,6 +68,8 @@ describe("media library usage and deletion controls", () => {
     expect(screen.queryByText("free.jpg")).toBeNull();
 
     vi.spyOn(window, "confirm").mockReturnValue(true);
+    await user.click(screen.getByText("Размещения (2)"));
+    expect(screen.getByText("Размещения (2)").closest("details")?.open).toBe(true);
     await user.click(screen.getAllByRole("button", { name: "Отвязать" })[0]!);
     expect(detachAssetUsage).toHaveBeenCalledWith("asset-shared", "shop-home");
     await user.selectOptions(topLevel, "");

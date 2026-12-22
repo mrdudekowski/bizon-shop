@@ -2,6 +2,7 @@
 
 import { BlockNav, useAdminRole, useAdminSession } from "@/admin/ui/DocumentUI";
 import { DocumentReviewFooter } from "@/admin/ui/DocumentReviewFooter";
+import { Icon } from "@/admin/ui/Icon";
 import { AdminLoading } from "@/admin/ui/AdminLoading";
 import { SectionAccessNotice } from "@/admin/ui/SectionAccessNotice";
 import { canEditorPerform } from "@/admin/domain/editorPermissions";
@@ -363,8 +364,8 @@ function StubFields({
               <button type="button" className={styles.editorialSummary} aria-expanded={openPointId === feature.id} onClick={() => setOpenPointId(openPointId === feature.id ? null : feature.id)}>
                 {feature.title.trim() || "Без заголовка"}
               </button>
-              <button type="button" aria-label="Поднять пункт" disabled={index === 0} onClick={() => onChange({ ...draft, features: moveItem(draft.features ?? [], index, -1) })}>Выше</button>
-              <button type="button" aria-label="Опустить пункт" disabled={index === (draft.features ?? []).length - 1} onClick={() => onChange({ ...draft, features: moveItem(draft.features ?? [], index, 1) })}>Ниже</button>
+              <button type="button" aria-label={`Поднять пункт ${index + 1}`} title="Поднять пункт" disabled={index === 0} onClick={() => onChange({ ...draft, features: moveItem(draft.features ?? [], index, -1) })}><Icon name="up" size={18} /></button>
+              <button type="button" aria-label={`Опустить пункт ${index + 1}`} title="Опустить пункт" disabled={index === (draft.features ?? []).length - 1} onClick={() => onChange({ ...draft, features: moveItem(draft.features ?? [], index, 1) })}><Icon name="down" size={18} /></button>
               {openPointId === feature.id ? (
                 <div className={styles.editorialBody}>
                   <label>Заголовок пункта<input value={feature.title} onChange={(event) => onChange({ ...draft, features: draft.features!.map((item, itemIndex) => itemIndex === index ? { ...item, title: event.target.value } : item) })} /></label>
@@ -399,8 +400,8 @@ function StubFields({
               <button type="button" className={styles.editorialSummary} aria-expanded={openSectionId === section.id} onClick={() => setOpenSectionId(openSectionId === section.id ? null : section.id)}>
                 {section.heading.trim() || "Без заголовка"}
               </button>
-              <button type="button" aria-label="Поднять раздел" disabled={index === 0} onClick={() => onChange({ ...draft, sections: moveItem(draft.sections ?? [], index, -1) })}>Выше</button>
-              <button type="button" aria-label="Опустить раздел" disabled={index === (draft.sections ?? []).length - 1} onClick={() => onChange({ ...draft, sections: moveItem(draft.sections ?? [], index, 1) })}>Ниже</button>
+              <button type="button" aria-label={`Поднять раздел ${index + 1}`} title="Поднять раздел" disabled={index === 0} onClick={() => onChange({ ...draft, sections: moveItem(draft.sections ?? [], index, -1) })}><Icon name="up" size={18} /></button>
+              <button type="button" aria-label={`Опустить раздел ${index + 1}`} title="Опустить раздел" disabled={index === (draft.sections ?? []).length - 1} onClick={() => onChange({ ...draft, sections: moveItem(draft.sections ?? [], index, 1) })}><Icon name="down" size={18} /></button>
               {openSectionId === section.id ? (
                 <div className={styles.editorialBody}>
                   <label>Заголовок раздела<input value={section.heading} onChange={(event) => onChange({ ...draft, sections: draft.sections!.map((item, itemIndex) => itemIndex === index ? { ...item, heading: event.target.value } : item) })} /></label>
@@ -927,25 +928,25 @@ export function PageEditor({ pageKey }: { pageKey: PageKey }) {
     }
   }
 
+  const searchFields = isTextCanvasPage(draft.id) ? null : (
+    <section className={styles.section}>
+      <h2>Для поиска</h2>
+      <label>
+        Заголовок страницы в поиске
+        <input value={draft.seoTitle} onChange={(event) => setDraft({ ...draft, seoTitle: event.target.value })} />
+      </label>
+      <label>
+        Описание страницы в поиске
+        <textarea value={draft.seoDescription} onChange={(event) => setDraft({ ...draft, seoDescription: event.target.value })} />
+      </label>
+    </section>
+  );
+
   return (
     <main className="document" data-unsaved={dirty ? "true" : undefined}>
       <Link className="backLink" href="/pages">← Назад к страницам</Link>
       <h1>{PAGE_LABELS[pageKey]}</h1>
       {draft.id === "home" || draft.id === "shop-home" ? <BlockNav /> : null}
-      {isTextCanvasPage(draft.id) ? null : (
-        <section className={styles.section}>
-          <h2>Для поиска</h2>
-          <label>
-            Заголовок страницы в поиске
-            <input value={draft.seoTitle} onChange={(event) => setDraft({ ...draft, seoTitle: event.target.value })} />
-          </label>
-          <label>
-            Описание страницы в поиске
-            <textarea value={draft.seoDescription} onChange={(event) => setDraft({ ...draft, seoDescription: event.target.value })} />
-          </label>
-        </section>
-      )}
-
       {draft.id === "home" ? (
         <HomeFields draft={draft} onChange={setDraft} />
       ) : draft.id === "shop-home" ? (
@@ -967,6 +968,7 @@ export function PageEditor({ pageKey }: { pageKey: PageKey }) {
       ) : (
         <StubFields draft={draft} onChange={setDraft} />
       )}
+      {searchFields}
 
       {draft.id === "privacy-policy" && legal ? (
         <LegalRequisitesFields value={legal} onChange={setLegal} />

@@ -140,7 +140,9 @@ export function RequestsList() {
   const visibleRequests = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("ru-RU");
     return requests.filter((req) => {
-      if (statusFilter && req.status !== statusFilter) return false;
+      if (statusFilter === "in_work") {
+        if (req.status !== "in_progress" && req.status !== "contacted" && req.status !== "qualified") return false;
+      } else if (statusFilter && req.status !== statusFilter) return false;
       if (sourceFilter && req.sourceForm !== sourceFilter) return false;
       if (!query) return true;
       const haystack = [
@@ -177,14 +179,16 @@ export function RequestsList() {
           <h1>Заявки</h1>
           <p>Обращения клиентов, заявки из корзины шин и заказы BIZON Shop.</p>
         </div>
-        <div className={styles.counters}>
-          <span className={styles.counter}>Всего: {counts.total}</span>
-          <span className={styles.counter}>Новые: {counts.newCount}</span>
-          <span className={styles.counter}>В работе: {counts.inProgressCount}</span>
-        </div>
+        <span className={styles.counter}>Всего: {counts.total}</span>
       </header>
 
       {error ? <p role="alert">{error}</p> : null}
+
+      <div className={styles.presets} aria-label="Режим списка заявок">
+        {([ ["new", `Новые (${counts.newCount})`], ["in_work", `В работе (${counts.inProgressCount})`], ["", "Все"] ] as const).map(([value, label]) => (
+          <button key={value} type="button" aria-pressed={statusFilter === value} onClick={() => setStatusFilter(value)}>{label}</button>
+        ))}
+      </div>
 
       <div className={styles.filters} aria-label="Фильтры заявок">
         <label>
@@ -200,6 +204,7 @@ export function RequestsList() {
           Статус заявки
           <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
             <option value="">Все статусы</option>
+            <option value="in_work">В работе и в контакте</option>
             {STATUS_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
@@ -222,7 +227,7 @@ export function RequestsList() {
 
       {loading ? (
         <AdminLoading label="Загружаем заявки…" />
-      ) : visibleRequests.length === 0 ? (
+      ) : error && requests.length === 0 ? null : visibleRequests.length === 0 ? (
         <p className={styles.empty}>
           {requests.length === 0
             ? "Поступивших заявок пока нет. Все отправленные с сайта формы и корзины автоматически появятся здесь."
@@ -237,12 +242,12 @@ export function RequestsList() {
                   <h2>
                     #{req.id} · {req.name || "Без имени"}
                   </h2>
+                  <a className={styles.quickPhone} href={`tel:${req.phone}`}>{req.phone}</a>
                   <div className={styles.meta}>
                     <span className={styles.sourceBadge}>{formatSource(req.sourceForm)}</span>
                     <time dateTime={req.createdAt}>
                       {req.createdAt ? new Date(req.createdAt).toLocaleString("ru-RU") : ""}
                     </time>
-                    {req.sourcePage ? <span>Страница: {req.sourcePage}</span> : null}
                   </div>
                 </div>
                 <label className={styles.statusControl}>
@@ -262,13 +267,11 @@ export function RequestsList() {
                 </label>
               </div>
 
+              <details className={styles.requestDetails}>
+                <summary>Подробности{req.items.length > 0 ? ` · ${req.items.length} поз.` : ""}</summary>
+                <div className={styles.requestDetailsBody}>
+              {req.sourcePage ? <p className={styles.sourcePage}>Страница: {req.sourcePage}</p> : null}
               <dl className={styles.contactsGrid}>
-                <div>
-                  <dt>Телефон</dt>
-                  <dd>
-                    <a href={`tel:${req.phone}`}>{req.phone}</a>
-                  </dd>
-                </div>
                 {req.email ? (
                   <div>
                     <dt>Email</dt>
@@ -330,13 +333,6 @@ export function RequestsList() {
                 </div>
               ) : null}
 
-              <TelegramNotificationStatus
-                status={req.telegramNotificationStatus}
-                canRetry={canManageRequests}
-                busy={busyTelegramId === req.id}
-                onRetry={() => void onRetryTelegram(req.id)}
-              />
-
               {req.items.length > 0 ? (
                 <div className={styles.itemsSection}>
                   <h3>Позиции в заявке ({req.items.length})</h3>
@@ -359,6 +355,14 @@ export function RequestsList() {
                   </div>
                 </div>
               ) : null}
+                </div>
+              </details>
+              <TelegramNotificationStatus
+                status={req.telegramNotificationStatus}
+                canRetry={canManageRequests}
+                busy={busyTelegramId === req.id}
+                onRetry={() => void onRetryTelegram(req.id)}
+              />
             </li>
           ))}
         </ul>

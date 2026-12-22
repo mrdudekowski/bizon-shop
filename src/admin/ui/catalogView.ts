@@ -10,7 +10,7 @@ function isCatalogView(value: string | null): value is CatalogView {
   return value === "list" || value === "tiles";
 }
 
-export function useCatalogView(sectionKey: string, itemCount: number) {
+export function useCatalogView(sectionKey: string, itemCount: number, defaultView?: CatalogView) {
   const [savedView, setSavedView] = useState<CatalogView | null>(null);
 
   useEffect(() => {
@@ -32,7 +32,7 @@ export function useCatalogView(sectionKey: string, itemCount: number) {
   }
 
   return {
-    view: savedView ?? (itemCount <= 6 ? "tiles" : "list"),
+    view: savedView ?? defaultView ?? (itemCount <= 6 ? "tiles" : "list"),
     setView,
   };
 }

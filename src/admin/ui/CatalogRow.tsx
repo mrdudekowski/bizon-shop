@@ -163,7 +163,7 @@ export function CatalogRow({
           void onMoveUp?.();
         }}
       >
-        ↑
+        <Icon name="up" size={18} />
       </button>
       <button
         type="button"
@@ -177,7 +177,7 @@ export function CatalogRow({
           void onMoveDown?.();
         }}
       >
-        ↓
+        <Icon name="down" size={18} />
       </button>
     </span>
   ) : null;

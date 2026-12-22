@@ -40,6 +40,13 @@ function asStubPage(draft: PageDraft): StubPageDraft {
 }
 
 describe("createLocalAdminClient", () => {
+  it("keeps the article category in list summaries used by Tire IQ", async () => {
+    const client = createLocalAdminClient(memory());
+    const category = await client.createTireIqCategory({ name: "Уход", slug: "uhod" });
+    const material = await client.createMaterial({ title: "Давление", kind: "article", categoryId: category.id });
+
+    expect((await client.listMaterials()).find((item) => item.id === material.id)?.categoryId).toBe(category.id);
+  });
   it("edits and publishes all service page twins independently in local memory", async () => {
     for (const [bizonKey, shopKey] of SERVICE_PAGE_TWINS) {
       const client = createLocalAdminClient(memory());

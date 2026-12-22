@@ -8,6 +8,7 @@ import { browserAdminClient } from "@/admin/client/localStore";
 import type { ImagePlacement, PageFormDraft, StubPageDraft } from "@/admin/domain/types";
 import { resolveMediaPreviewUrl } from "@/admin/domain/catalogPreviewUrl";
 import { MediaPicker } from "@/admin/media/MediaPicker";
+import { Icon } from "@/admin/ui/Icon";
 import { uploadErrorText } from "@/admin/media/uploadError";
 import { IMAGE_UPLOAD_TYPES, firstAllowedFile, uploadLibraryFile } from "@/admin/media/uploadLibraryFile";
 
@@ -248,9 +249,7 @@ function ChapterBlock({
         </div>
       </div>
       <button type="button" className={styles.removeChapter} aria-label="Удалить главу" onClick={onRemove}>
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-          <path fill="currentColor" d="M9 3h6l1 2h5v2H3V5h5l1-2zm1 6h2v10h-2V9zm4 0h2v10h-2V9zM6 9h2v10H6V9zm1 12h10a1 1 0 0 0 1-1V8H6v12a1 1 0 0 0 1 1z" />
-        </svg>
+        <Icon name="trash" size={20} />
       </button>
     </article>
   );
@@ -583,12 +582,12 @@ export function TextPageCanvas({
                       const next = [...slides];
                       [next[index - 1], next[index]] = [next[index], next[index - 1]];
                       updateRecoveryCarousel(next);
-                    }}>↑</button>
+                    }}><Icon name="up" size={18} /></button>
                     <button type="button" aria-label={`Переместить слайд ${index + 1} ниже`} disabled={index === slides.length - 1} onClick={() => {
                       const next = [...slides];
                       [next[index], next[index + 1]] = [next[index + 1], next[index]];
                       updateRecoveryCarousel(next);
-                    }}>↓</button>
+                    }}><Icon name="down" size={18} /></button>
                     <button type="button" aria-label={`Удалить слайд ${index + 1}`} onClick={() => updateRecoveryCarousel(slides.filter((item) => item.id !== slide.id))}>Удалить</button>
                   </div>
                 </div>

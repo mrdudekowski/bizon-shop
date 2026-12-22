@@ -102,7 +102,7 @@ export function TireDirectionEditor({ id }: { id: string }) {
   }
 
   return (
-    <main className="document" data-unsaved={dirty ? "true" : undefined}>
+    <main className="document simpleDocument" data-unsaved={dirty ? "true" : undefined}>
       <Link className="backLink" href="/tires/directions">← Назад к направлениям</Link>
       <h1>{draft.name || "Направление шины"}</h1>
       <section>
@@ -148,7 +148,7 @@ export function TireDirectionEditor({ id }: { id: string }) {
         />
       </section>
       <section>
-        <h2>Для поиска</h2>
+        <details><summary>Для поиска</summary>
         <label>
           Заголовок в поиске
           <input
@@ -165,6 +165,7 @@ export function TireDirectionEditor({ id }: { id: string }) {
             onChange={(event) => patch({ seoDescription: event.target.value })}
           />
         </label>
+        </details>
       </section>
       <DocumentReviewFooter
         entityType="tire-direction"

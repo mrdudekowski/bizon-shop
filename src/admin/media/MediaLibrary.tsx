@@ -26,6 +26,7 @@ export function MediaLibrary() {
   const [assets, setAssets] = useState<MediaListItem[]>([]);
   const [history, setHistory] = useState<MediaDeletionHistoryItem[]>([]);
   const [error, setError] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [usageFilter, setUsageFilter] = useState<MediaUsageFilter>({});
@@ -41,6 +42,7 @@ export function MediaLibrary() {
     const [nextAssets, nextHistory] = await Promise.all([client.listAssets(), client.listMediaDeletionHistory()]);
     setAssets(nextAssets);
     setHistory(nextHistory);
+    setLoadFailed(false);
   }, []);
 
   const usageOptions = useMemo(() => getMediaUsageOptions(assets, usageFilter), [assets, usageFilter]);
@@ -62,9 +64,10 @@ export function MediaLibrary() {
       return sortOrder === "newest" ? timeB - timeA : timeA - timeB;
     });
   }, [assets, usageFilter, search, typeFilter, sortOrder]);
+  const advancedFilterCount = [sortOrder !== "default", Boolean(usageFilter.state), Boolean(usageFilter.topLevelKey), Boolean(usageFilter.pageKey), Boolean(usageFilter.placementKey)].filter(Boolean).length;
 
   useEffect(() => {
-    void reload().catch((cause) => setError(mediaActionError(cause))).finally(() => setLoading(false));
+    void reload().catch(() => { setLoadFailed(true); setError("Не удалось загрузить файлы. Проверьте соединение и обновите страницу."); }).finally(() => setLoading(false));
   }, [reload]);
 
   if (!session) return <main><AdminLoading label="Проверяем доступ…" /></main>;
@@ -145,6 +148,9 @@ export function MediaLibrary() {
         <option value="video">Видео</option>
         <option value="pdf">PDF-документы</option>
       </select></label>
+      <details className={styles.advancedFilters}>
+        <summary>Дополнительные фильтры{advancedFilterCount ? ` · ${advancedFilterCount}` : ""}</summary>
+        <div className={styles.advancedFiltersBody}>
       <label>Сортировка по дате<select value={sortOrder} onChange={(event) => setSortOrder(event.target.value as MediaSortOrder)}>
         <option value="default">По умолчанию</option>
         <option value="newest">Сначала новые</option>
@@ -163,28 +169,32 @@ export function MediaLibrary() {
       <label>Раздел / место<select value={usageFilter.placementKey ?? ""} disabled={!usageFilter.pageKey || usageFilter.state === "unused"} onChange={(event) => updateFilter({ placementKey: event.target.value || undefined })}>
         <option value="">Все места</option>{usageOptions.placements.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
       </select></label>
+        <button type="button" className="ghost" onClick={() => { setSortOrder("default"); setUsageFilter({}); }}>Сбросить дополнительные фильтры</button>
+        </div>
+      </details>
     </div>
-    {loading ? <AdminLoading label="Загружаем файлы…" /> : assets.length === 0 ? <p className={styles.empty}>Загруженных файлов пока нет.</p> : visibleAssets.length === 0 ? <p className={styles.empty}>Файлы по выбранным фильтрам не найдены.</p> : <ul className={styles.list}>
+    {loading ? <AdminLoading label="Загружаем файлы…" /> : loadFailed ? null : assets.length === 0 ? <p className={styles.empty}>Загруженных файлов пока нет.</p> : visibleAssets.length === 0 ? <p className={styles.empty}>Файлы по выбранным фильтрам не найдены.</p> : <ul className={styles.list}>
       {visibleAssets.map((asset) => <li className={styles.asset} key={asset.id}>
         {asset.mimeType === "video/mp4" ? <img className={styles.preview} src={resolveMediaPreviewUrl(asset.videoMetadata?.posterUrl ?? asset.dataUrl) ?? undefined} alt="" /> : <img className={styles.preview} src={resolveMediaPreviewUrl(asset.dataUrl) ?? undefined} alt="" />}
         <div className={styles.details}><strong>{asset.name}</strong><span>{asset.mimeType || "Тип не указан"}{asset.createdAt ? ` · ${new Date(asset.createdAt).toLocaleDateString("ru-RU")}` : ""}{asset.videoMetadata?.durationSeconds ? ` · ${Math.round(asset.videoMetadata.durationSeconds)} сек` : ""}</span>
           {asset.videoStatus && asset.videoStatus !== "ready" ? <span className={styles.unused}>{asset.videoStatus === "processing" ? "Обрабатывается" : asset.videoStatus === "uploading" ? "Загружается" : "Ошибка обработки"}</span> : null}
           {asset.usages?.length || asset.usedBy.length ? <span className={styles.usageStatus}><i aria-label="Файл используется" title="Файл используется" />Файл используется{asset.usages?.length ? ` · ${asset.usages.length} ${asset.usages.length === 1 ? "размещение" : "размещений"}` : ""}</span> : null}
           {asset.replacementPending ? <span className={styles.unused}>Новая версия покажется на сайте после публикации.</span> : null}
-          {asset.usages?.length ? <div className={styles.usage}><b>Размещения:</b><ul>{asset.usages.map((usage) => <li key={usage.id}>
+          {asset.usages?.length ? <details className={styles.usage}><summary>Размещения ({asset.usages.length})</summary><ul>{asset.usages.map((usage) => <li key={usage.id}>
             <span>{usage.topLevelLabel} → {usage.pageLabel} → {usage.placementLabel} · {usage.state === "published-visible" ? "Показывается" : usage.state === "draft-unpublished" ? "Черновик" : "Скрыто"}</span>
             {usage.reviewRecommended && usage.diagnosticReason ? <span className={styles.diagnostic}>Проверьте связь: {usage.diagnosticReason}</span> : null}
             {usage.detachable ? <button type="button" className="ghost" disabled={busyId === asset.id} onClick={() => void detach(asset, usage.id, usage.placementLabel)}>{busyId === asset.id ? "Сохраняем…" : "Отвязать"}</button> : null}
-          </li>)}</ul></div> : asset.usedBy.length > 0 ? <div className={styles.usage}><b>Места использования:</b><ul>{asset.usedBy.map((place, index) => <li key={`${place}-${index}`}>{place}</li>)}</ul></div> : asset.usages ? <span className={styles.unused}>Нигде не используется</span> : <span className={styles.legacy}>Данные о размещениях ещё не загружены.</span>}
+          </li>)}</ul></details> : asset.usedBy.length > 0 ? <details className={styles.usage}><summary>Места использования ({asset.usedBy.length})</summary><ul>{asset.usedBy.map((place, index) => <li key={`${place}-${index}`}>{place}</li>)}</ul></details> : asset.usages ? <span className={styles.unused}>Нигде не используется</span> : <span className={styles.legacy}>Данные о размещениях ещё не загружены.</span>}
         </div>
         <button className="ghost" type="button" disabled={busyId === asset.id} onClick={() => void remove(asset)}>
           {busyId === asset.id ? "Удаляем…" : "Удалить"}
         </button>
       </li>)}
     </ul>}
-    <section className={styles.history} aria-labelledby="media-history-title">
-      <div><h2 id="media-history-title">История удалений</h2><p>Видна только администраторам. Хранятся последние 200 записей.</p></div>
+    <details className={styles.history}>
+      <summary>История удалений ({history.length})</summary>
+      <p>Видна только администраторам. Хранятся последние 200 записей.</p>
       {history.length === 0 ? <p>Записей пока нет.</p> : <ul>{history.map((item) => <li key={item.id}><strong>{item.filename} · ID файла {item.mediaId}</strong><span>{item.deletedBy}</span><time dateTime={item.deletedAt}>{new Date(item.deletedAt).toLocaleString("ru-RU")}</time></li>)}</ul>}
-    </section>
+    </details>
   </main>;
 }

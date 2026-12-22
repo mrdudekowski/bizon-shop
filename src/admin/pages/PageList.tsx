@@ -8,8 +8,6 @@ import type { DocumentStatus, EntityRecord, MediaListItem, PageDraft } from "@/a
 import { PAGE_LABELS } from "./pageLabels";
 import styles from "@/admin/ui/catalog.module.css";
 import { CatalogRow } from "@/admin/ui/CatalogRow";
-import { CatalogViewToggle } from "@/admin/ui/CatalogViewToggle";
-import { useCatalogView } from "@/admin/ui/catalogView";
 import { AdminLoading } from "@/admin/ui/AdminLoading";
 import { useAdminRole, useAdminSession } from "@/admin/ui/DocumentUI";
 import { canEditorPerform } from "@/admin/domain/editorPermissions";
@@ -37,15 +35,20 @@ export function PageList() {
   const [pages, setPages] = useState<EntityRecord<PageDraft>[]>([]);
   const [assets, setAssets] = useState<MediaListItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const { view, setView } = useCatalogView("pages", pages.length);
+  const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
   const [surface, setSurface] = useState<PageListSurface>("tires");
 
   async function reload() {
     const client = browserAdminClient();
-    const [nextPages, media] = await Promise.all([client.listPages(), client.listAssets()]);
-    setPages(nextPages);
-    setAssets(media);
-    setLoading(false);
+    try {
+      const [nextPages, media] = await Promise.all([client.listPages(), client.listAssets().catch(() => [] as MediaListItem[])]);
+      setPages(nextPages);
+      setAssets(media);
+      setError("");
+    } catch {
+      setError("Не удалось загрузить страницы. Проверьте соединение и попробуйте ещё раз.");
+    } finally { setLoading(false); }
   }
 
   useEffect(() => {
@@ -53,8 +56,11 @@ export function PageList() {
   }, []);
 
   async function changeStatus(id: string, status: DocumentStatus) {
-    await browserAdminClient().changeDocumentStatus("page", id, status);
-    await reload();
+    setActionError("");
+    try {
+      await browserAdminClient().changeDocumentStatus("page", id, status);
+      await reload();
+    } catch { setActionError("Не удалось изменить статус страницы."); }
   }
 
   if (session == null) return <main><AdminLoading label="Проверяем доступ…" /></main>;
@@ -66,21 +72,22 @@ export function PageList() {
     <main>
       <div className={styles.pageHead}>
         <div><h1>Страницы</h1><p className="subheading">Откройте страницу, чтобы изменить её содержимое.</p></div>
-        <CatalogViewToggle view={view} onChange={setView} />
       </div>
-      <div className={styles.pageTabs} role="tablist" aria-label="Разделы страниц">
-        <button type="button" className={styles.pageTab} role="tab" aria-selected={surface === "shared"} onClick={() => setSurface("shared")}>Общие</button>
-        <button type="button" className={styles.pageTab} role="tab" aria-selected={surface === "tires"} onClick={() => setSurface("tires")}>BIZON TIRES</button>
-        <button type="button" className={styles.pageTab} role="tab" aria-selected={surface === "shop"} onClick={() => setSurface("shop")}>BIZON SHOP</button>
+      <div className={styles.pageTabs} role="group" aria-label="Разделы страниц">
+        <button type="button" className={styles.pageTab} aria-pressed={surface === "shared"} onClick={() => setSurface("shared")}>Общие</button>
+        <button type="button" className={styles.pageTab} aria-pressed={surface === "tires"} onClick={() => setSurface("tires")}>BIZON TIRES</button>
+        <button type="button" className={styles.pageTab} aria-pressed={surface === "shop"} onClick={() => setSurface("shop")}>BIZON SHOP</button>
       </div>
-      {loading ? <AdminLoading label="Загружаем страницы…" /> : <ul className={view === "tiles" ? styles.catalogTiles : styles.catalogList}>
+      {error ? <p role="alert">{error}</p> : null}
+      {actionError ? <p role="alert">{actionError}</p> : null}
+      {loading ? <AdminLoading label="Загружаем страницы…" /> : !error && listed.filter((page) => pageListSurface(page.draft.id) === surface).length === 0 ? <p>В этом разделе пока нет страниц.</p> : !error ? <ul className={styles.catalogList}>
         {listed.filter((page) => pageListSurface(page.draft.id) === surface).map((page) => (
           <li key={page.id}>
-            <CatalogRow view={view} href={`/pages/editor?key=${encodeURIComponent(page.draft.id)}`} title={PAGE_LABELS[page.draft.id]} icon="pages" imageUrl={assets.find((asset) => asset.id === previewAssetId(page.draft))?.dataUrl} status={statusOf(page)} hasUnpublishedDraft={hasDraft(page)} onStatusChange={role === "admin" ? (status) => changeStatus(page.draft.id, status) : undefined} />
+            <CatalogRow view="list" href={`/pages/editor?key=${encodeURIComponent(page.draft.id)}`} title={PAGE_LABELS[page.draft.id]} icon="pages" imageUrl={assets.find((asset) => asset.id === previewAssetId(page.draft))?.dataUrl} status={statusOf(page)} hasUnpublishedDraft={hasDraft(page)} onStatusChange={role === "admin" ? (status) => changeStatus(page.draft.id, status) : undefined} />
           </li>
         ))}
-      </ul>}
-      <div className={styles.listFoot}>{listed.length} страниц · состав раздела фиксирован</div>
+      </ul> : null}
+      {!loading && !error ? <div className={styles.listFoot}>{listed.length} страниц · состав раздела фиксирован</div> : null}
     </main>
   );
 }

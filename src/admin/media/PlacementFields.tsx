@@ -6,6 +6,7 @@ import { resolveFocalPoint, resolveScale, setFocalPoint, setScale } from "@/admi
 import { resolveMediaPreviewUrl } from "@/admin/domain/catalogPreviewUrl";
 import { browserAdminClient } from "@/admin/client/localStore";
 import { MediaPicker } from "./MediaPicker";
+import { Icon } from "@/admin/ui/Icon";
 import { uploadErrorText } from "./uploadError";
 import { AdminClientError } from "@/admin/client/errors";
 import { mediaMimeFromFile } from "./mediaMime";
@@ -18,9 +19,7 @@ import styles from "./PlacementFields.module.css";
 function emptyPlacement(assetId: string): ImagePlacement { return { assetId, alt: "", focalX: .5, focalY: .5, crop: { x: 0, y: 0, width: 1, height: 1 } }; }
 function clamp(value: number) { return Math.min(1, Math.max(0, value)); }
 function ViewportIcon({ viewport }: { viewport: FocalViewport }) {
-  if (viewport === "desktop") return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="1.8" /><path d="M8 21h8M12 17v4" /></svg>;
-  if (viewport === "tablet") return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2" /><path d="M11 18.5h2" /></svg>;
-  return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2" /><path d="M11 18.5h2" /></svg>;
+  return <Icon name={viewport === "desktop" ? "desktop" : viewport === "tablet" ? "tablet" : "phone"} size={19} />;
 }
 async function uploadImageFile(file: File, allowedTypes: readonly string[], current?: ImagePlacement): Promise<ImagePlacement> {
   const mimeType = mediaMimeFromFile(file);

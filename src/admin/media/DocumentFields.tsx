@@ -2,6 +2,7 @@
 
 import type { DocumentLink } from "@/admin/domain/types";
 import { MediaPicker } from "./MediaPicker";
+import { Icon } from "@/admin/ui/Icon";
 import styles from "./DocumentFields.module.css";
 
 type Props = {
@@ -37,8 +38,8 @@ export function DocumentFields({ value, onChange, label = "Документы" }
             />
           </label>
           <button type="button" onClick={() => onChange(value.filter((_, itemIndex) => itemIndex !== index))}>Убрать документ</button>
-          <button type="button" disabled={index === 0} onClick={() => onChange(moveDocument(value, index, -1))}>Выше</button>
-          <button type="button" disabled={index === value.length - 1} onClick={() => onChange(moveDocument(value, index, 1))}>Ниже</button>
+          <button type="button" aria-label={`Переместить документ ${index + 1} выше`} title="Переместить выше" disabled={index === 0} onClick={() => onChange(moveDocument(value, index, -1))}><Icon name="up" size={18} /></button>
+          <button type="button" aria-label={`Переместить документ ${index + 1} ниже`} title="Переместить ниже" disabled={index === value.length - 1} onClick={() => onChange(moveDocument(value, index, 1))}><Icon name="down" size={18} /></button>
         </div>
       ))}
       <div className={styles.actions}>

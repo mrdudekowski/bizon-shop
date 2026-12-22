@@ -89,6 +89,7 @@ function controlForField(scope: ParentNode, field: string): HTMLElement | null {
 /* Поле может лежать в закрытой вкладке чужой реализации табов — открываем её по aria-controls. */
 function revealTabPanels(target: HTMLElement): void {
   for (let node = target.parentElement; node != null; node = node.parentElement) {
+    if (node instanceof HTMLDetailsElement && !node.open) node.open = true;
     if (!node.hidden || node.id === "") continue;
     document.querySelector<HTMLElement>(`[role="tab"][aria-controls="${node.id}"]`)?.click();
   }

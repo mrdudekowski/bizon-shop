@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { MediaListItem } from "@/admin/domain/types";
 import { resolveMediaPreviewUrl } from "@/admin/domain/catalogPreviewUrl";
 import { browserAdminClient } from "@/admin/client/localStore";
+import { Icon } from "@/admin/ui/Icon";
 import { mediaMimeFromFile } from "./mediaMime";
 import { uploadErrorText } from "./uploadError";
 import { IMAGE_UPLOAD_TYPES, acceptAttribute, uploadLibraryFile } from "./uploadLibraryFile";
@@ -141,7 +142,7 @@ export function MediaPicker({ excludeIds = [], disabled = false, compact = false
                 }}
               />
             </div> : null}
-            <button type="button" className={styles.close} aria-label="Закрыть галерею" onClick={() => setOpen(false)}>×</button>
+            <button type="button" className={styles.close} aria-label="Закрыть галерею" title="Закрыть галерею" onClick={() => setOpen(false)}><Icon name="close" size={20} /></button>
           </div>
         </header>
         <div className={styles.filters}>

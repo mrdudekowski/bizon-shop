@@ -51,7 +51,7 @@ export function PublicationList() {
   const [packs, setPacks] = useState<ChangeSet[]>([]);
   const [drafts, setDrafts] = useState<PublicationDraftRef[]>([]);
   const [loading, setLoading] = useState(true);
-  const [status, setStatus] = useState<ChangeSetStatus | "drafts" | "all">("all");
+  const [status, setStatus] = useState<ChangeSetStatus | "drafts" | "attention" | "history" | "all">("attention");
   const [author, setAuthor] = useState("all");
   const [period, setPeriod] = useState<(typeof PERIODS)[number]["id"]>("all");
   const [query, setQuery] = useState("");
@@ -82,14 +82,17 @@ export function PublicationList() {
   );
 
   const visible = packs.filter((pack) => {
-    const matchesStatus = status === "all" || (status !== "drafts" && pack.status === status);
+    const matchesStatus = status === "all"
+      || (status === "attention" && (pack.status === "pending_review" || pack.status === "returned"))
+      || (status === "history" && (pack.status === "published" || pack.status === "cancelled"))
+      || (status !== "drafts" && status !== "attention" && status !== "history" && pack.status === status);
     const matchesAuthor = author === "all" || pack.authorLogin === author;
     const matchesPeriod = inPeriod(pack.updatedAt, period, Date.now());
     const haystack = `${pack.authorLogin} ${pack.entries.map((entry) => entry.entityTitle).join(" ")}`.toLocaleLowerCase("ru-RU");
     const matchesQuery = haystack.includes(query.trim().toLocaleLowerCase("ru-RU"));
     return matchesStatus && matchesAuthor && matchesPeriod && matchesQuery;
   });
-  const visibleDrafts = (status === "all" || status === "drafts")
+  const visibleDrafts = (status === "all" || status === "drafts" || status === "attention")
     ? drafts.filter((draft) => `${draft.title} ${draft.entityType}`.toLocaleLowerCase("ru-RU").includes(query.trim().toLocaleLowerCase("ru-RU")))
     : [];
 
@@ -104,6 +107,11 @@ export function PublicationList() {
       </div>
       {message ? <p className={pub.status} role="status">{message}</p> : null}
       {loadError ? <p className={pub.status} role="alert">{loadError}</p> : null}
+      <div className={pub.presets} aria-label="Режим списка публикаций">
+        {([ ["attention", "Требует решения"], ["drafts", "Черновики"], ["history", "История"] ] as const).map(([value, label]) => (
+          <button key={value} type="button" aria-pressed={status === value} onClick={() => setStatus(value)}>{label}</button>
+        ))}
+      </div>
       <div className={styles.filters}>
         <label>
           Поиск
@@ -112,8 +120,10 @@ export function PublicationList() {
         <label>
           Статус
           <select value={status} onChange={(event) => setStatus(event.target.value as typeof status)}>
+            <option value="attention">Требует решения</option>
             <option value="drafts">Черновики</option>
             <option value="pending_review">На одобрении</option>
+            <option value="history">История</option>
             <option value="all">Все статусы</option>
             <option value="open">Черновик</option>
             <option value="returned">Вернули</option>
@@ -137,10 +147,10 @@ export function PublicationList() {
       </div>
       {loading ? <AdminLoading label="Загружаем публикации…" /> : loadError ? null : visible.length === 0 && visibleDrafts.length === 0 ? (
         <div className={styles.empty}>
-          {status === "pending_review" && query.trim() === "" && author === "all" && period === "all" ? (
+          {(status === "pending_review" || status === "attention") && query.trim() === "" && author === "all" && period === "all" ? (
             <>
-              <h2>Нет заявок на одобрение</h2>
-              <p>Когда редактор отправит черновик, он появится здесь.</p>
+              <h2>{status === "attention" ? "Сейчас решений не требуется" : "Нет заявок на одобрение"}</h2>
+              <p>{status === "attention" ? "Черновики и пакеты на рассмотрении появятся здесь." : "Когда редактор отправит черновик, он появится здесь."}</p>
             </>
           ) : (
             <>

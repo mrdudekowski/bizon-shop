@@ -560,6 +560,7 @@ export function publishedSnapshotReads(snapshot: unknown): SnapshotReads {
         status: "on_site" as const,
         hasUnpublishedDraft: false,
         menuOrder: article.draft.menuOrder,
+        categoryId: article.draft.categoryId ?? null,
       }));
     },
     async getMaterial(id: string) {

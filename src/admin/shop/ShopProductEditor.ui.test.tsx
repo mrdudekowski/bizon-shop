@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createElement } from "react";
 import { readFileSync } from "node:fs";
@@ -168,6 +168,7 @@ describe("Shop product variant images", () => {
     render(createElement(ShopProductEditor, { id: "product-1" }));
 
     const imagePicker = await screen.findByRole("button", { name: "Фото варианта 1" });
+    await user.click(screen.getByText("Дополнительные поля карточки"));
     await user.clear(await screen.findByLabelText("Цена до скидки"));
     await user.type(screen.getByLabelText("Цена до скидки"), "2500");
     await user.clear(screen.getByLabelText("Цена до скидки варианта 1"));
@@ -180,6 +181,30 @@ describe("Shop product variant images", () => {
       oldPrice: 2500,
       variants: [expect.objectContaining({ id: "variant-1", oldPrice: 2200, image: expect.objectContaining({ assetId: "media-variant-1" }) })],
     }));
+  });
+
+  it("keeps pricing decisions visible while optional card fields stay collapsed", async () => {
+    mocks.client = {
+      getShopProduct: vi.fn().mockResolvedValue(record),
+      listShopCategories: vi.fn().mockResolvedValue([category]),
+      listShopSubcategories: vi.fn().mockResolvedValue([]),
+      getSession: vi.fn().mockResolvedValue({ role: "editor" }),
+    };
+    const user = userEvent.setup();
+    render(createElement(ShopProductEditor, { id: "product-1" }));
+
+    const extras = (await screen.findByText("Дополнительные поля карточки")).closest("details");
+    const card = screen.getByRole("heading", { name: "Карточка" }).closest("section")!;
+    expect(extras?.open).toBe(false);
+    expect(within(card).getByLabelText("Категория")).toBeTruthy();
+    expect(within(card).getByLabelText("Цена", { exact: true })).toBeTruthy();
+    expect(within(card).getByLabelText("В наличии")).toBeTruthy();
+    expect(screen.getByText(/Сумма ниже сохранится/)).toBeTruthy();
+    await user.click(within(card).getByLabelText("Цена по запросу", { exact: true }));
+    expect(screen.getByText(/Базовая цена показывается на сайте/)).toBeTruthy();
+    await user.click(screen.getByText("Дополнительные поля карточки"));
+    expect(extras?.open).toBe(true);
+    expect(screen.getByLabelText("Артикул (SKU)")).toBeTruthy();
   });
 
   it("edits the variant configuration and saves it", async () => {

@@ -1,10 +1,10 @@
 "use client";
-import { Children, Fragment, cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Children, Fragment, cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { browserAdminClient } from "@/admin/client/localStore";
 import { canEditorPerform, type EditorAction } from "@/admin/domain/editorPermissions";
 import { slugifyTitle } from "@/admin/domain/slug";
 import type { AdminRole, AdminSession } from "@/admin/domain/types";
-import { activateDocumentTab, registerDocumentTabs, resetDocumentTabs, useDocumentTabs } from "@/admin/ui/documentTabs";
+import { activateDocumentTab, focusPublishBlocker, registerDocumentTabs, resetDocumentTabs, useDocumentTabs } from "@/admin/ui/documentTabs";
 
 export function useAdminRole() {
   const state = useState<AdminRole>("editor");
@@ -134,13 +134,27 @@ export function BlockNav() {
     activateDocumentTab(tabs[nextIndex].id);
   }
 
-  return <nav className="blockNav" ref={nav} role="tablist" aria-label="Разделы документа">{tabs.map((tab, index) => {
-    const unresolved = blockers.filter((blocker) => blocker.tab === tab.label).length;
-    return <button key={tab.id} id={`${tab.id}-tab`} type="button" role="tab" aria-selected={activeTabId === tab.id} aria-controls={tab.id} tabIndex={activeTabId === tab.id ? 0 : -1} onClick={() => activateDocumentTab(tab.id)} onKeyDown={(event) => onTabKeyDown(event, index)}>
-      {tab.label}
-      {unresolved > 0 ? <span className="blockNavCount" title={`Не заполнено для публикации: ${unresolved}`}>{unresolved}</span> : null}
-    </button>;
-  })}</nav>;
+  return <div className="documentSectionNav">
+    <label className="documentSectionPicker">Раздел документа
+      <select value={activeTabId} onChange={(event) => activateDocumentTab(event.target.value)}>
+        {tabs.map((tab) => {
+          const unresolved = blockers.filter((blocker) => blocker.tab === tab.label).length;
+          return <option key={tab.id} value={tab.id}>{tab.label}{unresolved > 0 ? ` · ${unresolved} не заполнено` : ""}</option>;
+        })}
+      </select>
+    </label>
+    <nav className="blockNav" ref={nav} role="tablist" aria-label="Разделы документа">{tabs.map((tab, index) => {
+      const unresolved = blockers.filter((blocker) => blocker.tab === tab.label).length;
+      return <button key={tab.id} id={`${tab.id}-tab`} type="button" role="tab" aria-selected={activeTabId === tab.id} aria-controls={tab.id} tabIndex={activeTabId === tab.id ? 0 : -1} onClick={() => activateDocumentTab(tab.id)} onKeyDown={(event) => onTabKeyDown(event, index)}>
+        {tab.label}
+        {unresolved > 0 ? <span className="blockNavCount" title={`Не заполнено для публикации: ${unresolved}`}>{unresolved}</span> : null}
+      </button>;
+    })}</nav>
+    {blockers.length > 0 ? <div className="documentReadiness" role="status">
+      <span>Перед публикацией: {blockers.length} {blockers.length === 1 ? "поле требует внимания" : "поля требуют внимания"}</span>
+      <button type="button" onClick={() => focusPublishBlocker(blockers[0])}>{blockers[0].text}</button>
+    </div> : null}
+  </div>;
 }
 function flatten(children: ReactNode): ReactNode[] {
   return Children.toArray(children).flatMap((child) =>
@@ -152,16 +166,37 @@ function keyed(item: ReactNode, index: number) {
   return isValidElement(item) ? cloneElement(item, { key: `document-action-${index}` }) : item;
 }
 
+const mobileActionQuery = "(max-width: 720px)";
+
+function subscribeMobileActions(onChange: () => void) {
+  if (typeof window.matchMedia !== "function") return () => undefined;
+  const query = window.matchMedia(mobileActionQuery);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function mobileActionsSnapshot() {
+  return typeof window.matchMedia === "function" && window.matchMedia(mobileActionQuery).matches;
+}
+
 export function DocumentActions({ children }: { children: ReactNode }) {
+  const mobile = useSyncExternalStore(subscribeMobileActions, mobileActionsSnapshot, () => false);
   const items = flatten(children);
-  const feedback = items.filter((item) => isValidElement(item) && item.type === "p");
-  const actions = items.filter((item) => !(isValidElement(item) && item.type === "p"));
+  const isFeedback = (item: ReactNode) => isValidElement(item) && (item.type === "p" || item.type === "details");
+  const feedback = items.filter(isFeedback);
+  const actions = items.filter((item) => !isFeedback(item));
   return (
     <footer className="documentActions">
       <div className="documentFeedback" aria-live="polite">
         {feedback.length ? feedback.map(keyed) : <p>Черновик сохранён</p>}
       </div>
-      <div className="documentButtons">{actions.map(keyed)}</div>
+      {mobile ? <div className="documentButtons documentButtonsMobile">
+        {actions[0] == null ? null : keyed(actions[0], 0)}
+        {actions.length > 1 ? <details className="documentActionsMenu">
+          <summary>Действия</summary>
+          <div>{actions.slice(1).map((item, index) => keyed(item, index + 1))}</div>
+        </details> : null}
+      </div> : <div className="documentButtons documentButtonsDesktop">{actions.map(keyed)}</div>}
     </footer>
   );
 }

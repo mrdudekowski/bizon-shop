@@ -54,6 +54,7 @@ const homeDraft = {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
 });
 
 describe("PageEditor conflict recovery", () => {
@@ -339,8 +340,11 @@ describe("PageEditor conflict recovery", () => {
       ...(key === "home" ? homeRecord : shopRecord), draft: next, savedDraft: next,
     }));
     const user = userEvent.setup();
+    window.history.replaceState(null, "", "/pages/editor/?key=home");
     render(createElement(PageEditor, { pageKey: "home" }));
 
+    expect((await screen.findByRole("tab", { name: "Hero" })).getAttribute("aria-selected")).toBe("true");
+    await user.click(await screen.findByRole("tab", { name: "Для поиска" }));
     const searchTitle = await screen.findByLabelText("Заголовок страницы в поиске");
     await user.clear(searchTitle);
     await user.type(searchTitle, "Главная после правки");

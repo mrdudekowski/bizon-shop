@@ -39,6 +39,6 @@ export function TireIqCategoryWorkspace({ id }: { id: string }) {
   return <main>
     <Link href="/materials/">← К категориям Tire IQ</Link>
     <header className={styles.pageHead}><div><h1>{category.name}</h1><p className="subheading">Статьи в этой категории.</p></div><button className="primary" type="button" onClick={() => void createArticle()}>Добавить статью</button></header>
-    {articles.length === 0 ? <p>В категории пока нет статей.</p> : <ul className={styles.catalogList}>{articles.map((item) => <li className={styles.catalogRow} key={item.id}><Link href={`/materials/editor/?id=${encodeURIComponent(item.id)}`}>{item.title}</Link><span>{item.status}</span></li>)}</ul>}
+    {articles.length === 0 ? <p>В категории пока нет статей. <Link href="/materials/?view=articles">Показать все статьи и черновики без категории</Link>.</p> : <ul className={styles.catalogList}>{articles.map((item) => <li className={styles.catalogRow} key={item.id}><Link href={`/materials/editor/?id=${encodeURIComponent(item.id)}`}>{item.title}</Link><span>{item.status === "on_site" ? "Опубликовано" : item.status === "hidden" ? "Скрыто" : "Черновик"}</span></li>)}</ul>}
   </main>;
 }

@@ -13,7 +13,7 @@
 .fileInput { position: absolute; inset: 0; width: 100%; max-width: 100%; min-width: 0; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
 .header h2 { margin: 0; font-size: 20px; line-height: 1.25; text-wrap: balance; }
 .header p { margin: 5px 0 0; color: var(--ink-muted); line-height: 1.4; text-wrap: pretty; }
-.close { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink-muted); font-size: 24px; line-height: 1; cursor: pointer; }
+.close { display: grid; width: 44px; height: 44px; flex: 0 0 44px; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink-muted); cursor: pointer; }
 .close:hover { background: var(--surface-muted); color: var(--ink); }
 .filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px 20px; min-width: 0; padding: 0 22px 16px; border-bottom: 1px solid var(--line); }
 .search { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; min-width: 0; color: var(--ink-muted); font-size: 12px; font-weight: 600; }

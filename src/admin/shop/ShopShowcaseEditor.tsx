@@ -9,6 +9,7 @@ import { PlacementFields } from "@/admin/media/PlacementFields";
 import { PAGE_IMAGE_FRAMES } from "@/admin/pages/pageImageFrame";
 import { SHOP_CATEGORY_ICON_UPLOAD_TYPES } from "@/admin/media/uploadLibraryFile";
 import { DocumentReviewFooter } from "@/admin/ui/DocumentReviewFooter";
+import { Icon } from "@/admin/ui/Icon";
 import { AdminLoading } from "@/admin/ui/AdminLoading";
 import { canEditorPerform } from "@/admin/domain/editorPermissions";
 import { useAdminSession } from "@/admin/ui/DocumentUI";
@@ -104,8 +105,8 @@ export function ShopShowcaseEditor() {
             <div className={styles.cardHeadActions}>
               <span className={styles.orderControls}>
                 <span className={styles.orderBadge}>#{index + 1}</span>
-                <button type="button" className={styles.orderBtn} aria-label={`Переместить выше: ${tile.title}`} disabled={index === 0} onClick={() => moveTile(index, -1)}>↑</button>
-                <button type="button" className={styles.orderBtn} aria-label={`Переместить ниже: ${tile.title}`} disabled={index === orderedTiles.length - 1} onClick={() => moveTile(index, 1)}>↓</button>
+                <button type="button" className={styles.orderBtn} aria-label={`Переместить выше: ${tile.title}`} title="Переместить выше" disabled={index === 0} onClick={() => moveTile(index, -1)}><Icon name="up" size={18} /></button>
+                <button type="button" className={styles.orderBtn} aria-label={`Переместить ниже: ${tile.title}`} title="Переместить ниже" disabled={index === orderedTiles.length - 1} onClick={() => moveTile(index, 1)}><Icon name="down" size={18} /></button>
               </span>
               <label className={styles.check}><input type="checkbox" checked={tile.carouselVisible} onChange={(e) => patchTile(tile.categoryId, (row) => ({ ...row, carouselVisible: e.target.checked }))} /> Показывать в карусели</label>
             </div>
@@ -122,8 +123,8 @@ export function ShopShowcaseEditor() {
             <div className={styles.cardHeadActions}>
               <span className={styles.orderControls}>
                 <span className={styles.orderBadge}>#{index + 1}</span>
-                <button type="button" className={styles.orderBtn} aria-label={`Переместить выше: ${tile.title}`} disabled={index === 0} onClick={() => moveTile(index, -1)}>↑</button>
-                <button type="button" className={styles.orderBtn} aria-label={`Переместить ниже: ${tile.title}`} disabled={index === orderedTiles.length - 1} onClick={() => moveTile(index, 1)}>↓</button>
+                <button type="button" className={styles.orderBtn} aria-label={`Переместить выше: ${tile.title}`} title="Переместить выше" disabled={index === 0} onClick={() => moveTile(index, -1)}><Icon name="up" size={18} /></button>
+                <button type="button" className={styles.orderBtn} aria-label={`Переместить ниже: ${tile.title}`} title="Переместить ниже" disabled={index === orderedTiles.length - 1} onClick={() => moveTile(index, 1)}><Icon name="down" size={18} /></button>
               </span>
               <label className={styles.check}><input type="checkbox" checked={tile.visible} onChange={(e) => patchTile(tile.categoryId, (row) => ({ ...row, visible: e.target.checked }))} /> Показывать на сайте</label>
             </div>

@@ -6,6 +6,7 @@ import type { ArticleBodyBlock, ArticleBodyDocument } from "@/admin/domain/artic
 import { browserAdminClient } from "@/admin/client/localStore";
 import { resolveMediaPreviewUrl } from "@/admin/domain/catalogPreviewUrl";
 import { MediaPicker } from "@/admin/media/MediaPicker";
+import { Icon } from "@/admin/ui/Icon";
 
 import styles from "./ArticleBodyEditor.module.css";
 
@@ -59,8 +60,8 @@ export function ArticleBodyEditor({
             <div className={styles.blockHeader}>
               <strong>{block.type === "paragraph" ? "Абзац" : block.type === "heading" ? "Заголовок" : block.type === "list" ? (block.ordered ? "Нумерованный список" : "Маркированный список") : "Изображение"}</strong>
               <div className={styles.blockActions}>
-                <button type="button" aria-label={`Переместить блок ${index + 1} вверх`} disabled={index === 0} onClick={() => moveBlock(index, -1)}>↑</button>
-                <button type="button" aria-label={`Переместить блок ${index + 1} вниз`} disabled={index === value.blocks.length - 1} onClick={() => moveBlock(index, 1)}>↓</button>
+                <button type="button" aria-label={`Переместить блок ${index + 1} вверх`} title="Переместить вверх" disabled={index === 0} onClick={() => moveBlock(index, -1)}><Icon name="up" size={18} /></button>
+                <button type="button" aria-label={`Переместить блок ${index + 1} вниз`} title="Переместить вниз" disabled={index === value.blocks.length - 1} onClick={() => moveBlock(index, 1)}><Icon name="down" size={18} /></button>
                 <button type="button" aria-label={`Удалить блок ${index + 1}`} onClick={() => removeBlock(index)}>Удалить</button>
               </div>
             </div>

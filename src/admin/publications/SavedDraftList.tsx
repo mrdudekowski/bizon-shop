@@ -115,7 +115,10 @@ export function SavedDraftList({ drafts, onUpdated }: { drafts: PublicationDraft
                 <span className={`${styles.chip} ${styles.chipPending}`}>Черновик</span>
                 <div className={styles.rowActions}>
                   <button type="button" onClick={() => openAction("publish", [draft])}>Опубликовать</button>
-                  <button type="button" onClick={() => openAction("restore", [draft])}>Отменить черновик</button>
+                  <details className={styles.rowMenu}>
+                    <summary aria-label={`Дополнительные действия: ${draft.title}`}>Ещё</summary>
+                    <button type="button" onClick={() => openAction("restore", [draft])}>Отменить черновик</button>
+                  </details>
                 </div>
               </div>
             </li>

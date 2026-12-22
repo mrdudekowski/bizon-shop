@@ -76,6 +76,10 @@ export function DocumentReviewFooter({
   const foreignPending = packs.find((pack) => pack.status === "pending_review" && packTouches(pack, entityType, entityId) && pack.authorLogin !== session?.login);
   const canSubmit = ownOpen != null && ownOpen.entries.some((entry) => entry.fieldChanges.length > 0) && !dirty;
   const role = session?.role ?? "editor";
+  const failure = localMessage || (message && feedbackRole(message) === "alert" ? message : "");
+  const primaryState = failure || (saving ? "Сохраняем…" : dirty ? "Есть несохранённые правки" : role === "editor" && ownPending ? "На одобрении" : role === "editor" && ownOpen?.status === "returned" ? "Вернули на доработку" : message || "Черновик сохранён");
+  const detailCount = blockers.length;
+  const hasDetails = detailCount > 0 || lastSavedBy != null || lastPublishedBy != null || ownPending != null || (role === "editor" && ownOpen?.status === "returned" && !!ownOpen.reviewComment) || (role === "admin" && foreignPending != null);
 
   async function save() {
     setLocalMessage("");
@@ -99,30 +103,19 @@ export function DocumentReviewFooter({
 
   return (
     <DocumentActions>
-      {lastSavedBy != null ? <p>Сохранил: {lastSavedBy || "—"}</p> : null}
-      {lastPublishedBy != null ? <p>Опубликовал: {lastPublishedBy || "—"}</p> : null}
-      {message ? <p role={feedbackRole(message)}>{message}</p> : null}
-      {localMessage ? <p role={feedbackRole(localMessage)}>{localMessage}</p> : null}
-      {blockers.map((blocker) => (
-        <p key={blocker.text}>
-          <button type="button" className="blockerLink" onClick={() => focusPublishBlocker(blocker)}>
-            {blocker.text}
-          </button>
-        </p>
-      ))}
+      <p className="documentPrimaryState" role={failure ? "alert" : "status"}>{primaryState}</p>
       {extraFeedback}
-      {dirty ? <p>Есть несохранённые правки</p> : null}
-      {role === "editor" && ownOpen?.status === "returned" && ownOpen.reviewComment ? (
-        <p>Вернули на доработку: {ownOpen.reviewComment}</p>
-      ) : null}
-      {role === "editor" && ownPending ? <p>Отправлено на одобрение {formatWhen(ownPending.submittedAt)}.</p> : null}
-      {role === "editor" && !ownPending ? <p>Черновик сохранён. На сайт не попадёт, пока администратор не одобрит.</p> : null}
-      {role === "admin" && foreignPending ? (
-        <p>
-          Эту карточку отправил на одобрение {foreignPending.authorLogin}.{" "}
-          <Link href={`/publications/editor?id=${encodeURIComponent(foreignPending.id)}`}>Открыть пакет</Link>
-        </p>
-      ) : null}
+      {hasDetails ? <details className="documentFeedbackDetails">
+        <summary>{detailCount > 0 ? `${detailCount} ${detailCount === 1 ? "проблема" : detailCount < 5 ? "проблемы" : "проблем"} для публикации` : "Подробности"}</summary>
+        <div>
+          {lastSavedBy != null ? <p>Сохранил: {lastSavedBy || "—"}</p> : null}
+          {lastPublishedBy != null ? <p>Опубликовал: {lastPublishedBy || "—"}</p> : null}
+          {role === "editor" && ownOpen?.status === "returned" && ownOpen.reviewComment ? <p>Причина возврата: {ownOpen.reviewComment}</p> : null}
+          {role === "editor" && ownPending ? <p>Отправлено на одобрение {formatWhen(ownPending.submittedAt)}.</p> : null}
+          {role === "admin" && foreignPending ? <p>Эту карточку отправил на одобрение {foreignPending.authorLogin}. <Link href={`/publications/editor?id=${encodeURIComponent(foreignPending.id)}`}>Открыть пакет</Link></p> : null}
+          {blockers.map((blocker) => <p key={blocker.text}><button type="button" className="blockerLink" onClick={() => focusPublishBlocker(blocker)}>{blocker.text}</button></p>)}
+        </div>
+      </details> : null}
       <button type="button" disabled={saving || saveDisabled} onClick={() => void save()}>
         {saving ? "Сохраняем…" : "Сохранить"}
       </button>

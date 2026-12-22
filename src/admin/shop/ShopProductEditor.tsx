@@ -231,14 +231,6 @@ export function ShopProductEditor({ id }: { id: string }) {
           <input value={draft.name} onChange={(event) => patch({ name: event.target.value })} />
         </label>
         <label className={styles.field}>
-          Адрес
-          <input
-            value={draft.slug}
-            disabled={record.slugLocked}
-            onChange={(event) => patch({ slug: event.target.value })}
-          />
-        </label>
-        <label className={styles.field}>
           Категория
           <select value={draft.categoryId} onChange={(event) => void changeCategory(event.target.value)}>
             {categories.map((category) => (
@@ -247,6 +239,44 @@ export function ShopProductEditor({ id }: { id: string }) {
               </option>
             ))}
           </select>
+        </label>
+        <label className={styles.check}>
+          <input
+            type="checkbox"
+            checked={draft.priceOnRequest}
+            onChange={(event) => patch({ priceOnRequest: event.target.checked })}
+          />
+          Цена по запросу
+        </label>
+        <p className={styles.priceHint}>{draft.priceOnRequest
+          ? "Для базовой цены сайт покажет «По запросу». Сумма ниже сохранится и снова появится после отключения режима; у вариантов свои настройки цены."
+          : "Базовая цена показывается на сайте. Для вариантов цена настраивается отдельно."}</p>
+        <label className={styles.field}>
+          Цена
+          <input
+            type="number"
+            value={draft.price ?? ""}
+            onChange={(event) => patch({ price: optionalNumber(event.target.value) })}
+          />
+        </label>
+        <label className={styles.check}>
+          <input
+            type="checkbox"
+            checked={draft.available !== false}
+            onChange={(event) => patch({ available: event.target.checked })}
+          />
+          В наличии
+        </label>
+        <details className={styles.cardExtras}>
+          <summary>Дополнительные поля карточки</summary>
+          <div className={styles.cardExtrasBody}>
+        <label className={styles.field}>
+          Адрес
+          <input
+            value={draft.slug}
+            disabled={record.slugLocked}
+            onChange={(event) => patch({ slug: event.target.value })}
+          />
         </label>
         <div className={styles.subcategoryControl}>
           <label className={styles.field}>
@@ -315,14 +345,6 @@ export function ShopProductEditor({ id }: { id: string }) {
           />
         </label>
         <label className={styles.field}>
-          Цена
-          <input
-            type="number"
-            value={draft.price ?? ""}
-            onChange={(event) => patch({ price: optionalNumber(event.target.value) })}
-          />
-        </label>
-        <label className={styles.field}>
           Цена до скидки
           <input
             type="number"
@@ -331,22 +353,8 @@ export function ShopProductEditor({ id }: { id: string }) {
             onChange={(event) => patch({ oldPrice: optionalNumber(event.target.value) })}
           />
         </label>
-        <label className={styles.check}>
-          <input
-            type="checkbox"
-            checked={draft.priceOnRequest}
-            onChange={(event) => patch({ priceOnRequest: event.target.checked })}
-          />
-          Цена по запросу
-        </label>
-        <label className={styles.check}>
-          <input
-            type="checkbox"
-            checked={draft.available !== false}
-            onChange={(event) => patch({ available: event.target.checked })}
-          />
-          В наличии
-        </label>
+          </div>
+        </details>
       </section>
       <section className={styles.section}>
         <h2>Характеристики</h2>

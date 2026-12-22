@@ -29,6 +29,14 @@ beforeEach(() => {
 });
 
 describe("RequestsList access", () => {
+  it("reports a failed load without claiming the request list is empty", async () => {
+    mocks.session = { login: "sales", role: "sales_manager", capabilities: [] };
+    mocks.listRequests.mockRejectedValue(new Error("offline"));
+    render(<RequestsList />);
+
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "Не удалось загрузить список заявок.");
+    expect(screen.queryByText(/Поступивших заявок пока нет/)).toBeNull();
+  });
   it("does not load request PII for a viewer", () => {
     mocks.session = { login: "read-only", role: "viewer", capabilities: [] };
     render(<RequestsList />);
@@ -42,6 +50,21 @@ describe("RequestsList access", () => {
     render(<RequestsList />);
 
     await waitFor(() => expect(mocks.listRequests).toHaveBeenCalledOnce());
+  });
+
+  it("groups active request statuses in the work preset", async () => {
+    mocks.session = { login: "sales", role: "sales_manager", capabilities: [] };
+    mocks.listRequests.mockResolvedValue([
+      { id: "1", status: "new", clientType: "individual", name: "Новая", phone: "+7000001", sourceForm: "contact", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z", items: [] },
+      { id: "2", status: "contacted", clientType: "individual", name: "Контакт", phone: "+7000002", sourceForm: "contact", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z", items: [] },
+    ]);
+    render(<RequestsList />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "В работе (1)" }));
+    expect(screen.getByRole("heading", { name: /Контакт/ })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: /#1 · Новая/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Все" }));
+    expect(screen.getByRole("heading", { name: /#1 · Новая/ })).toBeTruthy();
   });
 
   it("offers and exactly filters every current and legacy request source", async () => {
@@ -101,6 +124,11 @@ describe("RequestsList access", () => {
     mocks.retryRequestEmailNotification.mockResolvedValue(undefined);
     render(<RequestsList />);
 
+    const details = (await screen.findByText("Подробности")).closest("details");
+    expect(details?.open).toBe(false);
+    expect(screen.getByRole("link", { name: "+7000000" }).getAttribute("href")).toBe("tel:+7000000");
+    fireEvent.click(screen.getByText("Подробности"));
+    expect(details?.open).toBe(true);
     expect(await screen.findByText("ООО Ромашка")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Открыть файл заявки" }).getAttribute("href")).toBe("https://media.bizontop.ru/request.pdf");
     fireEvent.click(screen.getByRole("button", { name: "Повторить email" }));

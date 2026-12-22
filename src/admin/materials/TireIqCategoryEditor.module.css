@@ -1,0 +1,9 @@
+.page { width: 100%; max-width: 760px; min-width: 0; }
+.fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; width: 100%; max-width: 100%; min-width: 0; padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.fields details { min-width: 0; }
+.fields summary { cursor: pointer; font-weight: 600; }
+.fields details label { margin-top: 12px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+@media (max-width: 640px) {
+  .fields { padding: 18px; }
+}

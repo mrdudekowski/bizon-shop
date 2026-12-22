@@ -1556,6 +1556,7 @@ export function createLocalAdminClient(storage: AdminStorage): AdminClient {
           status: listStatus(record),
           hasUnpublishedDraft: hasUnpublishedDraft(record),
           menuOrder: record.draft.menuOrder ?? 0,
+          categoryId: record.draft.categoryId ?? null,
         }))
         .sort((a, b) => (a.menuOrder ?? 0) - (b.menuOrder ?? 0) || a.title.localeCompare(b.title, "ru"));
     },

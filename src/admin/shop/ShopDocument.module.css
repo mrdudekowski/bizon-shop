@@ -52,6 +52,11 @@
   max-width: 100%;
   min-width: 0;
 }
+.priceHint { margin: -4px 0 0; color: var(--ink-muted); font-size: 13px; line-height: 1.4; }
+.cardExtras { min-width: 0; border-top: 1px solid var(--line); }
+.cardExtras summary { min-height: 44px; padding: 10px 0; color: var(--ink); font-weight: 600; cursor: pointer; }
+.cardExtrasBody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; padding: 8px 0 4px; }
+.cardExtras:not([open]) > .cardExtrasBody { display: none; }
 
 .row {
   display: grid;

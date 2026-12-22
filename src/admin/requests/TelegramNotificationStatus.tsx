@@ -1,4 +1,5 @@
 import type { LeadRequestRecord } from "@/admin/domain/types";
+import { Icon } from "@/admin/ui/Icon";
 import styles from "./RequestsList.module.css";
 
 type TelegramStatus = LeadRequestRecord["telegramNotificationStatus"];
@@ -50,9 +51,7 @@ export function TelegramNotificationStatus({ status, canRetry, busy, onRetry }: 
         disabled={!enabled}
         onClick={onRetry}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M20.5 7.5V3.8l-1.3 1.3A8.5 8.5 0 0 0 4.2 8.5M3.5 16.5v3.7l1.3-1.3A8.5 8.5 0 0 0 19.8 15.5M20.5 3.8v5h-5M3.5 20.2v-5h5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <Icon name="retry" size={20} />
       </button>
     </div>
   );
