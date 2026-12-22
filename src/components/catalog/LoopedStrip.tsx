@@ -139,7 +139,7 @@ export function LoopedStrip({ count, label, tone = "light", className, children 
   }
 
   return (
-    <div className={[styles.root, className].filter(Boolean).join(" ")}>
+    <div className={[styles.root, className].filter(Boolean).join(" ")} data-count={count}>
       <div
         ref={viewportRef}
         className={styles.viewport}

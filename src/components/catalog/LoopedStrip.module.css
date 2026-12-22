@@ -2,6 +2,7 @@
   width: min(100%, 28rem);
   max-width: 100%;
   min-width: 0;
+  margin-inline: auto;
 }
 
 .viewport {
@@ -45,6 +46,9 @@
     grid-area: auto;
     transform: none;
     transition: none;
+  }
+  .root[data-count="1"] .item {
+    grid-column: 2;
   }
   .cueSlot { display: none; }
 }
