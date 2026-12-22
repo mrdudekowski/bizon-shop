@@ -47,6 +47,7 @@ export function VideoPlacementFields({ label, value, onChange, frame, helperText
     const activeController = new AbortController();
     controller.current = activeController;
     setProgress({ sent: 0, total: file.size });
+    let succeeded = false;
     try {
       const result = await browserAdminClient().uploadVideo(file, (sent, total) => setProgress({ sent, total }), (next) => setStatus(next), activeController.signal);
       const items = await browserAdminClient().listAssets();
@@ -54,16 +55,20 @@ export function VideoPlacementFields({ label, value, onChange, frame, helperText
       if (!nextAsset || nextAsset.videoStatus !== "ready") throw new AdminClientError("publish_blocked");
       setAsset(nextAsset);
       onChange({ assetId: result.id, focalByViewport: { desktop: DEFAULT_POINT, tablet: DEFAULT_POINT, mobile: DEFAULT_POINT }, scaleByViewport: { desktop: 1, tablet: 1, mobile: 1 } });
+      succeeded = true;
     } catch (cause) {
       if (!(cause instanceof DOMException && cause.name === "AbortError")) setError(cause instanceof AdminClientError && cause.code === "publish_blocked" ? "Нужен корректный MP4 до 500 МБ." : "Не удалось загрузить или обработать видео.");
     } finally {
       controller.current = null;
-      if (activeController.signal.aborted) { setProgress(null); setStatus(""); }
+      if (activeController.signal.aborted || !succeeded) { setProgress(null); setStatus(""); }
     }
   }
 
   async function choose(nextAsset: MediaListItem) {
     if (nextAsset.mimeType !== "video/mp4" || nextAsset.videoStatus !== "ready") throw new Error("video_not_ready");
+    setError("");
+    setProgress(null);
+    setStatus("");
     setAsset(nextAsset);
     onChange(value?.assetId === nextAsset.id ? value : { assetId: nextAsset.id, focalByViewport: { desktop: DEFAULT_POINT, tablet: DEFAULT_POINT, mobile: DEFAULT_POINT }, scaleByViewport: { desktop: 1, tablet: 1, mobile: 1 } });
   }
@@ -101,7 +106,7 @@ export function VideoPlacementFields({ label, value, onChange, frame, helperText
         {FOCAL_VIEWPORTS.map((mode) => <button key={mode} type="button" aria-pressed={viewport === mode} onClick={() => setViewport(mode)}>{mode === "desktop" ? "Широкий экран" : mode === "tablet" ? "Планшет" : "Телефон"}</button>)}
       </div>
       <label className={styles.zoom}>Масштаб кадра: {Math.round(scale * 100)}%<input aria-label="Масштаб видео" type="range" min="1" max="3" step="0.05" value={scale} onChange={(event) => onChange(updateScale(value, viewport, Number(event.target.value)))} /></label>
-      <button type="button" className="ghost" onClick={() => { onChange(null); setAsset(null); }}>Убрать видео</button>
+      <button type="button" className="ghost" onClick={() => { onChange(null); setAsset(null); setProgress(null); setStatus(""); setError(""); }}>Убрать видео</button>
     </>}
     {progress ? <div className={styles.status} aria-live="polite"><span>{status === "processing" ? "Готовим видео для сайта…" : status === "ready" ? "Видео готово" : status === "failed" ? "Не удалось обработать видео" : `${Math.floor(progress.sent / Math.max(progress.total, 1) * 100)}% загружено`}</span><progress max={progress.total || 1} value={progress.sent} />{controller.current ? <button type="button" className="ghost" onClick={() => controller.current?.abort()}>Отменить загрузку</button> : null}</div> : null}
     {error ? <p role="alert" className={styles.error}>{error}</p> : null}
