@@ -44,7 +44,7 @@ export function TireIqArticleRuntime({ article: initialArticle }: { article: Cms
     backHref={article.categorySlug ? `/tire-iq/${article.categorySlug}` : "/tire-iq"}
     backLabel={article.categoryName ?? "Tire IQ"}
   >
-    <TireIqContextualVisuals slug={article.slug} />
+    <TireIqContextualVisuals slug={article.slug} excludeSrc={imageUrl} />
     <LexicalContent data={article.content} fallback={article.excerpt} />
   </ArticleLayout>;
 }

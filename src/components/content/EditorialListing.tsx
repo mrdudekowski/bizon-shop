@@ -33,6 +33,7 @@ type EditorialListingProps = {
   activeTopic?: string;
   showTaxonomy?: boolean;
   neutralEmptyState?: boolean;
+  density?: "standard" | "compact";
 };
 
 export function EditorialListing({
@@ -46,6 +47,7 @@ export function EditorialListing({
   activeTopic,
   showTaxonomy = true,
   neutralEmptyState = false,
+  density = "standard",
 }: EditorialListingProps) {
   const taxonomy = Array.from(new Set([
     ...TIRE_IQ_TAXONOMY.map(({ value }) => value),
@@ -61,6 +63,7 @@ export function EditorialListing({
         title={title}
         description={description}
         breadcrumbs={breadcrumbs}
+        density={density}
       />
       <div className={styles.body}>
         {beforeContent}

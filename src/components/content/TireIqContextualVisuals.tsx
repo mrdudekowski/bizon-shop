@@ -17,11 +17,13 @@ const VISUALS_BY_ARTICLE: Record<string, { primary: string; comparison?: string[
   "tire-damage-escalation": { primary: "VIS-36", comparison: ["VIS-11"] },
 };
 
-export function TireIqContextualVisuals({ slug }: { slug: string }) {
+export function TireIqContextualVisuals({ slug, excludeSrc }: { slug: string; excludeSrc?: string | null }) {
   const assignment = VISUALS_BY_ARTICLE[slug];
   if (Array.isArray(assignment)) return null;
   const ids = assignment ? [assignment.primary, ...(assignment.comparison ?? [])] : [];
-  const visuals = ids.map((id) => TIRE_IQ_VISUALS.find((visual) => visual.id === id)).filter(Boolean);
+  const normalize = (src: string) => new URL(src, "https://bizon.invalid").pathname;
+  const excludedPath = excludeSrc ? normalize(excludeSrc) : null;
+  const visuals = ids.map((id) => TIRE_IQ_VISUALS.find((visual) => visual.id === id)).filter((visual) => visual && (!excludedPath || normalize(visual.web) !== excludedPath));
   if (!visuals.length) return null;
 
   return (
