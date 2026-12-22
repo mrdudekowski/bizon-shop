@@ -5,6 +5,13 @@ import { pageHeroLayoutForPage } from "@/lib/content/pageHeroMediaContract";
 import { PageHero } from "./PageHero";
 
 describe("PageHero CMS image focus", () => {
+  it("keeps standard density by default and exposes compact density when requested", () => {
+    const standard = renderToStaticMarkup(createElement(PageHero, { title: "Стандарт" }));
+    const compact = renderToStaticMarkup(createElement(PageHero, { title: "Компактный", density: "compact" }));
+    expect(standard).toContain('data-density="standard"');
+    expect(compact).toContain('data-density="compact"');
+  });
+
   it("applies stored focal coordinates to the public image", () => {
     const html = renderToStaticMarkup(createElement(PageHero, {
       title: "Брендирование",

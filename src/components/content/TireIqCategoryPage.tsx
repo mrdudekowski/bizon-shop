@@ -9,6 +9,7 @@ function formatDate(value: string): string | null {
 
 export function TireIqCategoryPage({ category, articles }: { category: CmsTireIqCategory; articles: CmsArticle[] }) {
   return <EditorialListing
+    density="compact"
     title={category.name}
     breadcrumbs={[
       { href: "/", label: "Главная" },

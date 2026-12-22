@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, createElement } from "react";
+import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -10,8 +10,8 @@ vi.mock("@/lib/content/browserPublishedClient", () => ({
 }));
 
 vi.mock("./TireIqCategoryDirectory", () => ({
-  TireIqCategoryDirectory: ({ categories }: { categories: Array<{ name: string; slug: string }> }) =>
-    createElement("ul", null, categories.map((category) => createElement("li", { key: category.slug }, category.name))),
+  TireIqCategoryDirectory: ({ categories, actions }: { categories: Array<{ name: string; slug: string }>; actions?: ReactNode }) =>
+    createElement("section", null, actions, createElement("ul", null, categories.map((category) => createElement("li", { key: category.slug }, category.name)))),
 }));
 
 vi.mock("./TireIqPrimaryActions", () => ({

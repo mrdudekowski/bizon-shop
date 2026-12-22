@@ -51,6 +51,7 @@ export function ArticleLayout({
         title={title}
         description={description}
         breadcrumbs={breadcrumbs}
+        density="compact"
       />
       <div className={styles.body}>
         <div className={styles.lead}>

@@ -19,8 +19,5 @@ export function TireIqCategoryRuntime({ categories: initialCategories }: { categ
     return () => controller.abort();
   }, []);
 
-  return <>
-    <TireIqPrimaryActions hasKnowledge={categories.length > 0} />
-    <TireIqCategoryDirectory categories={categories} />
-  </>;
+  return <TireIqCategoryDirectory categories={categories} actions={<TireIqPrimaryActions hasKnowledge={categories.length > 0} />} />;
 }

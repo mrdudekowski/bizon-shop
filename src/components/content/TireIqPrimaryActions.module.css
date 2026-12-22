@@ -9,7 +9,7 @@
   max-width: 100%;
   min-width: 0;
   margin: 0 auto;
-  padding: 0 var(--page-gutter) var(--section-space);
+  padding: 0;
 }
 
 .actions a {

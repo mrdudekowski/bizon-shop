@@ -28,6 +28,7 @@ type PageHeroProps = {
   /** Full-viewport-width image header. Side column stays the default. */
   mediaLayout?: "aside" | "banner" | "banner-overlay";
   actions?: ReactNode;
+  density?: "standard" | "compact";
 };
 
 export function PageHero({
@@ -38,6 +39,7 @@ export function PageHero({
   media,
   mediaLayout = "aside",
   actions,
+  density = "standard",
 }: PageHeroProps) {
   const banner = mediaLayout !== "aside" && media;
   const image = media ? (
@@ -55,6 +57,7 @@ export function PageHero({
   return (
     <header
       className={styles.hero}
+      data-density={density}
       data-layout={banner ? mediaLayout : undefined}
       data-main-chrome-tone="light"
       data-shop-chrome-tone="light"
