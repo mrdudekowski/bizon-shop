@@ -62,7 +62,11 @@ async function probe(path: string): Promise<{ width: number; height: number; dur
 }
 
 async function encode(input: string, output: string, maxWidth: number, maxHeight: number, sourceFps: number): Promise<void> {
-  const filters = [`scale=w='min(${maxWidth},iw)':h='min(${maxHeight},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2`, "setsar=1"];
+  const filters = [
+    `scale=w='min(${maxWidth},iw)':h='min(${maxHeight},ih)':force_original_aspect_ratio=decrease`,
+    "scale=w='trunc(iw/2)*2':h='trunc(ih/2)*2'",
+    "setsar=1",
+  ];
   if (sourceFps > 30) filters.push("fps=30");
   await run(FFMPEG_PATH, [
     "-hide_banner", "-loglevel", "error", "-y", "-i", input, "-map", "0:v:0", "-an", "-sn", "-dn",
@@ -72,7 +76,7 @@ async function encode(input: string, output: string, maxWidth: number, maxHeight
 }
 
 async function poster(input: string, output: string): Promise<void> {
-  await run(FFMPEG_PATH, ["-hide_banner", "-loglevel", "error", "-y", "-ss", "0", "-i", input, "-frames:v", "1", "-vf", "scale=w='min(1280,iw)':h='min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2", "-c:v", "libwebp", "-quality", "82", output], 60_000);
+  await run(FFMPEG_PATH, ["-hide_banner", "-loglevel", "error", "-y", "-ss", "0", "-i", input, "-frames:v", "1", "-vf", "scale=w='min(1280,iw)':h='min(1280,ih)':force_original_aspect_ratio=decrease", "-c:v", "libwebp", "-quality", "82", output], 60_000);
 }
 
 async function download(stream: Readable, path: string): Promise<void> {
