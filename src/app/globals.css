@@ -343,7 +343,7 @@ body {
 }
 
 /* Home canvas targets change on section crossings; CSS completes each transition independently. */
-body:has(main.main--shop [data-shop-home-canvas]) {
+body:has(main.main--shop [data-shop-home-canvas]):not([data-canvas-tone]) {
   --page-canvas: var(--bizon-black);
   --page-ink: var(--bizon-white);
 }

@@ -359,7 +359,7 @@
 
 .vehiclesSection {
   background: var(--color-surface-muted);
-  color: var(--bizon-neutral-900);
+  color: var(--page-ink, var(--bizon-neutral-900));
   padding: clamp(88px, 10vw, 160px) var(--page-gutter);
 }
 
@@ -394,7 +394,7 @@
 }
 
 .vehiclesHead > div > p:last-child {
-  color: var(--color-text-subtle);
+  color: color-mix(in srgb, var(--page-ink, var(--bizon-neutral-900)) 62%, transparent);
 }
 
 .selectionAction {
