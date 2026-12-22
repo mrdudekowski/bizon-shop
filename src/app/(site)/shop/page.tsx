@@ -5,10 +5,11 @@ import { createPageMetadata, textOrFallback } from "@/lib/seo/metadata";
 import { ShopHomeClient } from "./ShopHomeClient";
 
 export async function generateMetadata() {
-  const page = await getPageContent("shop-home");
+  const loaded = await loadPublished(() => getPageContent("shop-home"));
+  const page = loaded.kind === "ok" ? loaded.value : null;
   return createPageMetadata({
-    title: textOrFallback(page.seoTitle, "Кованые диски BIZON Shop"),
-    description: textOrFallback(page.seoDescription, "Кованые диски BIZON под заказ, аксессуары и outdoor-товары."),
+    title: textOrFallback(page?.seoTitle, "Кованые диски BIZON Shop"),
+    description: textOrFallback(page?.seoDescription, "Кованые диски BIZON под заказ, аксессуары и outdoor-товары."),
     path: "/shop",
   });
 }

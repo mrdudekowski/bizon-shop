@@ -2,13 +2,14 @@ import { ShopCategoriesIndex } from "@/components/shop/ShopCategoriesIndex";
 import { PublishedContentUnavailable } from "@/components/content/PublishedContentUnavailable";
 import { getPageContent, getShopCategories } from "@/lib/content";
 import { loadPublished } from "@/lib/content/loadPublished";
-import { createPageMetadata } from "@/lib/seo/metadata";
+import { createPageMetadata, textOrFallback } from "@/lib/seo/metadata";
 
 export async function generateMetadata() {
-  const page = await getPageContent("shop-home");
+  const loaded = await loadPublished(() => getPageContent("shop-home"));
+  const page = loaded.kind === "ok" ? loaded.value : null;
   return createPageMetadata({
-    title: page.catalog.copy.title || "Категории BIZON Shop",
-    description: page.catalog.copy.lead || "Категории BIZON Shop — аксессуары, outdoor и сопутствующие товары.",
+    title: textOrFallback(page?.catalog.copy.title, "Категории BIZON Shop"),
+    description: textOrFallback(page?.catalog.copy.lead, "Категории BIZON Shop — аксессуары, outdoor и сопутствующие товары."),
     path: "/shop/categories",
   });
 }
