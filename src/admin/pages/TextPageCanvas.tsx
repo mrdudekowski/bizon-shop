@@ -504,7 +504,7 @@ export function TextPageCanvas({
         <button type="button" onClick={() => setSeoOpen(true)}>В поиске</button>
         {canPublish ? (
           <button type="button" disabled={dirty || publishing} onClick={onPublish}>
-            {publishing ? "Публикуем…" : "Опубликовать"}
+            <><Icon name="upload" size={18} />{publishing ? "Публикуем…" : "Опубликовать"}</>
           </button>
         ) : null}
         {twin ? (

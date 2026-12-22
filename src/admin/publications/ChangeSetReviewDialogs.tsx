@@ -6,6 +6,7 @@ import { AdminClientError } from "@/admin/client/errors";
 import { ERROR_TEXT } from "@/admin/client/errorText";
 import { browserAdminClient } from "@/admin/client/localStore";
 import type { ChangeSet } from "@/admin/domain/types";
+import { Icon } from "@/admin/ui/Icon";
 
 import { changeCount, documentTitles, pluralChanges } from "./changeSetView";
 import styles from "./publications.module.css";
@@ -80,7 +81,7 @@ export function ChangeSetReviewDialogs({
   return (
     <>
       <button type="button" className="primary" onClick={() => { setError(""); publishRef.current?.showModal(); }}>
-        Опубликовать
+        <><Icon name="upload" size={18} />Опубликовать</>
       </button>
       <button type="button" onClick={() => { setError(""); setComment(""); returnRef.current?.showModal(); }}>
         Вернуть
@@ -98,7 +99,7 @@ export function ChangeSetReviewDialogs({
           {error ? <p role="alert">{error}</p> : null}
           <div className={styles.dialogActions}>
             <button type="button" className="ghost" onClick={() => publishRef.current?.close()}>Отмена</button>
-            <button type="submit" className="primary" disabled={busy}>{busy ? "Публикуем…" : "Опубликовать"}</button>
+            <button type="submit" className="primary" disabled={busy}><Icon name="upload" size={18} />{busy ? "Публикуем…" : "Опубликовать"}</button>
           </div>
         </form>
       </dialog>

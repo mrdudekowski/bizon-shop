@@ -21,6 +21,7 @@ import type {
 } from "@/admin/domain/types";
 import { PlacementFields, ProductPhotoFields } from "@/admin/media/PlacementFields";
 import { CatalogCreateDialog } from "@/admin/ui/CatalogCreateDialog";
+import { Icon } from "@/admin/ui/Icon";
 import type { PublishBlockerHint } from "@/admin/ui/documentTabs";
 import { slugifyTitle } from "@/admin/domain/slug";
 
@@ -593,7 +594,7 @@ export function ShopProductEditor({ id }: { id: string }) {
               disabled={dirty || publishing || savedBlockers.length > 0 || parentPublicationBlocked}
               onClick={() => void onPublish()}
             >
-              {publishing ? "Публикуем…" : "Опубликовать"}
+              <><Icon name="upload" size={18} />{publishing ? "Публикуем…" : "Опубликовать"}</>
             </button>
             {record.publishedSnapshot != null ? (
               <button type="button" onClick={() => void onHide()}>

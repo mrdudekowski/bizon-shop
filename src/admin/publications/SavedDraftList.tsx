@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 
 import { browserAdminClient } from "@/admin/client/localStore";
 import type { PublicationDraftRef } from "@/admin/domain/types";
+import { Icon } from "@/admin/ui/Icon";
 import styles from "./publications.module.css";
 
 type DraftAction = "publish" | "restore";
@@ -85,7 +86,7 @@ export function SavedDraftList({ drafts, onUpdated }: { drafts: PublicationDraft
         </label>
         {selectedDrafts.length > 0 ? (
           <div className={styles.rowActions}>
-            <button type="button" onClick={() => openAction("publish", selectedDrafts)}>Опубликовать выбранные ({selectedDrafts.length})</button>
+            <button type="button" onClick={() => openAction("publish", selectedDrafts)}><Icon name="upload" size={18} />Опубликовать выбранные ({selectedDrafts.length})</button>
             <button type="button" onClick={() => openAction("restore", selectedDrafts)}>Восстановить предыдущие версии ({selectedDrafts.length})</button>
           </div>
         ) : null}
@@ -114,7 +115,7 @@ export function SavedDraftList({ drafts, onUpdated }: { drafts: PublicationDraft
                 </div>
                 <span className={`${styles.chip} ${styles.chipPending}`}>Черновик</span>
                 <div className={styles.rowActions}>
-                  <button type="button" onClick={() => openAction("publish", [draft])}>Опубликовать</button>
+                  <button type="button" onClick={() => openAction("publish", [draft])}><Icon name="upload" size={18} />Опубликовать</button>
                   <details className={styles.rowMenu}>
                     <summary aria-label={`Дополнительные действия: ${draft.title}`}>Ещё</summary>
                     <button type="button" onClick={() => openAction("restore", [draft])}>Отменить черновик</button>
@@ -139,7 +140,7 @@ export function SavedDraftList({ drafts, onUpdated }: { drafts: PublicationDraft
           <div className={styles.dialogActions}>
             <button type="button" className="ghost" disabled={busy} onClick={() => dialogRef.current?.close()}>Назад</button>
             <button type="button" className={action === "restore" ? styles.danger : "primary"} disabled={busy || selectedDrafts.length === 0} onClick={() => void confirmAction()}>
-              {busy ? "Выполняем…" : action === "publish" ? "Опубликовать" : "Восстановить"}
+              {action === "publish" ? <><Icon name="upload" size={18} />{busy ? "Публикуем…" : "Опубликовать"}</> : busy ? "Выполняем…" : "Восстановить"}
             </button>
           </div>
         </div>

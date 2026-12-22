@@ -935,7 +935,7 @@ export function PageEditor({ pageKey }: { pageKey: PageKey }) {
           <>
             {isTextCanvasPage(draft.id) ? null : (
               <button type="button" disabled={dirty || publishing} onClick={() => void onPublish()}>
-                {publishing ? "Публикуем…" : "Опубликовать"}
+                <><Icon name="upload" size={18} />{publishing ? "Публикуем…" : "Опубликовать"}</>
               </button>
             )}
             <button type="button" onClick={() => resetDialogRef.current?.showModal()}>

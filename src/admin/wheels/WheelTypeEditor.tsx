@@ -14,6 +14,7 @@ import { DOCUMENT_STATUS, actionErrorText } from "@/admin/client/actionFeedback"
 import { wheelTypePublishBlockers } from "@/admin/domain/publishRules";
 import type { EntityRecord, WheelTypeDraft } from "@/admin/domain/types";
 import { PlacementFields } from "@/admin/media/PlacementFields";
+import { Icon } from "@/admin/ui/Icon";
 
 import type { PublishBlockerHint } from "@/admin/ui/documentTabs";
 
@@ -188,7 +189,7 @@ export function WheelTypeEditor({ id }: { id: string }) {
               disabled={dirty || publishing || savedBlockers.length > 0}
               onClick={() => void onPublish()}
             >
-              {publishing ? "Публикуем…" : "Опубликовать"}
+              <><Icon name="upload" size={18} />{publishing ? "Публикуем…" : "Опубликовать"}</>
             </button>
             {record.publishedSnapshot != null ? (
               <button type="button" onClick={() => void onHide()}>

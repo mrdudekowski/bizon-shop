@@ -26,6 +26,7 @@ import type {
 import { ProductPhotoFields } from "@/admin/media/PlacementFields";
 import { DocumentFields } from "@/admin/media/DocumentFields";
 import { AvailabilityToggle } from "@/admin/ui/AvailabilityToggle";
+import { Icon } from "@/admin/ui/Icon";
 import type { PublishBlockerHint } from "@/admin/ui/documentTabs";
 
 const BLOCKER_TEXT: Record<string, PublishBlockerHint> = {
@@ -620,7 +621,7 @@ export function TireModelEditor({ id }: { id: string }) {
               disabled={dirty || publishing || savedBlockers.length > 0}
               onClick={() => void onPublish()}
             >
-              {publishing ? "Публикуем…" : "Опубликовать"}
+              <><Icon name="upload" size={18} />{publishing ? "Публикуем…" : "Опубликовать"}</>
             </button>
             {record.publishedSnapshot != null ? (
               <button type="button" onClick={() => void onHide()}>

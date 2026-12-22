@@ -137,7 +137,7 @@ export function ShopShowcaseEditor() {
         <h2>Страница каталога</h2>
         {(["eyebrow", "title", "lead", "sectionTitle"] as const).map((field) => <label className={styles.field} key={field}>{({ eyebrow: "Надзаголовок", title: "Заголовок", lead: "Вводный текст", sectionTitle: "Заголовок списка категорий" })[field]}{field === "lead" ? <textarea value={draft.catalog.copy[field]} onChange={(e) => setDraft({ ...draft, catalog: { ...draft.catalog, copy: { ...draft.catalog.copy, [field]: e.target.value } } })} /> : <input value={draft.catalog.copy[field]} onChange={(e) => setDraft({ ...draft, catalog: { ...draft.catalog, copy: { ...draft.catalog.copy, [field]: e.target.value } } })} />}</label>)}
       </section> : null}
-      <DocumentReviewFooter entityType="page" entityId="shop-home" dirty={dirty} saving={saving} message={message} lastSavedBy={record.lastSavedBy} lastPublishedBy={record.lastPublishedBy} onSave={save} adminActions={<button type="button" disabled={dirty || publishing} onClick={() => void publish()}>{publishing ? "Публикуем…" : "Опубликовать"}</button>} />
+      <DocumentReviewFooter entityType="page" entityId="shop-home" dirty={dirty} saving={saving} message={message} lastSavedBy={record.lastSavedBy} lastPublishedBy={record.lastPublishedBy} onSave={save} adminActions={<button type="button" disabled={dirty || publishing} onClick={() => void publish()}><Icon name="upload" size={18} />{publishing ? "Публикуем…" : "Опубликовать"}</button>} />
     </main>
   );
 }

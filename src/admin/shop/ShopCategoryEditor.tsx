@@ -15,6 +15,7 @@ import { wheelTypePublishBlockers } from "@/admin/domain/publishRules";
 import type { EntityRecord, ShopCategoryDraft } from "@/admin/domain/types";
 import type { PublishBlockerHint } from "@/admin/ui/documentTabs";
 import { ShopCategoryProducts } from "./ShopCategoryProducts";
+import { Icon } from "@/admin/ui/Icon";
 
 import styles from "./ShopDocument.module.css";
 
@@ -195,7 +196,7 @@ export function ShopCategoryEditor({ id }: { id: string }) {
                 disabled={dirty || publishing || savedBlockers.length > 0}
                 onClick={() => void onPublish()}
               >
-                {publishing ? "Публикуем…" : "Опубликовать"}
+                <><Icon name="upload" size={18} />{publishing ? "Публикуем…" : "Опубликовать"}</>
               </button>
               {record.publishedSnapshot != null ? (
                 <button type="button" onClick={() => void onHideCategory()}>

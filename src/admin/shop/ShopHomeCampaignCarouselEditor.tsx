@@ -8,6 +8,7 @@ import { resolveMediaPreviewUrl } from "@/admin/domain/catalogPreviewUrl";
 import { canEditorPerform } from "@/admin/domain/editorPermissions";
 import { AdminLoading } from "@/admin/ui/AdminLoading";
 import { DocumentReviewFooter } from "@/admin/ui/DocumentReviewFooter";
+import { Icon } from "@/admin/ui/Icon";
 import { useAdminSession } from "@/admin/ui/DocumentUI";
 import { mergeShopHomeCategories } from "./shopHomeCategories";
 import styles from "./ShopHomeCampaignCarouselEditor.module.css";
@@ -173,7 +174,7 @@ export function ShopHomeCampaignCarouselEditor() {
         lastSavedBy={record.lastSavedBy}
         lastPublishedBy={record.lastPublishedBy}
         onSave={save}
-        adminActions={<button type="button" disabled={dirty || actionInProgress} onClick={() => void publish()}>{publishing ? "Публикуем…" : "Опубликовать"}</button>}
+        adminActions={<button type="button" disabled={dirty || actionInProgress} onClick={() => void publish()}><Icon name="upload" size={18} />{publishing ? "Публикуем…" : "Опубликовать"}</button>}
       />
     </div>
   );

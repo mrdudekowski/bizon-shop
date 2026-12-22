@@ -16,6 +16,7 @@ import { articlePublishBlockers } from "@/admin/domain/publishRules";
 import type { ArticleDraft, EntityRecord, TireIqCategoryDraft } from "@/admin/domain/types";
 import { normalizeArticleBody } from "@/admin/domain/articleBody";
 import { ArticleBodyEditor } from "@/admin/materials/ArticleBodyEditor";
+import { Icon } from "@/admin/ui/Icon";
 import { PlacementFields } from "@/admin/media/PlacementFields";
 import type { PublishBlockerHint } from "@/admin/ui/documentTabs";
 
@@ -176,7 +177,7 @@ export function MaterialEditor({ id }: { id: string }) {
               disabled={dirty || publishing || savedBlockers.length > 0}
               onClick={() => void onPublish()}
             >
-              {publishing ? "Публикуем…" : "Опубликовать"}
+              <><Icon name="upload" size={18} />{publishing ? "Публикуем…" : "Опубликовать"}</>
             </button>
             {record.publishedSnapshot != null ? (
               <button type="button" onClick={() => void onHide()}>
