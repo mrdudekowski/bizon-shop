@@ -6,12 +6,13 @@ import type { HomeExpertiseContent } from "@/lib/content/pages/types";
 import { responsiveFocalStyle } from "@/lib/content/responsiveFocalPosition";
 
 import styles from "./MainHome.module.css";
+import { BackgroundVideo } from "@/components/content/BackgroundVideo";
 
 export function EditorialHighlights({ content }: { content: HomeExpertiseContent }) {
   return (
     <div className={styles.editorial}>
       <div className={styles.expertiseBanner} data-scroll-reveal="">
-        {content.imageUrl ? (
+        {content.video ? <BackgroundVideo video={content.video} /> : content.imageUrl ? (
           <Image
             className={`${styles.expertiseBannerImage} responsiveFocalImage`}
             src={content.imageUrl}

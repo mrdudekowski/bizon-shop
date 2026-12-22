@@ -6,6 +6,7 @@ import { HOME_SHOP_ZONE_ENTER_ID } from "./homeShopZone";
 import type { HomeBrandingContent } from "@/lib/content/pages/types";
 import { ROUTES } from "@/constants/navigation";
 import styles from "./MainHome.module.css";
+import { BackgroundVideo } from "@/components/content/BackgroundVideo";
 
 const HOMOLOGATION_TITLE = "Омологация";
 const HOMOLOGATION_LEAD = "Адаптация под конкретные требования заказчика";
@@ -25,7 +26,8 @@ export function BrandingCampaign({ content }: { content: HomeBrandingContent }) 
       data-canvas-tone="dark"
       aria-labelledby="branding-heading"
     >
-      <BrandingCompare
+      {content.video ? <BackgroundVideo video={content.video} /> : null}
+      {!content.video ? <BrandingCompare
         beforeImageUrl={content.beforeImageUrl}
         beforeImageAlt={content.beforeImageAlt}
         afterImageUrl={content.afterImageUrl}
@@ -36,7 +38,7 @@ export function BrandingCampaign({ content }: { content: HomeBrandingContent }) 
         afterImageFocalX={content.afterImageFocalX}
         afterImageFocalY={content.afterImageFocalY}
         afterImageFocalByViewport={content.afterImageFocalByViewport}
-      />
+      /> : null}
       <div className={styles.brandingOverlay} aria-hidden="true" />
       <div className={styles.inner}>
         <div className={styles.brandingCopy} data-scroll-reveal="">
@@ -47,7 +49,7 @@ export function BrandingCampaign({ content }: { content: HomeBrandingContent }) 
             {content.cta.label} <SiteArrow />
           </Link> : null}
         </div>
-        {hasComparison ? <div className={styles.brandingCaptions} aria-hidden="true">
+        {hasComparison && !content.video ? <div className={styles.brandingCaptions} aria-hidden="true">
           <span className={styles.brandingCaption}>{content.beforeCaption}</span>
           <span className={styles.brandingCaptionAfter}>{content.afterCaption}</span>
         </div> : null}

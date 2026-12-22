@@ -13,12 +13,21 @@ export type PageShell = {
   lead: string;
 };
 
+export type VideoBackground = {
+  desktopUrl: string;
+  compactUrl: string;
+  posterUrl: string;
+  focalByViewport: ResponsiveFocalMap;
+  scaleByViewport: Partial<Record<"desktop" | "tablet" | "mobile", number>>;
+};
+
 export type HomeHeroContent = PageShell & {
   imageUrl: string | null;
   imageAlt: string;
   imageFocalX?: number;
   imageFocalY?: number;
   imageFocalByViewport?: ResponsiveFocalMap;
+  video?: VideoBackground;
   primaryCta: PageCta;
   secondaryCta: PageCta;
   metricLabel: string;
@@ -31,6 +40,7 @@ export type HomeShopCampaignContent = PageShell & {
   imageFocalX?: number;
   imageFocalY?: number;
   imageFocalByViewport?: ResponsiveFocalMap;
+  video?: VideoBackground;
   frames: ShopCampaignFrame[];
   cta: PageCta;
 };
@@ -41,10 +51,12 @@ export type HomeExpertiseContent = PageShell & {
   imageFocalX?: number;
   imageFocalY?: number;
   imageFocalByViewport?: ResponsiveFocalMap;
+  video?: VideoBackground;
   cta: PageCta;
 };
 
 export type HomeBrandingContent = PageShell & {
+  video?: VideoBackground;
   cta: PageCta;
   beforeCaption: string;
   afterCaption: string;
@@ -74,6 +86,7 @@ export type HomePageContent = {
 export type ShopHeroContent = PageShell & {
   imageUrl: string | null;
   imageAlt: string;
+  video?: VideoBackground;
   cta: PageCta;
 };
 

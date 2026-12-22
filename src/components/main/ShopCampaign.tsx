@@ -12,8 +12,10 @@ import { responsiveFocalStyle } from "@/lib/content/responsiveFocalPosition";
 import { HOME_SHOP_ZONE_SECTION_ID } from "./homeShopZone";
 import { HomeShopIconCarousel } from "./HomeShopIconCarousel";
 import styles from "./MainHome.module.css";
+import { BackgroundVideo } from "@/components/content/BackgroundVideo";
 
-function ShopCampaignBackground({ frame }: { frame?: ShopCampaignFrame }) {
+function ShopCampaignBackground({ frame, video }: { frame?: ShopCampaignFrame; video?: HomeShopCampaignContent["video"] }) {
+  if (video) return <div className={styles.shopMedia} data-static-background=""><BackgroundVideo video={video} /></div>;
   if (!frame) return null;
   return (
     <div className={styles.shopMedia} data-static-background="">
@@ -44,7 +46,7 @@ export function ShopCampaign({ content, carouselItems }: { content: HomeShopCamp
         data-main-chrome-tone="dark"
         aria-label={content.title}
       >
-        <ShopCampaignBackground frame={frames[0]} />
+        <ShopCampaignBackground frame={frames[0]} video={content.video} />
         <div className={styles.shopOverlay} aria-hidden="true" />
         <div className={styles.inner}>
           <div className={styles.shopCampaignCopy} data-scroll-reveal="">

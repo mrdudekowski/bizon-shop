@@ -39,6 +39,20 @@ function findBrandingCompare(node: unknown): { props?: Record<string, unknown> }
   return findBrandingCompare(element.props?.children);
 }
 
+function findBackgroundVideo(node: unknown): { props?: Record<string, unknown> } | null {
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = findBackgroundVideo(child);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (!node || typeof node !== "object") return null;
+  const element = node as { type?: { name?: string }; props?: { children?: unknown } };
+  if (element.type?.name === "BackgroundVideo") return element as { props?: Record<string, unknown> };
+  return findBackgroundVideo(element.props?.children);
+}
+
 describe("BrandingCampaign", () => {
   it.each([
     { beforeImageUrl: null, afterImageUrl: "/images/after.jpg" },
@@ -96,5 +110,38 @@ describe("BrandingCampaign", () => {
     });
     expect(collect(element)).toContain("До нанесения");
     expect(collect(element)).toContain("После нанесения");
+  });
+
+  it("uses the selected video background and hides the before/after comparison", () => {
+    const video = {
+      desktopUrl: "/media/brand-1080.mp4",
+      compactUrl: "/media/brand-720.mp4",
+      posterUrl: "/media/brand-poster.webp",
+      focalByViewport: {
+        desktop: { x: 0.5, y: 0.5 },
+        tablet: { x: 0.5, y: 0.5 },
+        mobile: { x: 0.5, y: 0.5 },
+      },
+      scaleByViewport: { desktop: 1, tablet: 1, mobile: 1 },
+    };
+    const content: HomeBrandingContent = {
+      eyebrow: "Брендирование",
+      title: "Ваш логотип на шинах",
+      lead: "Нанесение под требования заказчика.",
+      cta: { label: "Запросить расчёт", href: "/contact" },
+      beforeCaption: "До",
+      afterCaption: "После",
+      beforeImageUrl: "/images/before.jpg",
+      beforeImageAlt: "До",
+      afterImageUrl: "/images/after.jpg",
+      afterImageAlt: "После",
+      video,
+    };
+    const element = (BrandingCampaign as unknown as (props: { content: HomeBrandingContent }) => unknown)({ content });
+
+    expect(findBackgroundVideo(element)?.props).toMatchObject({ video });
+    expect(findBrandingCompare(element)).toBeNull();
+    expect(collect(element)).not.toContain("До");
+    expect(collect(element)).not.toContain("После");
   });
 });

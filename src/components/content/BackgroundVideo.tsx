@@ -1,0 +1,43 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { VideoBackground as VideoBackgroundContent } from "@/lib/content/pages/types";
+import styles from "./BackgroundVideo.module.css";
+
+export function BackgroundVideo({ video, className }: { video?: VideoBackgroundContent; className?: string }) {
+  const root = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!video || typeof window === "undefined") return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const node = root.current;
+    if (!node || motion.matches) return;
+    let visible = false;
+    const update = () => setActive(visible && document.visibilityState === "visible" && !motion.matches);
+    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update(); }, { rootMargin: "160px" });
+    observer.observe(node);
+    const visibility = () => update();
+    motion.addEventListener("change", visibility);
+    document.addEventListener("visibilitychange", visibility);
+    return () => { observer.disconnect(); motion.removeEventListener("change", visibility); document.removeEventListener("visibilitychange", visibility); };
+  }, [video]);
+  if (!video) return null;
+  const focal = (viewport: "desktop" | "tablet" | "mobile") => video.focalByViewport?.[viewport] ?? { x: .5, y: .5 };
+  const scale = (viewport: "desktop" | "tablet" | "mobile") => Math.min(3, Math.max(1, video.scaleByViewport?.[viewport] ?? 1));
+  const desktop = focal("desktop");
+  const tablet = focal("tablet");
+  const mobile = focal("mobile");
+  const style = {
+    "--video-d-x": `${desktop.x * 100}%`, "--video-d-y": `${desktop.y * 100}%`, "--video-d-scale": scale("desktop"),
+    "--video-t-x": `${tablet.x * 100}%`, "--video-t-y": `${tablet.y * 100}%`, "--video-t-scale": scale("tablet"),
+    "--video-m-x": `${mobile.x * 100}%`, "--video-m-y": `${mobile.y * 100}%`, "--video-m-scale": scale("mobile"),
+  } as React.CSSProperties;
+  return <div ref={root} className={`${styles.root} ${className ?? ""}`} style={style} aria-hidden="true">
+    <img className={styles.poster} src={video.posterUrl} alt="" />
+    {active && !failed ? <video className={styles.video} muted autoPlay loop playsInline poster={video.posterUrl} onError={() => setFailed(true)}>
+      <source src={video.desktopUrl} type="video/mp4" media="(min-width: 1024px)" />
+      <source src={video.compactUrl} type="video/mp4" />
+    </video> : null}
+  </div>;
+}

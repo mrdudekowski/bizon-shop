@@ -12,6 +12,7 @@ import type {
   ShopOrderStep,
   ShopVehicleSlide,
   StubMarketingPageContent,
+  VideoBackground,
 } from "./types";
 
 export function pickText(value: unknown, fallback: string): string {
@@ -69,6 +70,11 @@ function focalField<Key extends string>(key: Key, value: number | undefined): Pa
 
 type CtaPatch = Partial<PageCta> | undefined;
 
+function safeVideo(value: VideoBackground | null | undefined): VideoBackground | undefined {
+  if (!value || ![value.desktopUrl, value.compactUrl, value.posterUrl].every((url) => typeof url === "string" && url.trim())) return undefined;
+  return value;
+}
+
 export function mergeHomeContent(
   defaults: HomePageContent,
   patch: {
@@ -98,6 +104,7 @@ export function mergeHomeContent(
       ...focalField("imageFocalX", patch.hero?.imageFocalX ?? defaults.hero.imageFocalX),
       ...focalField("imageFocalY", patch.hero?.imageFocalY ?? defaults.hero.imageFocalY),
       ...(patch.hero?.imageFocalByViewport ? { imageFocalByViewport: patch.hero.imageFocalByViewport } : {}),
+      ...(safeVideo(patch.hero?.video) ? { video: safeVideo(patch.hero?.video) } : {}),
       primaryCta: pickCta(patch.hero?.primaryCta, defaults.hero.primaryCta),
       secondaryCta: pickCta(patch.hero?.secondaryCta, defaults.hero.secondaryCta),
       metricLabel: pickText(patch.hero?.metricLabel, defaults.hero.metricLabel),
@@ -111,10 +118,12 @@ export function mergeHomeContent(
       ...focalField("imageFocalX", patch.expertise?.imageFocalX ?? defaults.expertise.imageFocalX),
       ...focalField("imageFocalY", patch.expertise?.imageFocalY ?? defaults.expertise.imageFocalY),
       ...(patch.expertise?.imageFocalByViewport ? { imageFocalByViewport: patch.expertise.imageFocalByViewport } : {}),
+      ...(safeVideo(patch.expertise?.video) ? { video: safeVideo(patch.expertise.video) } : {}),
       cta: pickCta(patch.expertise?.cta, defaults.expertise.cta),
     },
     branding: {
       ...pickShell(patch.branding, defaults.branding),
+      ...(safeVideo(patch.branding?.video) ? { video: safeVideo(patch.branding.video) } : {}),
       cta: pickCta(patch.branding?.cta, defaults.branding.cta),
       beforeCaption: pickText(patch.branding?.beforeCaption, defaults.branding.beforeCaption),
       afterCaption: pickText(patch.branding?.afterCaption, defaults.branding.afterCaption),
@@ -136,6 +145,7 @@ export function mergeHomeContent(
       ...focalField("imageFocalX", patch.shopCampaign?.imageFocalX ?? defaults.shopCampaign.imageFocalX),
       ...focalField("imageFocalY", patch.shopCampaign?.imageFocalY ?? defaults.shopCampaign.imageFocalY),
       ...(patch.shopCampaign?.imageFocalByViewport ? { imageFocalByViewport: patch.shopCampaign.imageFocalByViewport } : {}),
+      ...(safeVideo(patch.shopCampaign?.video) ? { video: safeVideo(patch.shopCampaign.video) } : {}),
       frames: shopCampaignFrames({ frames: patch.shopCampaign?.frames ?? defaults.shopCampaign.frames }),
       cta: pickCta(patch.shopCampaign?.cta, defaults.shopCampaign.cta),
     },
@@ -170,6 +180,7 @@ export function mergeShopHomeContent(
       ...pickShell(patch.hero, defaults.hero),
       imageUrl: pickImageUrl(patch.hero?.imageUrl, defaults.hero.imageUrl),
       imageAlt: pickText(patch.hero?.imageAlt, defaults.hero.imageAlt),
+      ...(safeVideo(patch.hero?.video) ? { video: safeVideo(patch.hero.video) } : {}),
       cta: pickCta(patch.hero?.cta, defaults.hero.cta),
     },
     wheelsIntro: {

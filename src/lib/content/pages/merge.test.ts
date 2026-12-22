@@ -41,6 +41,12 @@ describe("mergeHomeContent", () => {
     expect(merged.hero.secondaryCta).toEqual(HOME_PAGE_DEFAULTS.hero.secondaryCta);
   });
 
+  it("preserves a ready hero video and responsive frame settings", () => {
+    const video = { desktopUrl: "/wide.mp4", compactUrl: "/compact.mp4", posterUrl: "/poster.webp", focalByViewport: { desktop: { x: .6, y: .4 }, mobile: { x: .7, y: .5 } }, scaleByViewport: { desktop: 1.2, mobile: 1.6 } };
+    const merged = mergeHomeContent(HOME_PAGE_DEFAULTS, { hero: { video } });
+    expect(merged.hero.video).toEqual(video);
+  });
+
   it("removes retired selection wording when mapping its route to the catalog", () => {
     const merged = mergeHomeContent(HOME_PAGE_DEFAULTS, {
       hero: {

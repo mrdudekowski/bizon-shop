@@ -506,7 +506,7 @@
 .expertiseBanner::before {
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: 1;
   background: linear-gradient(90deg, color-mix(in srgb, var(--color-overlay-cinematic) 96%, transparent) 0%, color-mix(in srgb, var(--color-overlay-cinematic) 87%, transparent) 26%, color-mix(in srgb, var(--color-overlay-cinematic) 56%, transparent) 49%, color-mix(in srgb, var(--color-overlay-cinematic) 8%, transparent) 100%), linear-gradient(0deg, color-mix(in srgb, var(--color-overlay-cinematic) 48%, transparent), transparent 40%);
   content: "";
 }
@@ -517,7 +517,7 @@
 }
 .expertiseBannerContent {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;

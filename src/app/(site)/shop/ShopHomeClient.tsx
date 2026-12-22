@@ -18,6 +18,7 @@ import { fetchBrowserPublishedJson, fetchBrowserPublishedList } from "@/lib/cont
 import { readPublishedRevision } from "@/lib/content/readPublishedRevision";
 import { shopHomeCarouselSlides, shopHomeCategoryCards } from "@/lib/content/shopCategoryPresentation";
 import styles from "./ShopHome.module.css";
+import { BackgroundVideo } from "@/components/content/BackgroundVideo";
 
 type Props = {
   initialPage: ShopHomePageContent;
@@ -78,7 +79,7 @@ export function ShopHomeClient({ initialPage, initialModels, initialCategories }
       <ScrollRevealRuntime />
       <section className={styles.hero} data-shop-chrome-tone="dark" data-canvas-tone="dark">
         <div className={styles.heroMedia}>
-          {page.hero.imageUrl ? <Image src={page.hero.imageUrl} alt={page.hero.imageAlt} fill priority sizes="100vw" /> : null}
+          {page.hero.video ? <BackgroundVideo video={page.hero.video} /> : page.hero.imageUrl ? <Image src={page.hero.imageUrl} alt={page.hero.imageAlt} fill priority sizes="100vw" /> : null}
         </div>
         <div className={styles.heroOverlay} />
         <div className={styles.heroContent}>
