@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { VideoBackground as VideoBackgroundContent } from "@/lib/content/pages/types";
+import { videoScaleForViewport } from "@/lib/content/videoScale";
 import styles from "./BackgroundVideo.module.css";
 
 export function BackgroundVideo({ video, className }: { video?: VideoBackgroundContent; className?: string }) {
@@ -29,7 +30,7 @@ export function BackgroundVideo({ video, className }: { video?: VideoBackgroundC
   }, [video]);
   if (!video) return null;
   const focal = (viewport: "desktop" | "tablet" | "mobile") => video.focalByViewport?.[viewport] ?? { x: .5, y: .5 };
-  const scale = (viewport: "desktop" | "tablet" | "mobile") => Math.min(3, Math.max(.25, video.scaleByViewport?.[viewport] ?? 1));
+  const scale = (viewport: "desktop" | "tablet" | "mobile") => videoScaleForViewport(viewport, video.scaleByViewport?.[viewport]);
   const desktop = focal("desktop");
   const tablet = focal("tablet");
   const mobile = focal("mobile");

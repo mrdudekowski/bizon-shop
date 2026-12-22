@@ -34,7 +34,7 @@ describe("BackgroundVideo", () => {
       compactUrl: "/video-720.mp4",
       posterUrl: "/poster.webp",
       focalByViewport: {},
-      scaleByViewport: {},
+      scaleByViewport: { desktop: 0.8, mobile: 0.42 },
     };
     host = document.createElement("div");
     document.body.appendChild(host);
@@ -49,6 +49,8 @@ describe("BackgroundVideo", () => {
     expect(video).not.toBeNull();
     expect(poster?.getAttribute("src")).toBe(videoContent.posterUrl);
     expect(wrapper?.getAttribute("data-playing")).toBe("false");
+    expect((wrapper as HTMLElement | null)?.style.getPropertyValue("--video-m-scale")).toBe("1");
+    expect((wrapper as HTMLElement | null)?.style.getPropertyValue("--video-d-scale")).toBe("0.8");
 
     if (!video) throw new Error("video element missing");
     await act(async () => video.dispatchEvent(new Event("playing")));
