@@ -19,6 +19,7 @@ import {
   wheelTypePublishBlockers,
 } from "../domain/publishRules";
 import { isValidSlug, slugifyTitle } from "../domain/slug";
+import { normalizeVideoScaleForViewport } from "../domain/videoPlacementScale";
 import type { CatalogAxle } from "../domain/options";
 import { flattenImagePositions, restoreImagePositions, type ImagePosition } from "../domain/imagePositions";
 import { replaceStoredImagePositions } from "./imagePositionStore";
@@ -3271,7 +3272,7 @@ async function writePageVideos(draft: PageDraft): Promise<void> {
     const scale = Object.fromEntries(FOCAL_VIEWPORTS.map((viewport) => {
       const value = video.scaleByViewport?.[viewport] ?? 1;
       if (!Number.isFinite(value)) throw new AdminClientError("publish_blocked");
-      return [viewport, Math.min(3, Math.max(0.25, value))];
+      return [viewport, normalizeVideoScaleForViewport(viewport, value)];
     }));
     await query(
       `INSERT INTO cms_page_video_placements (page_key, placement_key, media_id, focal_by_viewport, scale_by_viewport)
