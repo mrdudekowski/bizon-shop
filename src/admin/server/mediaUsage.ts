@@ -236,7 +236,7 @@ export const mediaUsageSql = `
     SELECT video.media_id, 'cms_page_video_placements|' || video.page_key || '|' || video.placement_key,
       CASE WHEN video.page_key = 'shop-home' THEN 'shop' ELSE 'home' END,
       CASE WHEN video.page_key = 'shop-home' THEN 'Bizon Shop' ELSE 'Главная BIZON' END,
-      video.page_key, CASE WHEN video.page_key = 'shop-home' THEN 'Главная BIZON Shop' ELSE 'Главная BIZON' END,
+      video.page_key::text, CASE WHEN video.page_key = 'shop-home' THEN 'Главная BIZON Shop' ELSE 'Главная BIZON' END,
       video.placement_key, CASE video.placement_key
         WHEN 'hero' THEN 'Hero → видео'
         WHEN 'shopCampaign' THEN 'Баннер BIZON Shop → видео'

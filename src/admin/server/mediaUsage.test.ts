@@ -12,6 +12,10 @@ describe("structured media usage", () => {
     expect(mediaUsageSql).toContain("pages.key::text <> ALL($2::text[])");
   });
 
+  it("casts video page enum keys to text for the shared UNION result", () => {
+    expect(mediaUsageSql).toContain("video.page_key::text, CASE WHEN video.page_key = 'shop-home'");
+  });
+
   it("keeps stable placement identity, hierarchical labels, visibility state and review reason", () => {
     const row: MediaUsageRow = {
       media_id: 41,
