@@ -21,13 +21,20 @@ const require = createRequire(import.meta.url);
 function resolveBinary(envName: "VIDEO_FFMPEG_PATH" | "VIDEO_FFPROBE_PATH", packageName: string, fallback: string): string {
   const configured = process.env[envName]?.trim();
   if (configured) return configured;
+  let packagedPath: string | undefined;
   try {
     const packaged = require(packageName) as { path?: unknown };
-    if (typeof packaged.path === "string" && packaged.path.trim()) {
-      if (process.platform !== "win32") chmodSync(packaged.path, 0o755);
-      return packaged.path;
-    }
-  } catch { /* Optional platform binary is absent; use the system PATH fallback. */ }
+    if (typeof packaged.path === "string" && packaged.path.trim()) packagedPath = packaged.path;
+  } catch { /* Some installer wrappers reject binaries before their mode can be fixed. */ }
+  if (!packagedPath && process.platform === "linux") {
+    const binary = envName === "VIDEO_FFMPEG_PATH" ? "@ffmpeg-installer/linux-x64/ffmpeg" : "@ffprobe-installer/linux-x64/ffprobe";
+    try { packagedPath = require.resolve(binary); }
+    catch { /* Optional Linux binary is absent; use the system PATH fallback. */ }
+  }
+  if (packagedPath) {
+    if (process.platform !== "win32") chmodSync(packagedPath, 0o755);
+    return packagedPath;
+  }
   return fallback;
 }
 
