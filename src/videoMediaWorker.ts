@@ -43,6 +43,8 @@ async function run(binary: string, args: string[], timeout = 20 * 60_000): Promi
     return result.stdout;
   } catch (error) {
     const code = error && typeof error === "object" && "code" in error ? String(error.code) : "process_failed";
+    const stderr = error && typeof error === "object" && "stderr" in error && typeof error.stderr === "string" ? error.stderr.slice(-4000) : "";
+    console.error("video_media.command_failed", { code, stderr: stderr || undefined });
     throw new VideoProcessingError(code === "ENOENT" ? "ffmpeg_unavailable" : "video_processing_failed", code !== "ENOENT");
   }
 }
@@ -122,6 +124,13 @@ export async function processVideoJob(database: VideoUploadDatabase, store: Obje
     const code = error instanceof VideoProcessingError ? error.code : "video_processing_failed";
     const retryable = error instanceof VideoProcessingError ? error.retryable : true;
     const retry = retryable && job.attempt_count < MAX_ATTEMPTS;
+    console.error("video_media.processing_failed", {
+      mediaId: job.media_id,
+      jobId: job.id,
+      attempt: job.attempt_count,
+      code,
+      message: error instanceof Error ? error.message : String(error),
+    });
     await database.transaction(async (tx) => {
       await tx("UPDATE media SET video_status = $2 WHERE id = $1", [job.media_id, retry ? "processing" : "failed"]);
       await tx("UPDATE cms_video_processing_jobs SET status = $2, last_error_code = $3, lease_until = NULL, next_attempt_at = now() + interval '2 minutes', updated_at = now() WHERE id = $1", [job.id, retry ? "retry_wait" : "failed", code]);
