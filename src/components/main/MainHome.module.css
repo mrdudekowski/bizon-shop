@@ -1195,6 +1195,9 @@
 }
 
 @media (min-width: 1024px) {
+  .expertise {
+    --home-feature-card-height: max(32rem, 42vw);
+  }
   .branding {
     --home-feature-card-height: max(32rem, 42vw);
     --branding-copy-gap: clamp(0.85rem, 0.944vw, 2.52rem);
