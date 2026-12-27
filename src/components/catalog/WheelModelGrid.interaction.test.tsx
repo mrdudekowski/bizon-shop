@@ -28,6 +28,19 @@ describe("WheelModelGrid live filters", () => {
     { id: "variant-2", modelId: "model-2", sizeLabel: "24 x 10", diameter: 24, width: 10, pcd: "8x180", offsetET: 0, centerBore: 130, color: "Черный", priceOnRequest: false, available: true },
   ];
 
+  it("renders the published tablet crop on a wheel preview", async () => {
+    host = document.createElement("div");
+    document.body.appendChild(host);
+    root = createRoot(host);
+    const wheel = { ...models[0], imageUrl: "/images/wheel.webp", imageFocalByViewport: { tablet: { x: 1, y: 0.25 } } };
+    await act(async () => {
+      root.render(createElement(WheelModelGrid, { models: [wheel], variants, typeBasePath: "/shop/wheels/forged" }));
+    });
+    const image = host.querySelector<HTMLImageElement>(".catalog-card img");
+    expect(image?.classList.contains("responsiveFocalImage")).toBe(true);
+    expect(image?.style.getPropertyValue("--focal-tablet")).toBe("100% 25%");
+  });
+
   it("updates query state immediately and does not render an apply button", async () => {
     host = document.createElement("div");
     document.body.appendChild(host);

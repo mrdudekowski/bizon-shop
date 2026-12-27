@@ -217,6 +217,7 @@ test("tire model photo and approved benefits survive CMS editing, publication, a
     const fixture: TireModelDraft = {
       ...created.draft,
       slug: "cms-e2e-benefits-" + runId,
+      selectionAxles: ["trailer", "drive"],
       sizes: [{
         id: "size-" + runId,
         size: "12.00R20",
@@ -273,14 +274,17 @@ test("tire model photo and approved benefits survive CMS editing, publication, a
 
     const published = await adminCall<{ publishedSnapshot: TireModelDraft }>(request, "getTireModel", [modelId]);
     expect(published.publishedSnapshot.features).toEqual(fixture.features);
+    expect(published.publishedSnapshot.selectionAxles).toEqual(fixture.selectionAxles);
     const publicResponse = await request.get(
       `${config.apiUrl}/v1/tires/models/${encodeURIComponent(direction.slug)}/${encodeURIComponent(fixture.slug)}`,
     );
     expect(publicResponse.status()).toBe(200);
     const publicModel = await publicResponse.json() as {
+      selectionAxles: string[];
       advantages: Array<{ key: string; title: string; description: string }>;
       imageUrl?: string | null;
     };
+    expect(publicModel.selectionAxles).toEqual(fixture.selectionAxles);
     expect(publicModel.advantages).toEqual(approvedTireBenefitCopy.map(({ key, title, description }) => ({ key, title, description })));
     const assets = await adminCall<MediaAsset[]>(request, "listAssets");
     const uploadedAsset = assets.find((asset) => asset.id === assetId);
@@ -307,6 +311,7 @@ test("tire model photo and approved benefits survive CMS editing, publication, a
 
     await page.goto(config.cmsUrl + "/media/", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "Файлы", exact: true })).toBeVisible();
+    await page.getByText("Дополнительные фильтры", { exact: true }).click();
     const topLevelFilter = page.getByLabel("Страница / раздел");
     const nestedPageFilter = page.getByLabel("Вложенная страница");
     const placementFilter = page.getByLabel("Раздел / место");
@@ -317,6 +322,7 @@ test("tire model photo and approved benefits survive CMS editing, publication, a
     await placementFilter.selectOption("tire-model.main");
     const mediaCard = page.locator("li").filter({ hasText: assetName });
     await expect(mediaCard).toHaveCount(1);
+    await mediaCard.getByText(/^Размещения \(/).click();
     const mainUsage = mediaCard.locator("li").filter({ hasText: "Модель шины → основное фото" });
     await expect(mainUsage).toContainText("Показывается");
     for (const width of [320, 390, 768, 1440]) {
@@ -432,6 +438,7 @@ test("Shop variant media survives CMS save, publish, API reload, and public read
 
     await page.goto(config.cmsUrl + "/shop/product-editor/?id=" + encodeURIComponent(productId), { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+    await page.getByText("Дополнительные поля карточки", { exact: true }).click();
     await page.getByLabel("Цена до скидки", { exact: true }).fill("2500");
     await page.getByRole("tab", { name: "Варианты", exact: true }).click();
     const variantField = page.locator("fieldset").filter({ has: page.getByText("Фото варианта 1", { exact: true }) });
@@ -597,10 +604,18 @@ test("Tire IQ cover selection and explicit removal survive CMS save, publish, an
       .find((item) => item.mimeType.startsWith("image/") && item.usedBy.length === 0);
     expect(asset).toBeTruthy();
 
-    const category = await adminCall<{ id: string }>(request, "createTireIqCategory", [
-      { name: "CMS E2E category " + runId, slug: categorySlug },
-    ]);
+    await page.goto(config.cmsUrl + "/materials/category/editor/");
+    await page.getByLabel("Название", { exact: true }).fill("CMS E2E category " + runId);
+    await page.getByRole("textbox", { name: /^Адрес/ }).fill(categorySlug);
+    await page.getByText("Порядок отображения", { exact: true }).click();
+    await page.getByRole("spinbutton", { name: /^Порядок/ }).fill("37");
+    await page.getByRole("button", { name: "Сохранить", exact: true }).click();
+    await expect(page.getByText("Категория сохранена.", { exact: true })).toBeVisible();
+    const categories = await adminCall<Array<{ id: string; slug: string; sortOrder: number }>>(request, "listTireIqCategories");
+    const category = categories.find(item => item.slug === categorySlug);
+    if (!category) throw new Error("Saved Tire IQ category is missing");
     categoryId = category.id;
+    expect(category.sortOrder).toBe(37);
     await adminCall(request, "publishTireIqCategory", [categoryId]);
     const created = await adminCall<{ id: string; draft: ArticleDraft; savedDraft: ArticleDraft | null }>(
       request,
@@ -1068,6 +1083,10 @@ test("CMS media survives upload, gallery selection, save, publish, and public st
   const validName = `cms-media-e2e-${runId}.png`;
   const invalidName = `cms-media-e2e-invalid-${runId}.png`;
   const campaign = page.getByRole("group", { name: "Картинка кампании" });
+  // The embedded Shop carousel has its own save and publish controls.
+  const pageActions = page.locator("footer").filter({
+    has: page.getByRole("button", { name: "Сбросить опубликованный текст", exact: true }),
+  });
   let operationError: unknown;
 
   try {
@@ -1202,11 +1221,11 @@ test("CMS media survives upload, gallery selection, save, publish, and public st
       if (response.url() !== `${config.apiUrl}/v1/admin` || response.request().method() !== "POST") return false;
       try { return response.request().postDataJSON()?.method === "savePage"; } catch { return false; }
     });
-    await page.getByRole("button", { name: "Сохранить", exact: true }).last().click();
+    await pageActions.getByRole("button", { name: "Сохранить", exact: true }).click();
     const saveResponse = await saveResponsePromise;
     const saveResponseBody = await saveResponse.json() as { result?: AdminPage };
     const uiSaveResponseAssetId = saveResponseBody.result?.savedDraft?.shopCampaign?.image?.assetId ?? null;
-    await expect(page.getByRole("status")).toHaveText("Черновик сохранён");
+    await expect(pageActions.getByRole("status")).toHaveText("Черновик сохранён");
     let savedPage = await adminCall<AdminPage>(request, "getPage", ["home"]);
     expect(uiSaveResponseAssetId).toBe(uploadedId);
     expect(savedPage.savedDraft?.shopCampaign?.image?.assetId).toBe(uploadedId);
@@ -1234,8 +1253,8 @@ test("CMS media survives upload, gallery selection, save, publish, and public st
     savedPage = await adminCall<AdminPage>(request, "getPage", ["home"]);
     expect(savedPage.savedDraft?.shopCampaign?.image?.assetId).toBe(uploadedId);
 
-    await page.getByRole("button", { name: "Опубликовать", exact: true }).last().click();
-    await expect(page.getByText("Опубликовано в CMS.", { exact: true })).toBeVisible();
+    await pageActions.getByRole("button", { name: "Опубликовать", exact: true }).click();
+    await expect(pageActions.getByText("Опубликовано в CMS.", { exact: true })).toBeVisible();
     const publishedPage = await adminCall<AdminPage>(request, "getPage", ["home"]);
     expect(publishedPage.publishedSnapshot?.shopCampaign?.image?.assetId).toBe(uploadedId);
     const snapshotResponse = await request.get(`${config.apiUrl}/v1/content/snapshot`);
@@ -1267,16 +1286,16 @@ test("CMS media survives upload, gallery selection, save, publish, and public st
     expect(await readFile(path.join(outputDirectory, "index.html"), "utf8")).toContain(file!.path);
 
     await campaign.getByRole("button", { name: "Убрать фото", exact: true }).click();
-    await page.getByRole("button", { name: "Сохранить", exact: true }).last().click();
-    await expect(page.getByRole("status")).toHaveText("Черновик сохранён");
+    await pageActions.getByRole("button", { name: "Сохранить", exact: true }).click();
+    await expect(pageActions.getByRole("status")).toHaveText("Черновик сохранён");
     const clearedDraft = await adminCall<AdminPage>(request, "getPage", ["home"]);
     expect(clearedDraft.savedDraft?.shopCampaign?.image ?? null).toBeNull();
 
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(page.getByRole("group", { name: "Картинка кампании" })).toBeVisible();
     await expect(campaign.getByRole("button", { name: "Убрать фото", exact: true })).toHaveCount(0);
-    await page.getByRole("button", { name: "Опубликовать", exact: true }).last().click();
-    await expect(page.getByText("Опубликовано в CMS.", { exact: true })).toBeVisible();
+    await pageActions.getByRole("button", { name: "Опубликовать", exact: true }).click();
+    await expect(pageActions.getByText("Опубликовано в CMS.", { exact: true })).toBeVisible();
     const clearedPublished = await adminCall<AdminPage>(request, "getPage", ["home"]);
     expect(clearedPublished.publishedSnapshot?.shopCampaign?.image ?? null).toBeNull();
 

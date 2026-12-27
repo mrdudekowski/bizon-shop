@@ -14,10 +14,9 @@ describe("buildMainDualPaneMenuSections", () => {
       "cooperation",
       "shop",
       "tire-iq",
-      "bizon-center",
       "bizon",
     ]);
-    expect(sections.find((section) => section.id === "bizon-center")).toMatchObject({ href: "/bizon-center", items: [] });
+    expect(sections.some((section) => section.id === "bizon-center")).toBe(false);
     expect(sections.find((section) => section.id === "shop")).toMatchObject({ href: "/shop", items: [] });
     expect(sections.find((section) => section.id === "tire-iq")).toMatchObject({ href: "/tire-iq", items: [] });
     expect(sections.find((section) => section.id === "bizon")).toMatchObject({

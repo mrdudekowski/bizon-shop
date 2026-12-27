@@ -9,6 +9,7 @@ export function CatalogCard({
   description,
   meta = null,
   imageUrl = null,
+  imageFocalStyle = undefined,
   imageAlt,
   mediaKey = undefined,
   mediaFit = "cover",
@@ -22,6 +23,8 @@ export function CatalogCard({
       <div className={`catalog-card__media${mediaFit === "contain" ? " catalog-card__media--contain" : ""}`}>
         <CatalogImage
           src={imageUrl}
+          className={imageFocalStyle ? "responsiveFocalImage" : undefined}
+          style={imageFocalStyle}
           alt={alt}
           fallbackKey={mediaKey}
           fill

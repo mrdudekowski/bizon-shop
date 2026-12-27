@@ -40,6 +40,21 @@ const model: TireCatalogModel = {
 };
 
 describe("TireModelCard preview content", () => {
+  it("renders the published mobile crop and legacy desktop fallback for non-truck tires", () => {
+    const page = new DOMParser().parseFromString(
+      renderToStaticMarkup(createElement(TireModelCard, { model: {
+        ...model, name: "BIZON P1", tireTypeSlug: "pcr", tireTypeName: "PCR",
+        imageFocalX: 0.25, imageFocalY: 0.75, imageFocalByViewport: { mobile: { x: 0, y: 1 } },
+      } })),
+      "text/html",
+    );
+    const image = page.querySelector("img");
+    expect(image?.classList.contains("responsiveFocalImage")).toBe(true);
+    expect(image?.style.getPropertyValue("--focal-mobile")).toBe("0% 100%");
+    expect(image?.style.getPropertyValue("--focal-desktop")).toBe("25% 75%");
+    expect(image?.alt).toBe("BIZON P1 — PCR");
+  });
+
   it("shows image, brand and model once, application and axle without detail-page copy", () => {
     const markup = renderToStaticMarkup(createElement(TireModelCard, { model }));
     const page = new DOMParser().parseFromString(markup, "text/html");

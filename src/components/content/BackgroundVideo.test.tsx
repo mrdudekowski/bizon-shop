@@ -53,6 +53,8 @@ describe("BackgroundVideo", () => {
     expect((wrapper as HTMLElement | null)?.style.getPropertyValue("--video-d-scale")).toBe("0.8");
 
     if (!video) throw new Error("video element missing");
+    await act(async () => video.querySelector("source")!.dispatchEvent(new Event("error", { bubbles: true })));
+    expect(host.querySelector("video")).toBe(video);
     await act(async () => video.dispatchEvent(new Event("playing")));
     expect(wrapper?.getAttribute("data-playing")).toBe("true");
 
@@ -63,5 +65,29 @@ describe("BackgroundVideo", () => {
     expect(wrapper?.getAttribute("data-playing")).toBe("false");
     expect(host.querySelector("video")).toBeNull();
     expect(host.querySelector("img")?.getAttribute("src")).toBe(videoContent.posterUrl);
+
+    await act(async () => root.render(createElement(BackgroundVideo, { video: { ...videoContent, compactUrl: "/replacement.mp4" } })));
+    await act(async () => intersectionCallback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver));
+    expect(host.querySelector("video source:last-child")?.getAttribute("src")).toBe("/replacement.mp4");
+  });
+
+  it("starts visible video after reduced motion is turned off", async () => {
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: IntersectionObserverCallback) { intersectionCallback = callback; }
+      observe() {}
+      disconnect() {}
+    });
+    const motion = Object.assign(new EventTarget(), { matches: true });
+    vi.stubGlobal("matchMedia", () => motion);
+    host = document.createElement("div");
+    document.body.appendChild(host);
+    root = createRoot(host);
+    const video = { desktopUrl: "/large.mp4", compactUrl: "/small.mp4", posterUrl: "/poster.webp", focalByViewport: {}, scaleByViewport: {} };
+    await act(async () => root.render(createElement(BackgroundVideo, { video })));
+    await act(async () => intersectionCallback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver));
+    expect(host.querySelector("video")).toBeNull();
+    motion.matches = false;
+    await act(async () => { motion.dispatchEvent(new Event("change")); });
+    expect(host.querySelector("video")).not.toBeNull();
   });
 });

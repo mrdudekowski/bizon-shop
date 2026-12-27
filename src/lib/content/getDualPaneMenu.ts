@@ -15,15 +15,13 @@ export type { DualPaneItem, DualPaneMenuData, DualPaneSection } from "./dualPane
 export { buildMainDualPaneMenuSections, buildShopDualPaneMenuSections } from "./buildDualPaneMenu";
 
 export async function getMainDualPaneMenu(): Promise<DualPaneMenuData> {
-  const loaded = await loadPublished(async () => {
-    const tireTypes = await getTireTypes();
-    const modelGroups = await Promise.all(tireTypes.map((type) => getTireModelsByTypeSlug(type.slug)));
-    const modelCounts = Object.fromEntries(tireTypes.map((type, index) => [type.slug, modelGroups[index]?.length ?? 0]));
-    return { tireTypes, modelCounts };
-  });
-  const { tireTypes, modelCounts } = loaded.kind === "ok"
-    ? loaded.value
-    : { tireTypes: [], modelCounts: {} };
+  const loaded = await loadPublished(getTireTypes);
+  const tireTypes = loaded.kind === "ok" ? loaded.value.filter(type => type.showInMenu !== false) : [];
+  const counts = await Promise.all(tireTypes.map(async ({ slug }) => {
+    const models = await loadPublished(() => getTireModelsByTypeSlug(slug));
+    return models.kind === "ok" ? [slug, models.value.length] as const : null;
+  }));
+  const modelCounts = Object.fromEntries(counts.filter(entry => entry !== null));
 
   return {
     defaultSectionId: "models",
@@ -32,11 +30,12 @@ export async function getMainDualPaneMenu(): Promise<DualPaneMenuData> {
 }
 
 export async function getShopDualPaneMenu(): Promise<DualPaneMenuData> {
-  const loaded = await loadPublished(() => Promise.all([
-    getPublishedWheelModels(),
-    getShopCategories(),
-  ]));
-  const [wheels, categories] = loaded.kind === "ok" ? loaded.value : [[], []];
+  const [models, groups] = await Promise.all([
+    loadPublished(getPublishedWheelModels),
+    loadPublished(getShopCategories),
+  ]);
+  const wheels = models.kind === "ok" ? models.value : [];
+  const categories = groups.kind === "ok" ? groups.value : [];
 
   return {
     defaultSectionId: "wheels",

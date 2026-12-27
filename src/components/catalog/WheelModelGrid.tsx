@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { BrandModelName } from "@/components/BrandModelName/BrandModelName";
 import { CatalogCard } from "@/components/catalog/CatalogCard";
+import { responsiveFocalStyle } from "@/lib/content/responsiveFocalPosition";
 import { MobileFilterSheet } from "@/components/catalog/MobileFilterSheet";
 import { CatalogSelectionFeedback } from "@/components/catalog/CatalogSelectionFeedback";
 import { CatalogCheckboxGroup } from "@/components/catalog/CatalogCheckboxGroup";
@@ -149,6 +150,7 @@ export function WheelModelGrid({
                   description={model.descriptionShort}
                   meta={[model.series?.trim(), model.designStyle?.trim()].filter(Boolean).join(" · ") || null}
                   imageUrl={model.imageUrl}
+                  imageFocalStyle={responsiveFocalStyle(model.imageFocalByViewport, model.imageFocalX, model.imageFocalY)}
                   imageAlt={`${model.name} — диск BIZON`}
                   mediaKey={model.slug}
                   mediaFit="cover"

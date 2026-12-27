@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { BrandModelName } from "@/components/BrandModelName/BrandModelName";
 import { CatalogImage } from "@/components/catalog/CatalogImage";
+import { responsiveFocalStyle } from "@/lib/content/responsiveFocalPosition";
 import { SiteArrow } from "@/components/SiteArrow/SiteArrow";
 import { getModelApplicationLabels, getModelApplicationValues } from "@/lib/catalog/tireCategories";
 import { formatCatalogModelName, formatAxleLabels } from "@/lib/catalog/featuredAssortment";
@@ -29,7 +30,9 @@ export function TireModelCard({ model }: { model: TireCatalogModel }) {
         <CatalogImage
           src={model.imageUrl}
           fallbackKey={model.slug}
-          alt={`${model.name} — грузовая шина`}
+          alt={`${model.name} — ${model.tireTypeSlug === "tbr" ? "грузовая шина" : model.tireTypeName.trim() || "шина"}`}
+          className="responsiveFocalImage"
+          style={responsiveFocalStyle(model.imageFocalByViewport, model.imageFocalX, model.imageFocalY)}
           fill
           sizes="(max-width: 767px) 100vw, (max-width: 1199px) 50vw, 33vw"
         />
