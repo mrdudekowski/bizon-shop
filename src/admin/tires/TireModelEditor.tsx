@@ -1,10 +1,12 @@
 "use client";
 
-import { BlockNav, useAdminRole } from "@/admin/ui/DocumentUI";
+import { useInitialEditorLoad } from "@/admin/ui/useInitialEditorLoad";
+
+import { BlockNav } from "@/admin/ui/DocumentUI";
 import { DocumentReviewFooter } from "@/admin/ui/DocumentReviewFooter";
 import { AdminLoading } from "@/admin/ui/AdminLoading";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -167,27 +169,29 @@ function setFeature(
 }
 
 export function TireModelEditor({ id }: { id: string }) {
+  return <Editor key={id} id={id} />;
+}
+
+function Editor({ id }: { id: string }) {
   const router = useRouter();
   const [record, setRecord] = useState<TireModelRecord | null>(null);
   const [draft, setDraft] = useState<TireModelDraft | null>(null);
   const [directions, setDirections] = useState<TireDirection[]>([]);
-  const [role, setRole] = useAdminRole();
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [message, setMessage] = useState("");
   const [expandedSizeId, setExpandedSizeId] = useState<string | null>(null);
 
-  useEffect(() => {
-    const client = browserAdminClient();
-    void Promise.all([client.getTireModel(id), client.listTireDirections(), client.getSession()]).then(
-      ([nextRecord, nextDirections, session]) => {
-        setRecord(nextRecord);
-        setDraft(editorDraft(nextRecord.draft));
-        setDirections(nextDirections);
-        setRole(session.role);
-      },
-    );
-  }, [id, setRole]);
+  const loadError = useInitialEditorLoad(
+    () => Promise.all([browserAdminClient().getTireModel(id), browserAdminClient().listTireDirections()]),
+    ([next, items]) => {
+      setRecord(next);
+      setDraft(editorDraft(next.draft));
+      setDirections(items);
+    },
+  );
+
+  if (loadError) return loadError;
 
   if (draft == null || record == null) return <main><AdminLoading /></main>;
   const model = draft;

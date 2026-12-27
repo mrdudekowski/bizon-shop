@@ -66,6 +66,10 @@ describe("VideoPlacementFields mobile framing", () => {
 
     fireEvent.change(scale, { target: { value: "1.5" } });
     await waitFor(() => expect(preview.style.transform).toBe("scale(1.5)"));
+    fireEvent.pointerUp(drag, { pointerId: 1 });
+    fireEvent.pointerDown(drag, { pointerId: 2, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(drag, { pointerId: 2, clientX: 150, clientY: 100 });
+    expect(preview.style.objectPosition.split(" ")[0]).toBe("25%");
   });
 
   it("renders an old sub-100% mobile scale as cover without changing desktop", async () => {

@@ -66,11 +66,11 @@ describe("publication review actions", () => {
     render(createElement(ChangeSetReviewDialogs, { pack, onUpdated }));
 
     await user.click(screen.getByRole("button", { name: "Опубликовать" }));
-    expect(screen.getByText(/Посетители увидят новую версию/i)).toBeTruthy();
+    expect(screen.getByText(/Публикация в CMS не подтверждает обновление сайта/i)).toBeTruthy();
     await user.click(screen.getByRole("dialog").querySelector('button[type="submit"]')!);
 
     expect(publishChangeSet).toHaveBeenCalledWith("change-1");
-    expect(onUpdated).toHaveBeenCalledWith(expect.objectContaining({ status: "published" }), expect.stringContaining("Пакет опубликован"));
+    expect(onUpdated).toHaveBeenCalledWith(expect.objectContaining({ status: "published" }), "Пакет опубликован в CMS. Обновление сайта ещё не проверено.");
   });
 
   it("requires a return comment and submits its trimmed text", async () => {

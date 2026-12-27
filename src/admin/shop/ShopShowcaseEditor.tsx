@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useInitialEditorLoad } from "@/admin/ui/useInitialEditorLoad";
+
+import { useMemo, useState } from "react";
 import { browserAdminClient } from "@/admin/client/localStore";
 import { actionErrorText, DOCUMENT_STATUS } from "@/admin/client/actionFeedback";
 import { moveItemInList } from "@/admin/domain/catalogSort";
@@ -32,23 +34,23 @@ export function ShopShowcaseEditor() {
   const [publishing, setPublishing] = useState(false);
   const [message, setMessage] = useState("");
 
-  useEffect(() => {
-    void Promise.all([browserAdminClient().getPage("shop-home"), browserAdminClient().listShopCategories()])
-      .then(([page, categories]) => {
-        const normalized = mergeShopHomeCategories(page.draft as ShopHomePageDraft, categories);
-        const savedBaseline = mergeShopHomeCategories((page.savedDraft ?? page.draft) as ShopHomePageDraft, categories);
-        setRecord({
-          ...page,
-          draft: normalized,
-          savedDraft: savedBaseline,
-          publishedSnapshot: page.publishedSnapshot as ShopHomePageDraft | null,
-        });
-        setDraft(normalized);
-      })
-      .catch(() => setMessage("Не удалось загрузить настройки Shop."));
-  }, []);
+  const loadError = useInitialEditorLoad(
+    () => Promise.all([browserAdminClient().getPage("shop-home"), browserAdminClient().listShopCategories()]),
+    ([page, categories]) => {
+      const normalized = mergeShopHomeCategories(page.draft as ShopHomePageDraft, categories);
+      const savedBaseline = mergeShopHomeCategories((page.savedDraft ?? page.draft) as ShopHomePageDraft, categories);
+      setRecord({
+        ...page,
+        draft: normalized,
+        savedDraft: savedBaseline,
+        publishedSnapshot: page.publishedSnapshot as ShopHomePageDraft | null,
+      });
+      setDraft(normalized);
+    },
+  );
 
   const orderedTiles = useMemo(() => [...(draft?.catalog.tiles ?? [])].sort((a, b) => a.sortOrder - b.sortOrder), [draft]);
+  if (loadError) return loadError;
   if (record == null || draft == null) return <main className={styles.page}><AdminLoading label="Загружаем настройки Shop…" /></main>;
   if (session == null || !canEditorPerform(session, "edit_site_pages")) return <main className={styles.page}><h1>Нет доступа</h1></main>;
 

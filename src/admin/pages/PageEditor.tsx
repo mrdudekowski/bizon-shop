@@ -1,6 +1,8 @@
 "use client";
 
-import { BlockNav, useAdminRole, useAdminSession } from "@/admin/ui/DocumentUI";
+import { useInitialEditorLoad } from "@/admin/ui/useInitialEditorLoad";
+
+import { BlockNav, useAdminSession } from "@/admin/ui/DocumentUI";
 import { DocumentReviewFooter } from "@/admin/ui/DocumentReviewFooter";
 import { Icon } from "@/admin/ui/Icon";
 import { AdminLoading } from "@/admin/ui/AdminLoading";
@@ -8,7 +10,7 @@ import { SectionAccessNotice } from "@/admin/ui/SectionAccessNotice";
 import { canEditorPerform } from "@/admin/domain/editorPermissions";
 import Link from "next/link";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { DOCUMENT_STATUS, actionErrorText } from "@/admin/client/actionFeedback";
 import { browserAdminClient } from "@/admin/client/localStore";
@@ -801,21 +803,19 @@ function ShopHomeFields({
 }
 
 export function PageEditor({ pageKey }: { pageKey: PageKey }) {
+  return <Editor key={pageKey} pageKey={pageKey} />;
+}
+
+function Editor({ pageKey }: { pageKey: PageKey }) {
   const session = useAdminSession();
   const [record, setRecord] = useState<EntityRecord<PageDraft> | null>(null);
-  const [, setRole] = useAdminRole();
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const resetDialogRef = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
-    const client = browserAdminClient();
-    void Promise.all([client.getSession(), client.getPage(pageKey)]).then(([session, page]) => {
-      setRole(session.role);
-      setRecord(page);
-    });
-  }, [pageKey, setRole]);
+  const loadError = useInitialEditorLoad(() => browserAdminClient().getPage(pageKey), setRecord);
+  if (loadError) return loadError;
 
   if (session == null || record == null) return <main><AdminLoading /></main>;
   if (!canEditorPerform(session, "edit_site_pages")) return <SectionAccessNotice title="Страницы" icon="pages" />;

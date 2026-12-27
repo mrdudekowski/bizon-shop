@@ -1,10 +1,12 @@
 "use client";
 
-import { BlockNav, useAdminRole } from "@/admin/ui/DocumentUI";
+import { useInitialEditorLoad } from "@/admin/ui/useInitialEditorLoad";
+
+import { BlockNav } from "@/admin/ui/DocumentUI";
 import { DocumentReviewFooter } from "@/admin/ui/DocumentReviewFooter";
 import { AdminLoading } from "@/admin/ui/AdminLoading";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -57,6 +59,10 @@ function emptyVariant(): ShopVariantDraft {
 }
 
 export function ShopProductEditor({ id }: { id: string }) {
+  return <Editor key={id} id={id} />;
+}
+
+function Editor({ id }: { id: string }) {
   const router = useRouter();
   const subcategoryDialogRef = useRef<HTMLDialogElement>(null);
   const subcategoryDeleteDialogRef = useRef<HTMLDialogElement>(null);
@@ -70,23 +76,26 @@ export function ShopProductEditor({ id }: { id: string }) {
   const [editingSubcategoryId, setEditingSubcategoryId] = useState<string | null>(null);
   const [subcategoryNotice, setSubcategoryNotice] = useState("");
   const [subcategoryDeleteError, setSubcategoryDeleteError] = useState("");
-  const [role, setRole] = useAdminRole();
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [message, setMessage] = useState("");
 
-  useEffect(() => {
-    const client = browserAdminClient();
-    void Promise.all([client.getShopProduct(id), client.listShopCategories(), client.getSession()]).then(
-      async ([nextRecord, nextCategories, session]) => {
-        setRecord(nextRecord);
-        setDraft(nextRecord.draft);
-        setCategories(nextCategories);
-        setSubcategories(await client.listShopSubcategories(nextRecord.draft.categoryId));
-        setRole(session.role);
-      },
-    ).catch(() => setMessage("Не удалось загрузить карточку товара и подкатегории."));
-  }, [id, setRole]);
+  const loadError = useInitialEditorLoad(
+    async () => {
+      const client = browserAdminClient();
+      const [next, items] = await Promise.all([client.getShopProduct(id), client.listShopCategories()]);
+      const children = await client.listShopSubcategories(next.draft.categoryId);
+      return { next, items, children };
+    },
+    ({ next, items, children }) => {
+      setRecord(next);
+      setDraft(next.draft);
+      setCategories(items);
+      setSubcategories(children);
+    },
+  );
+
+  if (loadError) return loadError;
 
   if (draft == null || record == null) return <main className={styles.page}><AdminLoading /></main>;
   const product = draft;

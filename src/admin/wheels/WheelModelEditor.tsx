@@ -1,10 +1,12 @@
 "use client";
 
-import { BlockNav, useAdminRole } from "@/admin/ui/DocumentUI";
+import { useInitialEditorLoad } from "@/admin/ui/useInitialEditorLoad";
+
+import { BlockNav } from "@/admin/ui/DocumentUI";
 import { DocumentReviewFooter } from "@/admin/ui/DocumentReviewFooter";
 import { AdminLoading } from "@/admin/ui/AdminLoading";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -74,27 +76,29 @@ function emptyVariant(): WheelVariantDraft {
 }
 
 export function WheelModelEditor({ id }: { id: string }) {
+  return <Editor key={id} id={id} />;
+}
+
+function Editor({ id }: { id: string }) {
   const router = useRouter();
   const [record, setRecord] = useState<EntityRecord<WheelModelDraft> | null>(null);
   const [draft, setDraft] = useState<WheelModelDraft | null>(null);
   const [types, setTypes] = useState<EntityRecord<WheelTypeDraft>[]>([]);
-  const [role, setRole] = useAdminRole();
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [message, setMessage] = useState("");
   const [expandedVariantId, setExpandedVariantId] = useState<string | null>(null);
 
-  useEffect(() => {
-    const client = browserAdminClient();
-    void Promise.all([client.getWheelModel(id), client.listWheelTypes(), client.getSession()]).then(
-      ([nextRecord, nextTypes, session]) => {
-        setRecord(nextRecord);
-        setDraft(nextRecord.draft);
-        setTypes(nextTypes);
-        setRole(session.role);
-      },
-    );
-  }, [id, setRole]);
+  const loadError = useInitialEditorLoad(
+    () => Promise.all([browserAdminClient().getWheelModel(id), browserAdminClient().listWheelTypes()]),
+    ([next, items]) => {
+      setRecord(next);
+      setDraft(next.draft);
+      setTypes(items);
+    },
+  );
+
+  if (loadError) return loadError;
 
   if (draft == null || record == null) return <main className={styles.page}><AdminLoading /></main>;
   const model = draft;

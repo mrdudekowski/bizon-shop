@@ -79,10 +79,10 @@ export function VideoPlacementFields({ label, value, onChange, frame, helperText
     if (!start || !event.currentTarget.hasPointerCapture(event.pointerId) || !value) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const aspect = asset?.videoMetadata?.width && asset.videoMetadata.height ? asset.videoMetadata.width / asset.videoMetadata.height : 16 / 9;
-    const frameAspect = bounds.width / bounds.height;
     const scale = scaleFor(value, viewport);
-    const overflowX = aspect > frameAspect ? bounds.height * aspect * scale - bounds.width : 0;
-    const overflowY = aspect < frameAspect ? bounds.width / aspect * scale - bounds.height : 0;
+    // Cover fills one dimension exactly, but zoom can crop both dimensions.
+    const overflowX = Math.max(bounds.width, bounds.height * aspect) * scale - bounds.width;
+    const overflowY = Math.max(bounds.height, bounds.width / aspect) * scale - bounds.height;
     const next = { x: overflowX > 0 ? clamp(start.point.x - (event.clientX - start.x) / overflowX) : start.point.x, y: overflowY > 0 ? clamp(start.point.y - (event.clientY - start.y) / overflowY) : start.point.y };
     onChange(updatePoint(value, viewport, next));
   }

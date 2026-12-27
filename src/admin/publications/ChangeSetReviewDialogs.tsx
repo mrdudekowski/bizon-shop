@@ -41,7 +41,7 @@ export function ChangeSetReviewDialogs({
     try {
       const next = await browserAdminClient().publishChangeSet(pack.id);
       closeAll();
-      onUpdated(next, "Пакет опубликован. На сайте новая версия документов.");
+      onUpdated(next, "Пакет опубликован в CMS. Обновление сайта ещё не проверено.");
     } catch (reason) {
       setError(reason instanceof AdminClientError ? ERROR_TEXT[reason.code] : "Не удалось опубликовать пакет");
       setBusy(false);
@@ -94,7 +94,7 @@ export function ChangeSetReviewDialogs({
         <form className={styles.dialogBody} onSubmit={(event) => { event.preventDefault(); void publish(); }}>
           <h2>Опубликовать пакет?</h2>
           <p>
-            На сайт уйдут {count} {pluralChanges(count)} в документах: {titles || "без названия"}. Посетители увидят новую версию.
+            В CMS будут опубликованы {count} {pluralChanges(count)} в документах: {titles || "без названия"}. Публикация в CMS не подтверждает обновление сайта.
           </p>
           {error ? <p role="alert">{error}</p> : null}
           <div className={styles.dialogActions}>

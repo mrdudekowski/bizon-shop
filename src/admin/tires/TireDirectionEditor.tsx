@@ -1,10 +1,11 @@
 "use client";
 
-import { useAdminRole } from "@/admin/ui/DocumentUI";
+import { useInitialEditorLoad } from "@/admin/ui/useInitialEditorLoad";
+
 import { DocumentReviewFooter } from "@/admin/ui/DocumentReviewFooter";
 import { AdminLoading } from "@/admin/ui/AdminLoading";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -24,22 +25,26 @@ const BLOCKER_TEXT: Record<string, PublishBlockerHint> = {
 };
 
 export function TireDirectionEditor({ id }: { id: string }) {
+  return <Editor key={id} id={id} />;
+}
+
+function Editor({ id }: { id: string }) {
   const router = useRouter();
   const [record, setRecord] = useState<EntityRecord<TireDirectionDraft> | null>(null);
   const [draft, setDraft] = useState<TireDirectionDraft | null>(null);
-  const [role, setRole] = useAdminRole();
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [message, setMessage] = useState("");
 
-  useEffect(() => {
-    const client = browserAdminClient();
-    void Promise.all([client.getTireDirection(id), client.getSession()]).then(([nextRecord, session]) => {
-      setRecord(nextRecord);
-      setDraft(nextRecord.draft);
-      setRole(session.role);
-    });
-  }, [id, setRole]);
+  const loadError = useInitialEditorLoad(
+    () => browserAdminClient().getTireDirection(id),
+    (next) => {
+      setRecord(next);
+      setDraft(next.draft);
+    },
+  );
+
+  if (loadError) return loadError;
 
   if (draft == null || record == null) return <main><AdminLoading /></main>;
 

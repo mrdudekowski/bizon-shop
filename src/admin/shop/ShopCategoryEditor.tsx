@@ -1,10 +1,11 @@
 "use client";
 
-import { useAdminRole } from "@/admin/ui/DocumentUI";
+import { useInitialEditorLoad } from "@/admin/ui/useInitialEditorLoad";
+
 import { DocumentReviewFooter } from "@/admin/ui/DocumentReviewFooter";
 import { AdminLoading } from "@/admin/ui/AdminLoading";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -28,29 +29,28 @@ const CATEGORY_TABS = ["products", "settings"] as const;
 type CategoryTab = (typeof CATEGORY_TABS)[number];
 
 export function ShopCategoryEditor({ id }: { id: string }) {
+  return <Editor key={id} id={id} />;
+}
+
+function Editor({ id }: { id: string }) {
   const router = useRouter();
   const tabsRef = useRef<HTMLElement>(null);
   const [record, setRecord] = useState<EntityRecord<ShopCategoryDraft> | null>(null);
   const [draft, setDraft] = useState<ShopCategoryDraft | null>(null);
-  const [role, setRole] = useAdminRole();
   const [activeTab, setActiveTab] = useState<CategoryTab>("products");
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [message, setMessage] = useState("");
-  const [missing, setMissing] = useState(false);
 
-  useEffect(() => {
-    const client = browserAdminClient();
-    void Promise.all([client.getShopCategory(id), client.getSession()])
-      .then(([next, session]) => {
-        setRecord(next);
-        setDraft(next.draft);
-        setRole(session.role);
-      })
-      .catch(() => setMissing(true));
-  }, [id, setRole]);
+  const loadError = useInitialEditorLoad(
+    () => browserAdminClient().getShopCategory(id),
+    (next) => {
+      setRecord(next);
+      setDraft(next.draft);
+    },
+  );
 
-  if (missing) return <main className={styles.page}>Категория не найдена</main>;
+  if (loadError) return loadError;
   if (draft == null || record == null) return <main className={styles.page}><AdminLoading /></main>;
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(record.savedDraft) || record.savedDraft == null;

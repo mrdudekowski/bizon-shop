@@ -1,10 +1,11 @@
 "use client";
 
-import { useAdminRole } from "@/admin/ui/DocumentUI";
+import { useInitialEditorLoad } from "@/admin/ui/useInitialEditorLoad";
+
 import { DocumentReviewFooter } from "@/admin/ui/DocumentReviewFooter";
 import { AdminLoading } from "@/admin/ui/AdminLoading";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -27,27 +28,26 @@ const BLOCKER_TEXT: Record<string, PublishBlockerHint> = {
 };
 
 export function WheelTypeEditor({ id }: { id: string }) {
+  return <Editor key={id} id={id} />;
+}
+
+function Editor({ id }: { id: string }) {
   const router = useRouter();
   const [record, setRecord] = useState<EntityRecord<WheelTypeDraft> | null>(null);
   const [draft, setDraft] = useState<WheelTypeDraft | null>(null);
-  const [role, setRole] = useAdminRole();
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [message, setMessage] = useState("");
-  const [missing, setMissing] = useState(false);
 
-  useEffect(() => {
-    const client = browserAdminClient();
-    void Promise.all([client.getWheelType(id), client.getSession()])
-      .then(([next, session]) => {
-        setRecord(next);
-        setDraft(next.draft);
-        setRole(session.role);
-      })
-      .catch(() => setMissing(true));
-  }, [id, setRole]);
+  const loadError = useInitialEditorLoad(
+    () => browserAdminClient().getWheelType(id),
+    (next) => {
+      setRecord(next);
+      setDraft(next.draft);
+    },
+  );
 
-  if (missing) return <main className={styles.page}>Тип не найден</main>;
+  if (loadError) return loadError;
   if (draft == null || record == null) return <main className={styles.page}><AdminLoading /></main>;
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(record.savedDraft) || record.savedDraft == null;
