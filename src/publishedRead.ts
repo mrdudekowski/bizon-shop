@@ -221,7 +221,7 @@ export async function readTireModelsByType(
   return Promise.all(
     modelRows.map(async (modelRow) => {
       const [axleRows, featureRows, gallery, applicationRows, documents, focals] = await Promise.all([
-        db.query("SELECT value FROM tire_models_positions WHERE parent_id = $1", [modelRow.id]),
+        db.query('SELECT value FROM tire_models_positions WHERE parent_id = $1 ORDER BY "order", value', [modelRow.id]),
         db.query(
           `
             SELECT key, title, description
@@ -232,7 +232,7 @@ export async function readTireModelsByType(
           [modelRow.id],
         ),
         readGalleryAssets(db, "tire_models_rels", modelRow.id, "gallery"),
-        db.query("SELECT value FROM tire_models_application_types WHERE parent_id = $1", [modelRow.id]),
+        db.query('SELECT value FROM tire_models_application_types WHERE parent_id = $1 ORDER BY "order", value', [modelRow.id]),
         readPublishedDocuments(db, "tire-model", modelRow.id),
         readImageFocals(db, "tire-models", modelRow.id),
       ]);
@@ -283,7 +283,7 @@ export async function readTireModel(
   }
 
   const [axleRows, featureRows, gallery, applicationRows, documents, focals] = await Promise.all([
-    db.query("SELECT value FROM tire_models_positions WHERE parent_id = $1", [modelRow.id]),
+    db.query('SELECT value FROM tire_models_positions WHERE parent_id = $1 ORDER BY "order", value', [modelRow.id]),
     db.query(
       `
         SELECT key, title, description
@@ -294,7 +294,7 @@ export async function readTireModel(
       [modelRow.id],
     ),
     readGalleryAssets(db, "tire_models_rels", modelRow.id, "gallery"),
-    db.query("SELECT value FROM tire_models_application_types WHERE parent_id = $1", [modelRow.id]),
+    db.query('SELECT value FROM tire_models_application_types WHERE parent_id = $1 ORDER BY "order", value', [modelRow.id]),
     readPublishedDocuments(db, "tire-model", modelRow.id),
     readImageFocals(db, "tire-models", modelRow.id),
   ]);

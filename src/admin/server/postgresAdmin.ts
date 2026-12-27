@@ -521,7 +521,7 @@ function numericId(id: string): number | null {
 }
 
 async function valuesOf(table: string, parentColumn: string, parentId: number): Promise<string[]> {
-  const rows = await query(`SELECT value FROM ${table} WHERE ${parentColumn} = $1 ORDER BY 1`, [parentId]);
+  const rows = await query(`SELECT value FROM ${table} WHERE ${parentColumn} = $1 ORDER BY "order", value`, [parentId]);
   return rows.map((row) => str(row.value)).filter((value) => value.length > 0);
 }
 
@@ -551,7 +551,7 @@ function mapSize(row: Row): TireSizeDraft {
 
 async function mapTireModel(row: Row): Promise<TireModelDraft> {
   const id = Number(row.id);
-  const [sizes, features, gallery, positions, applications, axles, documents] = await Promise.all([
+  const [sizes, features, gallery, positions, applications, documents] = await Promise.all([
     query("SELECT * FROM tire_variants WHERE tire_model_id = $1 ORDER BY sort_order, id", [id]),
     query("SELECT * FROM tire_models_features WHERE _parent_id = $1 ORDER BY _order, id", [id]),
     query(
@@ -560,10 +560,10 @@ async function mapTireModel(row: Row): Promise<TireModelDraft> {
     ),
     valuesOf("tire_models_positions", "parent_id", id),
     valuesOf("tire_models_application_types", "parent_id", id),
-    valuesOf("tire_models_selection_axles", "parent_id", id),
     readDocumentLinks("tire-model", str(row.id)),
   ]);
-  const axleValues = (axles.length > 0 ? axles : positions).filter(
+  // Publication updates positions only. The migration 0019 copy can be stale even after clearing all axles.
+  const axleValues = positions.filter(
     (value): value is CatalogAxle => value === "steer" || value === "drive" || value === "trailer",
   );
   const normalizedApplications = [
