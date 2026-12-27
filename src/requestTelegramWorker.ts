@@ -125,6 +125,7 @@ export async function runRequestTelegramWorkerStep(
   now = new Date(),
   delay: Delay = sleep,
 ): Promise<number> {
+  const startedAt = Date.now();
   const leaseUntil = new Date(now.getTime() + LEASE_MS);
   const claimed = await query(
     `WITH expired AS (
@@ -164,11 +165,12 @@ export async function runRequestTelegramWorkerStep(
         lastSentAt = Date.now();
         messageIds.push(result.messageId);
         nextPartIndex += 1;
+        const savedAt = new Date(now.getTime() + Math.max(0, lastSentAt - startedAt));
         await query(
           `UPDATE request_telegram_notifications
-             SET next_part_index = $2, telegram_message_ids = $3::jsonb, locked_until = $4, updated_at = $4
+             SET next_part_index = $2, telegram_message_ids = $3::jsonb, locked_until = $4, updated_at = $5
            WHERE id = $1`,
-          [job.id, nextPartIndex, JSON.stringify(messageIds), now],
+          [job.id, nextPartIndex, JSON.stringify(messageIds), new Date(savedAt.getTime() + LEASE_MS), savedAt],
         );
       }
 

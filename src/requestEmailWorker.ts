@@ -36,7 +36,13 @@ export function createSmtpTransport(config: RequestEmailConfig): Transporter {
 }
 
 function isPermanent(error: unknown): boolean {
-  const code = error != null && typeof error === "object" && "code" in error ? String(error.code) : "";
+  if (error == null || typeof error !== "object") return false;
+  // Nodemailer uses the same error class for temporary and permanent SMTP replies.
+  if ("responseCode" in error && typeof error.responseCode === "number") {
+    if (error.responseCode >= 400 && error.responseCode < 500) return false;
+    if (error.responseCode >= 500 && error.responseCode < 600) return true;
+  }
+  const code = "code" in error ? String(error.code) : "";
   return ["EAUTH", "EENVELOPE", "EINVALIDRECIPIENT", "EMESSAGE"].includes(code);
 }
 

@@ -6,6 +6,23 @@ import { SOURCE_FORMS } from "./types/requestItem";
 const config = { from: "Bizon <noreply@bizontop.ru>", to: "info@bizontop.ru" };
 
 describe("request email outbox worker", () => {
+  it.each([
+    ["EENVELOPE", 451, 1, "retry_wait"],
+    ["EMESSAGE", 452, 1, "retry_wait"],
+    ["EAUTH", 454, 1, "retry_wait"],
+    ["EAUTH", 535, 1, "failed_final"],
+    ["EENVELOPE", 451, 6, "failed_final"],
+  ] as const)("classifies %s SMTP %i on attempt %i as %s", async (code, responseCode, attempt, status) => {
+    const query = vi.fn(async (sql: string, _params?: unknown[]) => {
+      if (sql.includes("RETURNING n.id")) return [{ id: 3, request_id: 81, attempt_count: attempt }];
+      if (sql.includes("SELECT * FROM requests WHERE")) return [{ id: 81, name: "Анна" }];
+      return [];
+    });
+    const sendMail = async () => { throw Object.assign(new Error(), { code, responseCode }); };
+    await runRequestEmailWorkerStep(query, { sendMail }, config);
+    expect(query.mock.calls.at(-1)?.[1]?.[1]).toBe(status);
+  });
+
   it("sends the exact tire model number from a quick-order request through the SMTP transport", async () => {
     const query = vi.fn(async (sql: string) => {
       if (sql.includes("RETURNING n.id")) return [{ id: 3, request_id: 612, attempt_count: 1 }];

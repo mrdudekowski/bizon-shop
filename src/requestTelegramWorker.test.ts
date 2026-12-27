@@ -132,6 +132,7 @@ describe("request Telegram outbox worker", () => {
     expect(sendMessage).toHaveBeenCalledWith({ chatId: config.chatId, text: expect.stringContaining("Новая заявка Bizon #81") });
     const progress = calls.find(({ sql }) => sql.includes("next_part_index ="));
     expect(progress?.params?.[2]).toBe(JSON.stringify([101]));
+    expect((progress?.params?.[3] as Date).getTime()).toBeGreaterThan(now.getTime());
     expect(calls.at(-1)?.sql).toContain("accepted_by_telegram");
   });
 
