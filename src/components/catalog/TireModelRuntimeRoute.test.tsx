@@ -82,6 +82,8 @@ describe("TireModelRuntimeRoute", () => {
     );
     expect(host.querySelector('[data-runtime-model="/models/view/?type=tbr&model=d930"]')?.textContent)
       .toBe("BIZON D930");
+    const canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    expect(canonical?.href).toMatch(/\/models\/tbr\/regional\/d930\/$/);
   });
 
   it("shows a loading state while the published model request is pending", async () => {

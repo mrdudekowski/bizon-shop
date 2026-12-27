@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 
 import { TireModelStage } from "@/components/catalog/TireModelStage";
 import { getModelApplicationCategories } from "@/lib/catalog/tireCategories";
-import { getRuntimeModelHref, type TireCatalogModel } from "@/lib/catalog/tireReadModel";
+import { getModelHref, getRuntimeModelHref, type TireCatalogModel } from "@/lib/catalog/tireReadModel";
+import { canonicalUrl } from "@/lib/seo/metadata";
 import type { CmsTireModel, CmsTireVariant } from "@/lib/content/types";
 import { fetchBrowserPublishedJson, fetchBrowserPublishedList } from "@/lib/content/browserPublishedClient";
 
@@ -127,12 +128,15 @@ export function TireModelRuntimeRoute() {
   }
 
   return (
-    <TireModelStage
-      model={state.model}
-      variants={state.variants}
-      modelPath={state.model.href}
-      breadcrumbs={state.breadcrumbs}
-      refreshOnMount={false}
-    />
+    <>
+      <link rel="canonical" href={canonicalUrl(process.env.NEXT_PUBLIC_SITE_URL || window.location.origin, getModelHref(state.model))} />
+      <TireModelStage
+        model={state.model}
+        variants={state.variants}
+        modelPath={state.model.href}
+        breadcrumbs={state.breadcrumbs}
+        refreshOnMount={false}
+      />
+    </>
   );
 }
