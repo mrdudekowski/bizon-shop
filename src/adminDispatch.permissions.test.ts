@@ -87,6 +87,7 @@ describe("admin operation permissions", () => {
     ["listPasswordResetHistory", []],
     ["createUser", [{ login: "denied@example.test", role: "editor", password: "not-used" }]],
     ["disableUser", ["5"]],
+    ["enableUser", ["5"]],
     ["setUserRole", ["5", "admin"]],
     ["resetUserPassword", ["5", "a-new-long-password"]],
     ["setUserCapabilities", ["5", ["create_catalog_items"]]],
@@ -105,6 +106,20 @@ describe("admin operation permissions", () => {
 
     expect(response).toEqual({ status: 403, body: { ok: false, code: "forbidden" } });
     expect(database.query.mock.calls.every(([sql]) => sql === "BEGIN" || sql === "ROLLBACK")).toBe(true);
+  });
+
+  it("reactivates an inactive editor without changing the role, password or permissions", async () => {
+    const account = { ...basicEditor, role: "admin" as const };
+    database.query.mockResolvedValueOnce({ rows: [] }) // BEGIN
+      .mockResolvedValueOnce({ rows: [{ id: 5, email: "returning@example.test", role: "editor", cms_capabilities: ["edit_site_pages"] }] })
+      .mockResolvedValueOnce({ rows: [] }); // expired logins
+    const response = await dispatchAdminCall({ method: "enableUser", args: ["5"] }, account, "restore");
+    expect(response.body.result).toEqual({
+      login: "returning@example.test", id: "5", role: "editor", disabled: false, capabilities: ["edit_site_pages"],
+    });
+    expect(database.query).toHaveBeenCalledWith(expect.stringContaining("status = 'inactive'"), [5]);
+    expect(database.query).toHaveBeenCalledWith("DELETE FROM cms_auth_sessions WHERE user_id = $1", [5]);
+    expect(database.query).toHaveBeenLastCalledWith("COMMIT");
   });
 
   it("denies a catalog creator who does not have page editing rights", async () => {

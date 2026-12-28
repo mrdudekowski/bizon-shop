@@ -24,16 +24,16 @@ export function mergeChangeEntry(pack: ChangeSet, entry: ChangeEntry, now: Date)
   if (existing == null) {
     return { ...pack, updatedAt: now.toISOString(), entries: [...pack.entries, entry] };
   }
-  const fieldChanges = [...existing.fieldChanges.filter((change) => !entry.fieldChanges.some((next) => next.path === change.path)), ...entry.fieldChanges];
-  return {
-    ...pack,
-    updatedAt: now.toISOString(),
-    entries: pack.entries.map((item) =>
-      item.id === existing.id
-        ? { ...existing, entityTitle: entry.entityTitle, fieldChanges, operation: existing.operation === "create" ? "create" : entry.operation }
-        : item,
-    ),
-  };
+  // The caller computes a complete diff against the original snapshot, including removed fields.
+  const reverted = entry.operation === "update" && entry.fieldChanges.length === 0;
+  const entries = reverted
+    ? pack.entries.filter((item) => item.id !== existing.id)
+    : pack.entries.map((item) => item.id === existing.id ? { ...entry, id: existing.id } : item);
+  const updatedAt = now.toISOString();
+  if (entries.length === 0) {
+    return { ...pack, updatedAt, entries, status: "cancelled", reviewComment: "Редактор отменил все правки" };
+  }
+  return { ...pack, updatedAt, entries };
 }
 
 export function resolveOpenChangeSet({

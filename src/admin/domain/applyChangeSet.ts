@@ -91,13 +91,15 @@ export function recordEditorMutation(
   if (lock != null && lock.authorUserId !== user.id) throw new AdminClientError("pending_review_exists");
   if (lock?.status === "pending_review") throw new AdminClientError("pending_review_exists");
 
-  const changes = diffDraft(input.before, input.after, input.entityType, state.assets);
-  if (changes.length === 0 && input.operation !== "create") return;
-
   const now = input.now ?? new Date();
-  const open = resolveOpenChangeSet({ existing: state.changeSets, authorUserId: user.id, now: now.getTime() });
+  // The idle window groups new documents only. Revisions stay in their existing pack.
+  const open = lock ?? resolveOpenChangeSet({ existing: state.changeSets, authorUserId: user.id, now: now.getTime() });
   const pack = open ?? createChangeSet({ id: user.id, login: user.login }, now);
   const existingEntry = pack.entries.find((entry) => entry.entityType === input.entityType && entry.entityId === input.entityId);
+  // A null rollbackDraft is intentional for newly created documents.
+  const baseline = existingEntry ? existingEntry.rollbackDraft : input.before;
+  const changes = diffDraft(baseline, input.after, input.entityType, state.assets);
+  if (!existingEntry && changes.length === 0 && input.operation !== "create") return;
   const next = mergeChangeEntry(
     pack,
     {
@@ -107,7 +109,7 @@ export function recordEditorMutation(
       entityTitle: input.entityTitle,
       operation: existingEntry?.operation === "create" ? "create" : input.operation,
       fieldChanges: changes,
-      rollbackDraft: existingEntry?.rollbackDraft ?? input.before,
+      rollbackDraft: baseline,
     },
     now,
   );

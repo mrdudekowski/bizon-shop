@@ -1215,6 +1215,85 @@ async function publishStatus(table: string, id: string, status: "published" | "a
   await query(`UPDATE ${table} SET status=$2, published_at=${publishedAt}, updated_at=now() WHERE id=$1`, [Number(id), status]);
 }
 
+async function hydrateRequests(rows: Row[]): Promise<LeadRequestRecord[]> {
+  if (rows.length === 0) return [];
+  const requestIds = rows.map((row) => Number(row.id)).filter(Number.isFinite);
+  const itemRows = requestIds.length === 0
+    ? []
+    : await query(
+        "SELECT * FROM requests_items WHERE _parent_id = ANY($1::int[]) ORDER BY _order, id",
+        [requestIds],
+      );
+  const notificationRows = requestIds.length === 0
+    ? []
+    : await query(
+        "SELECT request_id, status FROM request_email_notifications WHERE request_id = ANY($1::int[])",
+        [requestIds],
+      );
+  const emailStatusByRequest = new Map(notificationRows.map((row) => [str(row.request_id), str(row.status)]));
+  const telegramNotificationRows = requestIds.length === 0
+    ? []
+    : await query(
+        "SELECT request_id, status FROM request_telegram_notifications WHERE request_id = ANY($1::int[])",
+        [requestIds],
+      );
+  const telegramStatusByRequest = new Map(telegramNotificationRows.map((row) => [str(row.request_id), str(row.status)]));
+  const itemsByParent = new Map<string, LeadRequestItem[]>();
+  for (const item of itemRows) {
+    const parentKey = str(item._parent_id);
+    const list = itemsByParent.get(parentKey) ?? [];
+    list.push({
+      id: str(item.id),
+      itemType: str(item.item_type),
+      name: str(item.item_name),
+      slug: str(item.item_slug),
+      ...(str(item.parent_slug) ? { parentSlug: str(item.parent_slug) } : {}),
+      ...(str(item.variant_label) ? { variantLabel: str(item.variant_label) } : {}),
+      quantity: num(item.quantity) ?? 1,
+      ...(num(item.price) != null ? { price: num(item.price) } : {}),
+      priceOnRequest: item.price_on_request !== false,
+      ...(str(item.url) ? { url: str(item.url) } : {}),
+      ...(str(item.notes) ? { notes: str(item.notes) } : {}),
+    });
+    itemsByParent.set(parentKey, list);
+  }
+  return rows.map((row): LeadRequestRecord => {
+    const id = str(row.id);
+    return {
+      id,
+      status: (str(row.status) || "new") as LeadRequestStatus,
+      clientType: str(row.client_type) || "company",
+      name: str(row.name),
+      phone: str(row.phone),
+      ...(str(row.email) ? { email: str(row.email) } : {}),
+      ...(str(row.city) ? { city: str(row.city) } : {}),
+      ...(str(row.company_name) ? { companyName: str(row.company_name) } : {}),
+      ...(str(row.inn) ? { inn: str(row.inn) } : {}),
+      ...(str(row.position) ? { position: str(row.position) } : {}),
+      ...(str(row.purchase_volume) ? { purchaseVolume: str(row.purchase_volume) } : {}),
+      ...(str(row.preferred_contact) ? { preferredContact: str(row.preferred_contact) } : {}),
+      ...(str(row.message) ? { message: str(row.message) } : {}),
+      ...(row.form_answers != null && typeof row.form_answers === "object" && !Array.isArray(row.form_answers)
+        ? { formAnswers: Object.fromEntries(Object.entries(row.form_answers as Record<string, unknown>).filter((entry): entry is [string, string] => typeof entry[1] === "string")) }
+        : {}),
+      ...(typeof row.attachment_url === "string" && /^https?:\/\//i.test(row.attachment_url)
+        ? { attachmentUrl: row.attachment_url }
+        : {}),
+      ...(emailStatusByRequest.has(id)
+        ? { emailNotificationStatus: emailStatusByRequest.get(id) as LeadRequestRecord["emailNotificationStatus"] }
+        : {}),
+      ...(telegramStatusByRequest.has(id)
+        ? { telegramNotificationStatus: telegramStatusByRequest.get(id) as LeadRequestRecord["telegramNotificationStatus"] }
+        : {}),
+      sourceForm: str(row.source_form) || "contact",
+      ...(str(row.source_page) ? { sourcePage: str(row.source_page) } : {}),
+      createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : str(row.created_at),
+      updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : str(row.updated_at),
+      items: itemsByParent.get(id) ?? [],
+    };
+  });
+}
+
 export function createPostgresAdminClient(account: AuthenticatedAccount): AdminClient {
   const session: AdminSession = {
     login: account.login,
@@ -2752,6 +2831,28 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
       await query("UPDATE users SET status = 'inactive', updated_at = now() WHERE id = $1", [Number(id)]);
       return { ...user, disabled: true };
     },
+    async enableUser(id) {
+      requirePermission("manage_users");
+      if (typeof id !== "string" || !/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {
+        throw new AdminClientError("user_not_found");
+      }
+      const [row] = await query(
+        `UPDATE users SET status = 'active', updated_at = now()
+         WHERE id = $1 AND status = 'inactive'
+         RETURNING id, email, name, role, cms_capabilities`,
+        [Number(id)],
+      );
+      if (!row) throw new AdminClientError("conflict");
+      // A returning user must sign in again, including for older disabled accounts.
+      await query("DELETE FROM cms_auth_sessions WHERE user_id = $1", [Number(id)]);
+      return {
+        id: str(row.id),
+        login: str(row.email || row.name),
+        role: sessionRole(row.role) ?? "viewer",
+        disabled: false,
+        capabilities: parseCapabilities(row.cms_capabilities),
+      };
+    },
     async setUserRole(id, role) {
       requirePermission("manage_users");
       const users = await this.listUsers();
@@ -2945,6 +3046,7 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
       const next = {
         ...pack,
         status: "pending_review" as const,
+        updatedAt: new Date().toISOString(),
         submittedAt: new Date().toISOString(),
         reviewComment: null,
       };
@@ -2961,6 +3063,7 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
       const published = {
         ...pack,
         status: "published" as const,
+        updatedAt: new Date().toISOString(),
         reviewedAt: new Date().toISOString(),
         reviewedByLogin: session.login,
       };
@@ -3018,6 +3121,7 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
         ...pack,
         status: "returned" as const,
         reviewComment: comment.trim(),
+        updatedAt: new Date().toISOString(),
         reviewedAt: new Date().toISOString(),
         reviewedByLogin: session.login,
       };
@@ -3035,6 +3139,7 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
       const next = {
         ...pack,
         status: "cancelled" as const,
+        updatedAt: new Date().toISOString(),
         reviewedAt: new Date().toISOString(),
         reviewedByLogin: session.login,
       };
@@ -3046,82 +3151,39 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
       const rows = await query(
         "SELECT * FROM requests ORDER BY created_at DESC, id DESC LIMIT 200",
       );
-      if (rows.length === 0) return [];
-      const requestIds = rows.map((row) => Number(row.id)).filter(Number.isFinite);
-      const itemRows = requestIds.length === 0
-        ? []
-        : await query(
-            "SELECT * FROM requests_items WHERE _parent_id = ANY($1::int[]) ORDER BY _order, id",
-            [requestIds],
-          );
-      const notificationRows = requestIds.length === 0
-        ? []
-        : await query(
-            "SELECT request_id, status FROM request_email_notifications WHERE request_id = ANY($1::int[])",
-            [requestIds],
-          );
-      const emailStatusByRequest = new Map(notificationRows.map((row) => [str(row.request_id), str(row.status)]));
-      const telegramNotificationRows = requestIds.length === 0
-        ? []
-        : await query(
-            "SELECT request_id, status FROM request_telegram_notifications WHERE request_id = ANY($1::int[])",
-            [requestIds],
-          );
-      const telegramStatusByRequest = new Map(telegramNotificationRows.map((row) => [str(row.request_id), str(row.status)]));
-      const itemsByParent = new Map<string, LeadRequestItem[]>();
-      for (const item of itemRows) {
-        const parentKey = str(item._parent_id);
-        const list = itemsByParent.get(parentKey) ?? [];
-        list.push({
-          id: str(item.id),
-          itemType: str(item.item_type),
-          name: str(item.item_name),
-          slug: str(item.item_slug),
-          ...(str(item.parent_slug) ? { parentSlug: str(item.parent_slug) } : {}),
-          ...(str(item.variant_label) ? { variantLabel: str(item.variant_label) } : {}),
-          quantity: num(item.quantity) ?? 1,
-          ...(num(item.price) != null ? { price: num(item.price) } : {}),
-          priceOnRequest: item.price_on_request !== false,
-          ...(str(item.url) ? { url: str(item.url) } : {}),
-          ...(str(item.notes) ? { notes: str(item.notes) } : {}),
-        });
-        itemsByParent.set(parentKey, list);
-      }
-      return rows.map((row): LeadRequestRecord => {
-        const id = str(row.id);
-        return {
-          id,
-          status: (str(row.status) || "new") as LeadRequestStatus,
-          clientType: str(row.client_type) || "company",
-          name: str(row.name),
-          phone: str(row.phone),
-          ...(str(row.email) ? { email: str(row.email) } : {}),
-          ...(str(row.city) ? { city: str(row.city) } : {}),
-          ...(str(row.company_name) ? { companyName: str(row.company_name) } : {}),
-          ...(str(row.inn) ? { inn: str(row.inn) } : {}),
-          ...(str(row.position) ? { position: str(row.position) } : {}),
-          ...(str(row.purchase_volume) ? { purchaseVolume: str(row.purchase_volume) } : {}),
-          ...(str(row.preferred_contact) ? { preferredContact: str(row.preferred_contact) } : {}),
-          ...(str(row.message) ? { message: str(row.message) } : {}),
-          ...(row.form_answers != null && typeof row.form_answers === "object" && !Array.isArray(row.form_answers)
-            ? { formAnswers: Object.fromEntries(Object.entries(row.form_answers as Record<string, unknown>).filter((entry): entry is [string, string] => typeof entry[1] === "string")) }
-            : {}),
-          ...(typeof row.attachment_url === "string" && /^https?:\/\//i.test(row.attachment_url)
-            ? { attachmentUrl: row.attachment_url }
-            : {}),
-          ...(emailStatusByRequest.has(id)
-            ? { emailNotificationStatus: emailStatusByRequest.get(id) as LeadRequestRecord["emailNotificationStatus"] }
-            : {}),
-          ...(telegramStatusByRequest.has(id)
-            ? { telegramNotificationStatus: telegramStatusByRequest.get(id) as LeadRequestRecord["telegramNotificationStatus"] }
-            : {}),
-          sourceForm: str(row.source_form) || "contact",
-          ...(str(row.source_page) ? { sourcePage: str(row.source_page) } : {}),
-          createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : str(row.created_at),
-          updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : str(row.updated_at),
-          items: itemsByParent.get(id) ?? [],
-        };
-      });
+      return hydrateRequests(rows);
+    },
+    async listRequestPage(filters) {
+      requirePermission("view_requests");
+      if (!filters || !Number.isSafeInteger(filters.page) || filters.page < 1
+        || typeof filters.status !== "string" || typeof filters.source !== "string"
+        || typeof filters.search !== "string") throw new AdminClientError("publish_blocked");
+      const search = filters.search.trim();
+      const digits = /^[+()0-9.\s-]+$/.test(search) ? search.replace(/\D/g, "") : "";
+      const params = [filters.status, filters.source, search, digits];
+      const match = `
+        ($1 = '' OR r.status::text = $1 OR ($1 = 'in_work' AND r.status IN ('in_progress','contacted','qualified')))
+        AND ($2 = '' OR r.source_form::text = $2)
+        AND ($3 = '' OR strpos(lower(concat_ws(' ', r.id, r.name, r.phone, r.email, r.company_name, r.inn, r.city, r.position, r.message)), lower($3)) > 0
+          OR ($4 <> '' AND strpos(regexp_replace(r.phone, '[^0-9]', '', 'g'), $4) > 0)
+          OR EXISTS (SELECT 1 FROM requests_items i WHERE i._parent_id = r.id
+            AND strpos(lower(concat_ws(' ', i.item_name, i.variant_label, i.notes)), lower($3)) > 0))`;
+      const [counts] = await query(`
+        SELECT count(*) AS total, count(*) FILTER (WHERE r.status = 'new') AS fresh,
+          count(*) FILTER (WHERE r.status IN ('in_progress','contacted','qualified')) AS working,
+          count(*) FILTER (WHERE ${match}) AS matches
+        FROM requests r`, params);
+      const size = 50;
+      const matches = Number(counts.matches);
+      const pages = Math.max(1, Math.ceil(matches / size));
+      const page = Math.min(filters.page, pages);
+      const rows = matches ? await query(`
+        SELECT r.* FROM requests r WHERE ${match}
+        ORDER BY r.created_at DESC, r.id DESC LIMIT $5 OFFSET $6`, [...params, size, (page - 1) * size]) : [];
+      return {
+        rows: await hydrateRequests(rows), matches, pages, page,
+        total: Number(counts.total), newCount: Number(counts.fresh), inProgressCount: Number(counts.working),
+      };
     },
     async countNewRequests(): Promise<number> {
       requirePermission("view_requests");
@@ -3149,8 +3211,7 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
         [requestId, status],
       );
       if (updated.length === 0) throw new AdminClientError("not_found");
-      const all = await this.listRequests();
-      const found = all.find((item) => item.id === String(requestId));
+      const [found] = await hydrateRequests(await query("SELECT * FROM requests WHERE id = $1", [requestId]));
       if (!found) throw new AdminClientError("not_found");
       return found;
     },
@@ -3237,7 +3298,7 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
         property === "updateRequestStatus" ||
         property === "retryRequestEmailNotification" ||
         property === "retryRequestTelegramNotification" ||
-        !/^(create|save|publish|unpublish|hide|delete|reset|submit|return|cancel|update|assign|set|decide)/.test(property)
+        !/^(create|save|publish|unpublish|hide|delete|reset|submit|return|cancel|update|assign|set|decide|enableUser)/.test(property)
       ) {
         return value;
       }
