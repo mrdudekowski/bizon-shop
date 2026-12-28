@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { browserAdminClient } from "@/admin/client/localStore";
 import type { LeadRequestRecord, LeadRequestStatus } from "@/admin/domain/types";
 import { canEditorPerform } from "@/admin/domain/editorPermissions";
@@ -71,12 +71,19 @@ function formatSource(sourceForm: string): string {
   return SOURCE_LABELS[sourceForm] ?? SOURCE_LABELS[sourceForm.replace(/-/g, "_")] ?? "Обращение с сайта";
 }
 
+const CONTACT_LABELS: Record<string, string> = { phone: "Телефон", email: "Email", telegram: "Telegram", whatsapp: "WhatsApp" };
+
 export function RequestsList() {
   const session = useAdminSession();
   const canViewRequests = session != null && canEditorPerform(session, "view_requests");
   const canManageRequests = session != null && canEditorPerform(session, "manage_requests");
   const [requests, setRequests] = useState<LeadRequestRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [page, setPage] = useState(1);
+  const [counts, setCounts] = useState({ total: 0, newCount: 0, inProgressCount: 0, matches: 0, page: 1, pages: 1 });
+  const sequence = useRef(0);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [busyEmailId, setBusyEmailId] = useState<string | null>(null);
@@ -86,15 +93,54 @@ export function RequestsList() {
   const [sourceFilter, setSourceFilter] = useState<string>("");
 
   const reload = useCallback(async () => {
-    const data = await browserAdminClient().listRequests();
-    setRequests(data);
-  }, []);
+    const current = ++sequence.current;
+    setRefreshing(true);
+    try {
+      const { rows, ...summary } = await browserAdminClient().listRequestPage({
+        page, search, status: statusFilter, source: sourceFilter,
+      });
+      if (current !== sequence.current) return;
+      setLoadError("");
+      setRequests(rows);
+      setCounts(summary);
+      if (summary.page !== page) setPage(summary.page);
+    } catch {
+      if (current === sequence.current) setLoadError("Не удалось загрузить список заявок.");
+    } finally {
+      if (current === sequence.current) {
+        setRefreshing(false);
+        setLoading(false);
+      }
+    }
+  }, [page, search, statusFilter, sourceFilter]);
+
+  const reloadCurrent = useRef<typeof reload | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  function changePage(next: number) {
+    setPage(next);
+    heading.current?.focus();
+  }
 
   useEffect(() => {
     if (!canViewRequests) return;
-    void reload()
-      .catch(() => setError("Не удалось загрузить список заявок."))
-      .finally(() => setLoading(false));
+    // Writes may finish after the manager has switched filters.
+    reloadCurrent.current = reload;
+    const timer = window.setTimeout(reload, search ? 200 : 0);
+    const refresh = () => {
+      if (document.visibilityState === "visible") void reload();
+    };
+    const interval = window.setInterval(refresh, 60_000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      reloadCurrent.current = null;
+      ++sequence.current;
+      window.clearTimeout(timer);
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [reload, canViewRequests]);
 
   async function onStatusChange(id: string, nextStatus: LeadRequestStatus) {
@@ -104,6 +150,7 @@ export function RequestsList() {
       const updated = await browserAdminClient().updateRequestStatus(id, nextStatus);
       setRequests((current) => current.map((item) => (item.id === id ? updated : item)));
       window.dispatchEvent(new Event("bizon-requests-changed"));
+      await reloadCurrent.current?.();
     } catch {
       setError("Не удалось обновить статус заявки.");
     } finally {
@@ -116,7 +163,7 @@ export function RequestsList() {
     setError("");
     try {
       await browserAdminClient().retryRequestEmailNotification(id);
-      await reload();
+      await reloadCurrent.current?.();
     } catch {
       setError("Не удалось поставить email-уведомление в очередь повторно.");
     } finally {
@@ -129,45 +176,13 @@ export function RequestsList() {
     setError("");
     try {
       await browserAdminClient().retryRequestTelegramNotification(id);
-      await reload();
+      await reloadCurrent.current?.();
     } catch {
       setError("Не удалось поставить Telegram-уведомление в очередь повторно.");
     } finally {
       setBusyTelegramId(null);
     }
   }
-
-  const visibleRequests = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase("ru-RU");
-    return requests.filter((req) => {
-      if (statusFilter === "in_work") {
-        if (req.status !== "in_progress" && req.status !== "contacted" && req.status !== "qualified") return false;
-      } else if (statusFilter && req.status !== statusFilter) return false;
-      if (sourceFilter && req.sourceForm !== sourceFilter) return false;
-      if (!query) return true;
-      const haystack = [
-        req.id,
-        req.name,
-        req.phone,
-        req.email,
-        req.companyName,
-        req.inn,
-        req.city,
-        req.message,
-        ...req.items.map((item) => `${item.name} ${item.variantLabel ?? ""} ${item.notes ?? ""}`),
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLocaleLowerCase("ru-RU");
-      return haystack.includes(query);
-    });
-  }, [requests, search, statusFilter, sourceFilter]);
-
-  const counts = useMemo(() => {
-    const newCount = requests.filter((r) => r.status === "new").length;
-    const inProgressCount = requests.filter((r) => r.status === "in_progress" || r.status === "contacted" || r.status === "qualified").length;
-    return { total: requests.length, newCount, inProgressCount };
-  }, [requests]);
 
   if (session == null) return <main className={styles.page}><AdminLoading /></main>;
   if (!canViewRequests) return <main className={styles.page}><h1>Заявки</h1><p>Раздел доступен администраторам и менеджерам продаж.</p></main>;
@@ -176,17 +191,23 @@ export function RequestsList() {
     <main className={styles.page}>
       <header className={styles.header}>
         <div>
-          <h1>Заявки</h1>
+          <h1 ref={heading} tabIndex={-1}>Заявки</h1>
           <p>Обращения клиентов, заявки из корзины шин и заказы BIZON Shop.</p>
         </div>
-        <span className={styles.counter}>Всего: {counts.total}</span>
+        <div className={styles.counters}>
+          <span className={styles.counter}>Всего: {counts.total}</span>
+          <button type="button" disabled={refreshing} onClick={() => {
+            void reload();
+            window.dispatchEvent(new Event("bizon-requests-changed"));
+          }}>Обновить</button>
+        </div>
       </header>
 
-      {error ? <p role="alert">{error}</p> : null}
+      {loadError || error ? <p role="alert">{loadError || error}</p> : null}
 
       <div className={styles.presets} aria-label="Режим списка заявок">
         {([ ["new", `Новые (${counts.newCount})`], ["in_work", `В работе (${counts.inProgressCount})`], ["", "Все"] ] as const).map(([value, label]) => (
-          <button key={value} type="button" aria-pressed={statusFilter === value} onClick={() => setStatusFilter(value)}>{label}</button>
+          <button key={value} type="button" aria-pressed={statusFilter === value} onClick={() => { setPage(1); setStatusFilter(value); }}>{label}</button>
         ))}
       </div>
 
@@ -197,12 +218,12 @@ export function RequestsList() {
             type="search"
             placeholder="Имя, телефон, компания, ИНН, модель…"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => { setPage(1); setSearch(event.target.value); }}
           />
         </label>
         <label>
           Статус заявки
-          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+          <select value={statusFilter} onChange={(event) => { setPage(1); setStatusFilter(event.target.value); }}>
             <option value="">Все статусы</option>
             <option value="in_work">В работе и в контакте</option>
             {STATUS_OPTIONS.map((opt) => (
@@ -214,7 +235,7 @@ export function RequestsList() {
         </label>
         <label>
           Источник
-          <select value={sourceFilter} onChange={(event) => setSourceFilter(event.target.value)}>
+          <select value={sourceFilter} onChange={(event) => { setPage(1); setSourceFilter(event.target.value); }}>
             <option value="">Все источники</option>
             {SOURCE_FILTER_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -227,22 +248,25 @@ export function RequestsList() {
 
       {loading ? (
         <AdminLoading label="Загружаем заявки…" />
-      ) : error && requests.length === 0 ? null : visibleRequests.length === 0 ? (
+      ) : loadError ? null : requests.length === 0 ? (
         <p className={styles.empty}>
-          {requests.length === 0
+          {counts.total === 0
             ? "Поступивших заявок пока нет. Все отправленные с сайта формы и корзины автоматически появятся здесь."
             : "По выбранным фильтрам заявки не найдены."}
         </p>
       ) : (
         <ul className={styles.list}>
-          {visibleRequests.map((req) => (
+          {requests.map((req) => (
             <li key={req.id} className={styles.card}>
               <div className={styles.cardTop}>
                 <div className={styles.clientHead}>
                   <h2>
                     #{req.id} · {req.name || "Без имени"}
                   </h2>
-                  <a className={styles.quickPhone} href={`tel:${req.phone}`}>{req.phone}</a>
+                  {req.email && (!req.phone.trim() || req.preferredContact === "email")
+                    ? <a className={styles.quickPhone} href={`mailto:${req.email}`}>{req.email}</a> : null}
+                  {req.phone.trim() ? <a className={styles.quickPhone} href={`tel:${req.phone}`}>{req.phone}</a> : null}
+                  {req.preferredContact ? <span className={styles.meta}>Связь · {CONTACT_LABELS[req.preferredContact] ?? req.preferredContact}</span> : null}
                   <div className={styles.meta}>
                     <span className={styles.sourceBadge}>{formatSource(req.sourceForm)}</span>
                     <time dateTime={req.createdAt}>
@@ -272,7 +296,9 @@ export function RequestsList() {
                 <div className={styles.requestDetailsBody}>
               {req.sourcePage ? <p className={styles.sourcePage}>Страница: {req.sourcePage}</p> : null}
               <dl className={styles.contactsGrid}>
-                {req.email ? (
+                <div><dt>Тип клиента</dt><dd>{req.clientType === "company" ? "Юридическое лицо" : req.clientType === "individual" ? "Физическое лицо" : req.clientType}</dd></div>
+                {req.position ? <div><dt>Должность</dt><dd>{req.position}</dd></div> : null}
+                {req.email && req.phone.trim() && req.preferredContact !== "email" ? (
                   <div>
                     <dt>Email</dt>
                     <dd>
@@ -366,6 +392,13 @@ export function RequestsList() {
             </li>
           ))}
         </ul>
+      )}
+      {!loadError && counts.pages > 1 && (
+        <nav className={styles.pagination} aria-label="Страницы заявок">
+          <button type="button" disabled={refreshing || counts.page <= 1} onClick={() => changePage(counts.page - 1)}>Назад</button>
+          <span aria-live="polite">{counts.page} из {counts.pages} · Заявок {counts.matches}</span>
+          <button type="button" disabled={refreshing || counts.page >= counts.pages} onClick={() => changePage(counts.page + 1)}>Далее</button>
+        </nav>
       )}
     </main>
   );

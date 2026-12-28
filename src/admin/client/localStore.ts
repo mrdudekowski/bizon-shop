@@ -1708,6 +1708,17 @@ export function createLocalAdminClient(storage: AdminStorage): AdminClient {
       return user;
     },
 
+    async enableUser(id: string) {
+      const state = load();
+      requirePermission(state, "manage_users");
+      const user = state.users.find((item) => item.id === id);
+      if (!user) throw new AdminClientError("user_not_found");
+      if (!user.disabled) throw new AdminClientError("conflict");
+      user.disabled = false;
+      save(state);
+      return user;
+    },
+
     async setUserRole(id: string, role: AdminUser["role"]) {
       const state = load();
       requirePermission(state, "manage_users");
@@ -1837,6 +1848,7 @@ export function createLocalAdminClient(storage: AdminStorage): AdminClient {
       assertCanSubmitChangeSet(pack, currentUser(state).id);
       pack.status = "pending_review";
       pack.submittedAt = new Date().toISOString();
+      pack.updatedAt = pack.submittedAt;
       pack.reviewComment = null;
       save(state);
       return pack;
@@ -1857,6 +1869,7 @@ export function createLocalAdminClient(storage: AdminStorage): AdminClient {
       }
       pack.status = "published";
       pack.reviewedAt = new Date().toISOString();
+      pack.updatedAt = pack.reviewedAt;
       pack.reviewedByLogin = state.session.login;
       save(state);
       return pack;
@@ -1871,6 +1884,7 @@ export function createLocalAdminClient(storage: AdminStorage): AdminClient {
       pack.status = "returned";
       pack.reviewComment = comment.trim();
       pack.reviewedAt = new Date().toISOString();
+      pack.updatedAt = pack.reviewedAt;
       pack.reviewedByLogin = state.session.login;
       save(state);
       return pack;
@@ -1885,6 +1899,7 @@ export function createLocalAdminClient(storage: AdminStorage): AdminClient {
       for (const entry of pack.entries) restoreChangeEntry(state, entry);
       pack.status = "cancelled";
       pack.reviewedAt = new Date().toISOString();
+      pack.updatedAt = pack.reviewedAt;
       pack.reviewedByLogin = state.session.login;
       save(state);
       return pack;
@@ -1923,6 +1938,11 @@ export function createLocalAdminClient(storage: AdminStorage): AdminClient {
     async listRequests() {
       requirePermission(load(), "view_requests");
       return [];
+    },
+
+    async listRequestPage() {
+      requirePermission(load(), "view_requests");
+      return { rows: [], total: 0, newCount: 0, inProgressCount: 0, matches: 0, page: 1, pages: 1 };
     },
 
     async countNewRequests() {

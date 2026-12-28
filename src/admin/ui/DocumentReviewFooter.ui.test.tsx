@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -73,4 +73,55 @@ describe("DocumentReviewFooter feedback", () => {
     }));
     expect((await screen.findByRole("status")).textContent).toBe("На одобрении");
   });
+});
+
+it("never submits or displays the returned review of another page", async () => {
+  mockState.client = {
+    getSession: vi.fn().mockResolvedValue({ login: "editor", role: "editor", capabilities: [] }),
+    listChangeSets: vi.fn().mockResolvedValue([{ id: "p", authorLogin: "editor", status: "returned", reviewComment: "Чужая страница",
+      entries: [{ entityType: "page", entityId: "about", fieldChanges: [{}] }] }]),
+    submitChangeSet: vi.fn(),
+  };
+  render(createElement(DocumentReviewFooter, { entityType: "page", entityId: "privacy-policy", dirty: false, saving: false, onSave: vi.fn() }));
+  const button = await screen.findByRole("button", { name: "Отправить на одобрение" });
+  fireEvent.click(button);
+  expect(mockState.client.submitChangeSet).not.toHaveBeenCalled();
+  expect(screen.queryByText(/Чужая страница/)).toBeNull();
+});
+
+it("lists the whole review package and asks before sending multiple documents", async () => {
+  // jsdom does not implement the native modal lifecycle.
+  const prototype = HTMLDialogElement.prototype;
+  const descriptors = Object.getOwnPropertyDescriptors(prototype);
+  Object.defineProperties(prototype, {
+    showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+    close: { configurable: true, value(this: HTMLDialogElement) { this.open = false; } },
+  });
+  try {
+    mockState.client = {
+      getSession: vi.fn().mockResolvedValue({ login: "editor", role: "editor", capabilities: [] }),
+      listChangeSets: vi.fn().mockResolvedValue([{ id: "pack", status: "open", authorLogin: "editor", entries: [
+        { entityType: "page", entityId: "about", entityTitle: "О компании", fieldChanges: [{}] },
+        { entityType: "page", entityId: "delivery", entityTitle: "Доставка", fieldChanges: [{}] },
+      ] }]),
+      submitChangeSet: vi.fn().mockResolvedValue({}),
+    };
+    render(createElement(DocumentReviewFooter, { entityType: "page", entityId: "about", dirty: false, saving: false, onSave: vi.fn() }));
+    const submit = screen.getByRole("button", { name: "Отправить на одобрение" }) as HTMLButtonElement;
+    await waitFor(() => expect(submit.disabled).toBe(false));
+    fireEvent.click(submit);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("О компании");
+    expect(dialog.textContent).toContain("Доставка");
+    fireEvent.click(screen.getByText("Отмена"));
+    expect(mockState.client.submitChangeSet).not.toHaveBeenCalled();
+    fireEvent.click(submit);
+    fireEvent.click(await screen.findByText("Отправить пакет"));
+    await waitFor(() => expect(mockState.client.submitChangeSet).toHaveBeenCalledWith("pack"));
+  } finally {
+    for (const method of ["showModal", "close"] as const) {
+      if (descriptors[method]) Object.defineProperty(prototype, method, descriptors[method]);
+      else Reflect.deleteProperty(prototype, method);
+    }
+  }
 });

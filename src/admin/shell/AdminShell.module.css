@@ -1,3 +1,14 @@
+.viewer {
+  max-width: min(100%, 560px);
+  margin-top: 10vh;
+  padding: clamp(18px, 4vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.viewer p { color: var(--ink-muted); }
+.viewer button { justify-self: start; }
+
 .shell {
   min-height: 100dvh;
   background: var(--canvas, #f3f4f6);

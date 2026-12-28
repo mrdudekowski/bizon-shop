@@ -12,7 +12,21 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/admin/client/localStore", () => ({
-  browserAdminClient: () => ({ listRequests: mocks.listRequests, updateRequestStatus: mocks.updateRequestStatus, retryRequestEmailNotification: mocks.retryRequestEmailNotification, retryRequestTelegramNotification: mocks.retryRequestTelegramNotification }),
+  browserAdminClient: () => ({
+    async listRequestPage({ status, source, search, page }: { status: string; source: string; search: string; page: number }) {
+      const all = await mocks.listRequests();
+      const working = (row: LeadRequestRecord) => ["in_progress", "contacted", "qualified"].includes(row.status);
+      const matches = all.filter((row) => (!source || source === row.sourceForm) && row.name.includes(search)
+        && (!status || (status === "in_work" ? working(row) : status === row.status)));
+      return {
+        total: all.length, newCount: all.filter((row) => row.status === "new").length, inProgressCount: all.filter(working).length,
+        matches: matches.length, page, pages: Math.max(1, Math.ceil(matches.length / 50)), rows: matches.slice((page - 1) * 50, page * 50),
+      };
+    },
+    updateRequestStatus: mocks.updateRequestStatus,
+    retryRequestEmailNotification: mocks.retryRequestEmailNotification,
+    retryRequestTelegramNotification: mocks.retryRequestTelegramNotification,
+  }),
 }));
 vi.mock("@/admin/ui/DocumentUI", () => ({ useAdminSession: () => mocks.session }));
 
@@ -61,10 +75,10 @@ describe("RequestsList access", () => {
     render(<RequestsList />);
 
     fireEvent.click(await screen.findByRole("button", { name: "В работе (1)" }));
-    expect(screen.getByRole("heading", { name: /Контакт/ })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /Контакт/ })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: /#1 · Новая/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Все" }));
-    expect(screen.getByRole("heading", { name: /#1 · Новая/ })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /#1 · Новая/ })).toBeTruthy();
   });
 
   it("offers and exactly filters every current and legacy request source", async () => {
@@ -88,7 +102,8 @@ describe("RequestsList access", () => {
       const otherName = `Клиент ${((index + 1) % sourceForms.length) + 1}`;
       expect(sourceSelect.querySelector(`option[value="${sourceForm}"]`)).toBeTruthy();
       fireEvent.change(sourceSelect, { target: { value: sourceForm } });
-      expect(screen.getByRole("heading", { name: new RegExp(`${matchingName}$`) })).toBeTruthy();
+      await waitFor(() => expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1));
+      expect(await screen.findByRole("heading", { name: new RegExp(`${matchingName}$`) })).toBeTruthy();
       expect(screen.queryByRole("heading", { name: new RegExp(`${otherName}$`) })).toBeNull();
     }
   });
@@ -201,5 +216,63 @@ describe("RequestsList access", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Повторить отправку в Телеграм" }));
 
     expect((await screen.findByRole("alert")).textContent).toContain("Не удалось поставить Telegram-уведомление в очередь повторно.");
+  });
+});
+
+describe("request follow-up", () => {
+  const lead: LeadRequestRecord = {
+    id: "1", status: "new", clientType: "company", name: "Тест", phone: "", email: "sales@local.test", preferredContact: "email",
+    position: "Снабжение", sourceForm: "cart", items: [], createdAt: "", updatedAt: "",
+  };
+  beforeEach(() => {
+    mocks.session = { login: "sales", role: "sales_manager", capabilities: [] };
+    mocks.listRequests.mockResolvedValue([lead]);
+  });
+  it("offers a real contact when the phone is missing and exposes the customer context", async () => {
+    render(<RequestsList />);
+    await screen.findByText("#1 · Тест");
+    expect(document.querySelector('a[href^="tel:"]')).toBeNull();
+    expect(screen.getByRole("link", { name: lead.email })).toHaveProperty("href", "mailto:sales@local.test");
+    expect(screen.getByText("Снабжение")).toBeTruthy();
+    expect(screen.getByText("Юридическое лицо")).toBeTruthy();
+    expect(screen.getByText(/Связь.*Email/)).toBeTruthy();
+  });
+  it("reaches the fifth page of an archive and resets the page when filtering", async () => {
+    mocks.listRequests.mockResolvedValue(Array.from({ length: 201 }, (_, index) => ({ ...lead, id: String(index + 1), name: "Имя " + (index + 1) })));
+    render(<RequestsList />);
+    for (let page = 1; page < 5; page++) {
+      await screen.findByText(page + " из 5 · Заявок 201");
+      fireEvent.click(screen.getByRole("button", { name: "Далее" }));
+    }
+    await screen.findByText("#201 · Имя 201");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Имя 11" } });
+    await screen.findByText("#11 · Имя 11");
+    expect(screen.queryByRole("button", { name: "Далее" })).toBeNull();
+  });
+  it("keeps the current filter when a previous status write finishes", async () => {
+    const updated = { ...lead, status: "in_progress" as const };
+    let resolve!: (row: LeadRequestRecord) => void;
+    mocks.updateRequestStatus.mockReturnValueOnce(new Promise<LeadRequestRecord>((done) => { resolve = done; }));
+    render(<RequestsList />);
+    fireEvent.change(await screen.findByLabelText("Статус заявки #1"), { target: { value: "in_progress" } });
+    fireEvent.click(screen.getByRole("button", { name: "В работе (0)" }));
+    await screen.findByText("По выбранным фильтрам заявки не найдены.");
+    mocks.listRequests.mockResolvedValue([updated]);
+    resolve(updated);
+    await screen.findByText("#1 · Тест");
+    expect(screen.getByRole("button", { name: "В работе (1)" }).getAttribute("aria-pressed")).toBe("true");
+  });
+  it("refreshes on focus and by button without losing search", async () => {
+    render(<RequestsList />);
+    await screen.findByText("#1 · Тест");
+    const search = screen.getByRole("searchbox");
+    fireEvent.change(search, { target: { value: "Тест" } });
+    mocks.listRequests.mockResolvedValue([{ ...lead, id: "2" }]);
+    window.dispatchEvent(new Event("focus"));
+    await screen.findByText("#2 · Тест");
+    expect(search).toHaveProperty("value", "Тест");
+    mocks.listRequests.mockResolvedValue([{ ...lead, id: "3" }]);
+    fireEvent.click(screen.getByRole("button", { name: "Обновить" }));
+    await screen.findByText("#3 · Тест");
   });
 });

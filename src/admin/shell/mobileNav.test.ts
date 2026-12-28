@@ -11,6 +11,10 @@ const items = [
 ];
 
 describe("splitNav", () => {
+  it("keeps the only sales section directly accessible", () => {
+    const sales = [{ href: "/requests" }];
+    expect(splitNav(sales)).toEqual({ primary: sales, more: [] });
+  });
   it("keeps tires, wheels, shop as primary and the rest as more", () => {
     const { primary, more } = splitNav(items);
     expect(primary.map((item) => item.href)).toEqual(["/", "/wheels", "/shop"]);

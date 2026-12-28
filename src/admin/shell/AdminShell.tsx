@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useState, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -110,6 +110,8 @@ function warmAdminScreens(currentPath: string): () => void {
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [refreshNeeded, setRefreshNeeded] = useState(false);
   const [session, setSession] = useState<AdminSession | null>(null);
   const [authLoaded, setAuthLoaded] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -338,6 +340,47 @@ export function AdminShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [moreOpen, profileOpen]);
 
+  const redirectSales = session?.role === "sales_manager" && !isNavCurrent(pathname, "/requests");
+  useEffect(() => {
+    if (redirectSales) router.replace("/requests/");
+  }, [redirectSales, router]);
+
+  useEffect(() => {
+    setRefreshNeeded(false);
+    if (!session) return;
+    let active = true;
+    let pending = false;
+    async function refresh() {
+      if (pending || document.visibilityState === "hidden" || !session) return;
+      pending = true;
+      try {
+        const next = await browserAdminClient().getSession();
+        if (!active) return;
+        const changed = session.role !== next.role || session.login !== next.login ||
+          [...session.capabilities].sort().join() !== [...(next.capabilities ?? [])].sort().join();
+        if (!changed) { setRefreshNeeded(false); return; }
+        if (document.querySelector('[data-unsaved="true"]') || document.querySelector("dialog[open]")) {
+          setRefreshNeeded(true);
+          return;
+        }
+        setSession({ ...next, capabilities: next.capabilities ?? [] });
+        setMoreOpen(false);
+        setProfileOpen(false);
+      } catch {
+        // Temporary network failures must not reset the current editor.
+      } finally { pending = false; }
+    }
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    const timer = window.setInterval(refresh, 60000);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+      window.clearInterval(timer);
+    };
+  }, [session]);
+
   async function logOut() {
     try {
       await browserAdminClient().logout();
@@ -397,7 +440,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const canEditPages = role === "admin" || (role === "editor" && capabilities.includes("edit_site_pages"));
   const canViewRequests = canEditorPerform(session, "view_requests");
   const items = [
-    ...CATALOG_NAV,
+    ...(canEditorPerform(session, "edit_catalog") ? CATALOG_NAV : []),
     ...(canEditPages ? CONTENT_NAV : []),
     ...(canViewRequests ? [{ href: "/requests", label: "Заявки", icon: "requests" as const }] : []),
     ...(role === "admin"
@@ -408,6 +451,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
         ]
       : []),
   ];
+  const home = role === "sales_manager" ? "/requests/" : "/";
+  const canOpen = items.some(({ href }) => isNavCurrent(pathname, href))
+    || (pathname.startsWith("/tires/directions") && canEditorPerform(session, "edit_catalog"));
   const { primary, more } = splitNav(items);
   const navGroups = [
     { label: "Каталог", items: items.filter((item) => ["/", "/wheels", "/shop"].includes(item.href)) },
@@ -421,7 +467,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <div className={`${styles.body} ${collapsed ? styles.bodyCollapsed : ""}`}>
         <nav id="admin-nav" className={`${styles.nav} ${collapsed ? styles.navCollapsed : ""}`} aria-label="Разделы">
           <div className={styles.sidebarBrand}>
-            <Link href="/" aria-label="BIZON — на главную" title="BIZON — на главную">
+            <Link href={home} aria-label="BIZON — на главную" title="BIZON — на главную">
               <Image
                 src={collapsed ? "/brand/bizon-mark-light.png" : "/brand/bizon-logo-light.png"}
                 alt=""
@@ -478,11 +524,22 @@ export function AdminShell({ children }: { children: ReactNode }) {
               ) : null}
             </div>
           ) : null}
-          {children}
+          {refreshNeeded && <p className={styles.notice} role="status">
+            Права изменились. Завершите работу с формой и обновите страницу.
+            <button type="button" onClick={() => window.location.reload()}>Обновить страницу</button>
+          </p>}
+          {role === "viewer" ? <main className={styles.viewer}>
+            <h1>Наблюдатель</h1>
+            <p>Для вашей роли пока нет доступных разделов. Обратитесь к администратору и укажите, с какими материалами вам нужно работать.</p>
+            <button type="button" onClick={() => window.location.reload()}>Проверить доступ</button>
+          </main> : redirectSales ? <p role="status">Открываем заявки…</p> : canOpen ?
+            <Fragment key={JSON.stringify([session.login, role, capabilities])}>{children}</Fragment> :
+            <main><h1>Раздел недоступен</h1><Link href={home}>К доступным разделам</Link></main>}
+
         </div>
 
         <header className={styles.topbar}>
-          <Link href="/" aria-label="BIZON — на главную" className={styles.mobileBrand}>
+          <Link href={home} aria-label="BIZON — на главную" className={styles.mobileBrand}>
             <Image src="/brand/bizon-logo-light.png" alt="" width={92} height={21} unoptimized />
           </Link>
           <span className={styles.mobileSection}>
@@ -542,7 +599,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        <nav className={styles.tabbar} aria-label="Разделы">
+        {primary.length > 0 && <nav className={styles.tabbar} aria-label="Разделы"
+          style={{ gridTemplateColumns: `repeat(${primary.length + (more.length ? 1 : 0)}, minmax(0, 1fr))` }}>
           {primary.map((item) => (
             <Link
               key={item.href}
@@ -556,7 +614,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               {item.href === "/requests" && newRequestCount != null && newRequestCount > 0 ? <span className={styles.requestBadge} aria-hidden="true">{newRequestCount}</span> : null}
             </Link>
           ))}
-          <button
+          {more.length > 0 && <button
             className={styles.tab}
             type="button"
             aria-current={isMoreCurrent(pathname, more) ? "page" : undefined}
@@ -569,8 +627,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
           >
             <Icon name="more" />
             <span>Прочее</span>
-          </button>
-        </nav>
+          </button>}
+        </nav>}
 
         <div
           id="admin-more-sheet"

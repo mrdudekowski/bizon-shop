@@ -7,6 +7,17 @@
   min-width: 0;
 }
 
+.categoryTabs[role="tablist"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  min-width: 0;
+  max-width: 100%;
+}
+.categoryTabs[role="tablist"] button { min-width: 0; padding-inline: 4px; font-size: 14px; }
+@media (min-width: 640px) {
+  .categoryTabs[role="tablist"] { grid-template-columns: 110px 220px; }
+}
+.tabPanel[hidden] { display: none; }
 .tabPanel {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -14,7 +25,7 @@
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  padding-bottom: 96px;
+  padding-bottom: 0;
 }
 
 .section {

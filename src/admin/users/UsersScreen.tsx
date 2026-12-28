@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AdminClientError } from "@/admin/client/errors";
 import { ERROR_TEXT } from "@/admin/client/errorText";
 import { useConfirmation } from "@/admin/ui/useConfirmation";
 import { browserAdminClient } from "@/admin/client/localStore";
 import type { AdminRole, AdminSession, AdminUser, EditorCapability } from "@/admin/domain/types";
-import type { PasswordResetHistoryItem } from "@/admin/domain/types";
 
 import styles from "./UsersScreen.module.css";
 import { Icon } from "@/admin/ui/Icon";
@@ -21,9 +20,46 @@ const USER_ERROR_TEXT: Partial<Record<string, string>> = {
 };
 
 const CAPABILITY_LABEL: Record<EditorCapability, string> = {
-  create_catalog_items: "Новые модели шин, дисков и товаров",
-  edit_site_pages: "Контент и тексты на страницах",
+  create_catalog_items: "Создавать модели шин, дисков и товары Shop",
+  edit_site_pages: "Редактировать страницы сайта, категории и статьи Tire IQ",
 };
+
+const ROLE_LABEL: Record<AdminRole, string> = {
+  admin: "Администратор",
+  editor: "Контент-менеджер",
+  sales_manager: "Менеджер продаж",
+  viewer: "Наблюдатель",
+};
+
+const BASE_RIGHTS = "Редактор уже может изменять существующие позиции каталога и их порядок. Дополнительные права выбираются отдельно.";
+
+function userError(error: unknown) {
+  return error instanceof AdminClientError && USER_ERROR_TEXT[error.code]
+    ? USER_ERROR_TEXT[error.code]!
+    : "Не удалось сохранить изменения. Повторите попытку.";
+}
+
+function useList<T>(fetchItems: () => Promise<T[]>) {
+  const [items, setItems] = useState<T[]>([]);
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const version = useRef(0);
+  const reload = useCallback(async () => {
+    const attempt = ++version.current;
+    setState("loading");
+    try {
+      const next = await fetchItems();
+      if (attempt !== version.current) return;
+      setItems(next);
+      setState("ready");
+    } catch {
+      if (attempt === version.current) setState("error");
+    }
+  }, [fetchItems]);
+  return { items, state, reload };
+}
+
+const fetchUsers = () => browserAdminClient().listUsers();
+const fetchHistory = () => browserAdminClient().listPasswordResetHistory();
 
 export function UsersScreen() {
   const { ask, confirmation } = useConfirmation();
@@ -31,8 +67,12 @@ export function UsersScreen() {
   const resetDialogRef = useRef<HTMLDialogElement>(null);
   const permissionsDialogRef = useRef<HTMLDialogElement>(null);
   const [session, setSession] = useState<AdminSession | null>(null);
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [passwordHistory, setPasswordHistory] = useState<PasswordResetHistoryItem[]>([]);
+  const { items: users, state: usersState, reload: reloadUsers } = useList(fetchUsers);
+  const { items: passwordHistory, state: historyState, reload: reloadHistory } = useList(fetchHistory);
+  const [sessionFailed, setSessionFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [dialogError, setDialogError] = useState("");
+  const [changing, setChanging] = useState(false);
   const [login, setLogin] = useState("");
   const [role, setRole] = useState<AdminRole>("editor");
   const [password, setPassword] = useState("");
@@ -46,25 +86,23 @@ export function UsersScreen() {
   const [message, setMessage] = useState("");
   const activeAdmins = users.filter((user) => user.role === "admin" && !user.disabled).length;
 
-  async function reload() {
-    const client = browserAdminClient();
-    const [nextUsers, nextHistory] = await Promise.all([
-      client.listUsers(),
-      client.listPasswordResetHistory(),
-    ]);
-    setUsers(nextUsers);
-    setPasswordHistory(nextHistory);
-  }
-
   useEffect(() => {
-    void browserAdminClient()
-      .getSession()
-      .then((next) => {
-        setSession(next);
-        if (next.role === "admin") void reload().catch(showError);
-      });
-  }, []);
+    let active = true;
+    void browserAdminClient().getSession().then((next) => {
+      if (!active) return;
+      setSession(next);
+      if (next.role === "admin") {
+        void reloadUsers();
+        void reloadHistory();
+      }
+    }).catch(() => { if (active) setSessionFailed(true); });
+    return () => { active = false; };
+  }, [attempt, reloadUsers, reloadHistory]);
 
+  if (sessionFailed) return <main className={styles.screen}>
+    <p role="alert">Не удалось проверить доступ.</p>
+    <button type="button" onClick={() => { setSessionFailed(false); setAttempt(attempt + 1); }}>Повторить</button>
+  </main>;
   if (session == null) return <main className={styles.screen}><AdminLoading /></main>;
   if (session.role !== "admin") {
     return (
@@ -75,9 +113,64 @@ export function UsersScreen() {
     );
   }
 
-  function showError(error: unknown) {
-    const code = error instanceof AdminClientError ? error.code : "error";
-    setMessage(USER_ERROR_TEXT[code] ?? code);
+  function showDialogError(error: unknown) {
+    setDialogError(userError(error));
+  }
+
+  async function changeRole(user: AdminUser, next: AdminRole) {
+    if (next === user.role || changing) return;
+    const removed = user.capabilities.map(key => CAPABILITY_LABEL[key]);
+    const resetWarning = user.role === "editor" && removed.length
+      ? "Дополнительные права будут сброшены. При возврате их нужно выбрать заново.\n" + removed.join("\n")
+      : "";
+    const warning = next === "editor" ? "После смены роли выберите дополнительные права редактора."
+      : next === "admin" ? "Пользователь получит полный доступ к CMS."
+      : next === "sales_manager" ? "Пользователь сможет обрабатывать заявки клиентов."
+      : "У наблюдателя нет доступа к редактированию и заявкам.";
+    if (!await ask({
+      title: "Изменить роль?",
+      message: [`${user.login} · ${ROLE_LABEL[user.role]} → ${ROLE_LABEL[next]}`, warning, resetWarning].filter(Boolean).join("\n"),
+      action: "Изменить роль",
+    })) return;
+    setChanging(true);
+    setMessage("");
+    try {
+      const updated = await browserAdminClient().setUserRole(user.id, next);
+      if (user.login === session?.login) {
+        window.location.reload();
+        return;
+      }
+      await reloadUsers();
+      if (next === "editor") openPermissions(updated);
+      else setMessage(`Роль изменена для ${user.login}.`);
+    } catch (error) {
+      setMessage(error instanceof AdminClientError && error.code === "last_admin"
+        ? "Нельзя снять роль у последнего администратора" : userError(error));
+    } finally { setChanging(false); }
+  }
+
+  async function changeAccess(user: AdminUser) {
+    const restoring = user.disabled;
+    const rights = user.capabilities.map(key => CAPABILITY_LABEL[key]).join("\n");
+    if (!await ask({
+      title: restoring ? "Восстановить доступ?" : "Отключить доступ?",
+      message: restoring
+        ? `${user.login} сможет снова войти с прежним паролем. Роль «${ROLE_LABEL[user.role]}» и права сохранятся.\n${rights}`
+        : `Пользователь ${user.login} больше не сможет войти в админку. Администратор сможет восстановить доступ.`,
+      action: restoring ? "Восстановить" : "Отключить",
+      destructive: !restoring,
+    })) return;
+    setChanging(true);
+    setMessage("");
+    try {
+      const client = browserAdminClient();
+      if (restoring) await client.enableUser(user.id);
+      else await client.disableUser(user.id);
+      await reloadUsers();
+      setMessage(`Доступ ${user.login} ${restoring ? "восстановлен" : "отключён"}.`);
+    } catch (error) {
+      setMessage(userError(error));
+    } finally { setChanging(false); }
   }
 
   function openCreate() {
@@ -86,6 +179,7 @@ export function UsersScreen() {
     setPassword("");
     setCreateCapabilities([]);
     setMessage("");
+    setDialogError("");
     dialogRef.current?.showModal();
   }
 
@@ -94,6 +188,7 @@ export function UsersScreen() {
     setNewPassword("");
     setConfirmPassword("");
     setMessage("");
+    setDialogError("");
     resetDialogRef.current?.showModal();
   }
 
@@ -102,41 +197,50 @@ export function UsersScreen() {
   }
 
   function saveCapabilities(userId: string, capabilities: EditorCapability[]) {
+    if (changing) return;
     setMessage("");
+    setDialogError("");
+    setChanging(true);
     void browserAdminClient().setUserCapabilities(userId, capabilities).then(() => {
       permissionsDialogRef.current?.close();
       setPermissionUser(null);
-      return reload();
-    }).catch(showError);
+      setMessage("Права редактора сохранены.");
+      return reloadUsers();
+    }).catch(showDialogError).finally(() => setChanging(false));
   }
 
   function openPermissions(user: AdminUser) {
+    setMessage("");
+    setDialogError("");
     setPermissionUser(user);
     setPermissionDraft(user.capabilities ?? []);
     permissionsDialogRef.current?.showModal();
   }
 
+  const listState = view === "users" ? usersState : historyState;
   return (
     <main className={styles.screen}>
       <div className={styles.pageHead}><div><h1>{view === "users" ? "Пользователи" : "История сбросов пароля"}</h1><p className="subheading">Управление доступом к редактору BIZON.</p></div>{view === "users" ? <button className="primary" type="button" onClick={openCreate}><Icon name="plus" size={18}/> Добавить пользователя</button> : null}</div>
       {message ? <p role="status">{message}</p> : null}
       <div className={styles.viewTabs} role="tablist" aria-label="Раздел пользователей">
-        <button type="button" role="tab" aria-selected={view === "users"} onClick={() => setView("users")}>Пользователи <span>{users.length}</span></button>
-        <button type="button" role="tab" aria-selected={view === "history"} onClick={() => setView("history")}>История сбросов <span>{passwordHistory.length}</span></button>
+        <button type="button" role="tab" aria-selected={view === "users"} onClick={() => setView("users")}>Пользователи <span>{usersState === "ready" ? users.length : "—"}</span></button>
+        <button type="button" role="tab" aria-selected={view === "history"} onClick={() => setView("history")}>История сбросов <span>{historyState === "ready" ? passwordHistory.length : "—"}</span></button>
       </div>
-      <dialog ref={dialogRef} className={styles.dialog} aria-labelledby="create-user-heading">
+      <dialog onCancel={event => { if (changing) event.preventDefault(); }} ref={dialogRef} className={styles.dialog} aria-labelledby="create-user-heading">
       <form
         className={styles.form}
         onSubmit={(event) => {
           event.preventDefault();
-          setMessage("");
+          if (changing) return;
+          setDialogError("");
+          setChanging(true);
           void browserAdminClient()
             .createUser({ login, role, password, capabilities: role === "editor" ? createCapabilities : [] })
             .then(() => {
               dialogRef.current?.close();
-              return reload();
+              return reloadUsers();
             })
-            .catch(showError);
+            .catch(showDialogError).finally(() => setChanging(false));
         }}
       >
         <h2 id="create-user-heading">Новый пользователь</h2>
@@ -148,8 +252,9 @@ export function UsersScreen() {
           <option value="admin">Администратор</option>
         </select></label>
         {role === "editor" ? (
-          <fieldset className={styles.capabilitySet}>
+          <fieldset className={styles.capabilitySet} disabled={changing}>
             <legend>Права редактора</legend>
+            <p className={styles.hint}>{BASE_RIGHTS}</p>
             {(Object.keys(CAPABILITY_LABEL) as EditorCapability[]).map((capability) => (
               <label key={capability}>
                 <input
@@ -170,21 +275,23 @@ export function UsersScreen() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         /><span className={styles.hint}>Пароль сразу хешируется на сервере. Посмотреть его позже нельзя.</span></label>
-        {message ? <p role="alert">{message}</p> : null}
-        <div className={styles.actions}><button type="button" className="ghost" onClick={() => dialogRef.current?.close()}>Отмена</button><button className="primary" type="submit"><Icon name="plus" size={18}/> Добавить</button></div>
+        {dialogError ? <p role="alert">{dialogError}</p> : null}
+        <div className={styles.actions}><button type="button" className="ghost" disabled={changing} onClick={() => dialogRef.current?.close()}>Отмена</button><button className="primary" disabled={changing} type="submit"><Icon name="plus" size={18}/> Добавить</button></div>
       </form>
       </dialog>
-      <dialog ref={resetDialogRef} className={styles.dialog}>
+      <dialog onCancel={event => { if (changing) event.preventDefault(); }} aria-labelledby="reset-user-heading" ref={resetDialogRef} className={styles.dialog}>
         <form
           className={styles.form}
           onSubmit={(event) => {
             event.preventDefault();
             if (resetUser == null) return;
             if (newPassword !== confirmPassword) {
-              setMessage("Пароли не совпадают");
+              setDialogError("Пароли не совпадают");
               return;
             }
-            setMessage("");
+            if (changing) return;
+            setDialogError("");
+            setChanging(true);
             void browserAdminClient()
               .resetUserPassword(resetUser.id, newPassword)
               .then(() => {
@@ -193,12 +300,12 @@ export function UsersScreen() {
                 setConfirmPassword("");
                 setResetUser(null);
                 setMessage(`Пароль пользователя ${resetUser.login} обновлён. Все его входы завершены.`);
-                return reload();
+                return reloadHistory();
               })
-              .catch(showError);
+              .catch(showDialogError).finally(() => setChanging(false));
           }}
         >
-          <h2>Новый пароль: {resetUser?.login}</h2>
+          <h2 id="reset-user-heading">Новый пароль · {resetUser?.login}</h2>
           <label>Новый пароль<input
             aria-label="Новый пароль"
             type="password"
@@ -217,21 +324,26 @@ export function UsersScreen() {
             value={confirmPassword}
             onChange={(event) => setConfirmPassword(event.target.value)}
           /></label>
-          {message ? <p role="alert">{message}</p> : null}
-          <div className={styles.actions}><button type="button" className="ghost" onClick={() => resetDialogRef.current?.close()}>Отмена</button><button className="primary" type="submit">Сохранить новый пароль</button></div>
+          {dialogError ? <p role="alert">{dialogError}</p> : null}
+          <div className={styles.actions}><button type="button" className="ghost" disabled={changing} onClick={() => resetDialogRef.current?.close()}>Отмена</button><button className="primary" disabled={changing} type="submit">Сохранить новый пароль</button></div>
         </form>
       </dialog>
-      <dialog ref={permissionsDialogRef} className={styles.dialog}>
+      <dialog onCancel={event => { if (changing) event.preventDefault(); }} aria-labelledby="permissions-user-heading" ref={permissionsDialogRef} className={styles.dialog}>
         <form className={styles.form} onSubmit={(event) => { event.preventDefault(); if (permissionUser) saveCapabilities(permissionUser.id, permissionDraft); }}>
-          <h2>Права: {permissionUser?.login}</h2>
-          <fieldset className={styles.capabilitySet}>
+          <h2 id="permissions-user-heading">Права · {permissionUser?.login}</h2>
+          <fieldset className={styles.capabilitySet} disabled={changing}>
             <legend>Доступ редактора</legend>
+            <p className={styles.hint}>{BASE_RIGHTS}</p>
             {(Object.keys(CAPABILITY_LABEL) as EditorCapability[]).map((capability) => <label key={capability}><input type="checkbox" checked={permissionDraft.includes(capability)} onChange={(event) => setPermissionDraft(toggleCapability(permissionDraft, capability, event.target.checked))}/>{CAPABILITY_LABEL[capability]}</label>)}
           </fieldset>
-          <div className={styles.actions}><button type="button" className="ghost" onClick={() => permissionsDialogRef.current?.close()}>Отмена</button><button className="primary" type="submit">Сохранить права</button></div>
+          {dialogError ? <p role="alert">{dialogError}</p> : null}
+          <div className={styles.actions}><button type="button" disabled={changing} className="ghost" onClick={() => permissionsDialogRef.current?.close()}>Отмена</button><button className="primary" disabled={changing} type="submit">Сохранить права</button></div>
         </form>
       </dialog>
-      {view === "users" ? <>
+      {listState === "loading" ? <AdminLoading /> : listState === "error" ? <div role="alert">
+        <p>{view === "users" ? "Не удалось загрузить список пользователей." : "Не удалось загрузить историю сбросов."}</p>
+        <button type="button" onClick={view === "users" ? reloadUsers : reloadHistory}>Повторить</button>
+      </div> : view === "users" ? <>
       <ul className={styles.userList}>
         {users.map((user) => (
           <li className={styles.userRow} key={user.id}>
@@ -240,20 +352,8 @@ export function UsersScreen() {
             <select
               aria-label={`Роль ${user.login}`}
               value={user.role}
-              disabled={user.disabled}
-              onChange={(event) => {
-                setMessage("");
-                void browserAdminClient()
-                  .setUserRole(user.id, event.target.value as AdminRole)
-                  .then(reload)
-                  .catch((error) => {
-                    if (error instanceof AdminClientError && error.code === "last_admin") {
-                      setMessage("Нельзя снять роль у последнего администратора");
-                      return;
-                    }
-                    showError(error);
-                  });
-              }}
+              disabled={user.disabled || changing}
+              onChange={(event) => void changeRole(user, event.target.value as AdminRole)}
             >
               <option value="editor">Контент-менеджер</option>
               <option value="sales_manager">Менеджер продаж</option>
@@ -261,28 +361,19 @@ export function UsersScreen() {
               <option value="admin">Администратор</option>
             </select>
             </label>
-            {user.role === "admin" ? <p className={styles.fullAccess}>Полный доступ</p> : user.role === "editor" ? <button type="button" className="ghost" disabled={user.disabled} onClick={() => openPermissions(user)}>Настроить права</button> : <p className={styles.hint}>{user.role === "sales_manager" ? "Доступ к заявкам клиентов" : "Доступ к разделам контента пока не предоставлен; заявки и пользователи скрыты"}</p>}
+            {user.role === "admin" ? <p className={styles.fullAccess}>Полный доступ</p> : user.role === "editor" ? <button type="button" className="ghost" disabled={user.disabled || changing} onClick={() => openPermissions(user)}>Настроить права</button> : <p className={styles.hint}>{user.role === "sales_manager" ? "Доступ к заявкам клиентов" : "Доступ к разделам контента пока не предоставлен; заявки и пользователи скрыты"}</p>}
             <span className={user.disabled ? styles.badge : styles.badgeOnSite}>{user.disabled ? "Отключён" : "Активен"}</span>
             <div className={styles.userActions}>
-              {user.login !== session.login ? <button type="button" className="ghost" onClick={() => openPasswordReset(user)}>Сбросить пароль</button> : <span className={styles.hint}>Сбросить пароль может другой администратор</span>}
-              {user.disabled ? <span className={styles.hint}>Доступ отключён</span> : user.login === session.login ? <span className={styles.hint}>Нельзя отключить себя</span> : user.role === "admin" && activeAdmins < 2 ? <span className={styles.hint}>Администратора нельзя удалить</span> : (
-              <button
-                type="button"
-                className={`ghost ${styles.disableButton}`}
-                onClick={async () => {
-                  if (!await ask({
-                    title: "Отключить доступ?",
-                    message: `Пользователь ${user.login} больше не сможет войти в админку.`,
-                    action: "Отключить",
-                    destructive: true,
-                  })) return;
-                  setMessage("");
-                  void browserAdminClient().disableUser(user.id).then(reload).catch(showError);
-                }}
-              >
-                Отключить
-              </button>
-              )}
+              {user.disabled ? (
+                <button type="button" disabled={changing} onClick={() => void changeAccess(user)}>Восстановить доступ</button>
+              ) : user.login === session.login ? (
+                <span className={styles.hint}>Сбросить пароль может другой администратор</span>
+              ) : <>
+                <button type="button" className="ghost" disabled={changing} onClick={() => openPasswordReset(user)}>Сбросить пароль</button>
+                {user.role === "admin" && activeAdmins < 2 ? <span className={styles.hint}>Нельзя отключить последнего администратора</span> : (
+                  <button type="button" disabled={changing} className={`ghost ${styles.disableButton}`} onClick={() => void changeAccess(user)}>Отключить</button>
+                )}
+              </>}
             </div>
           </li>
         ))}

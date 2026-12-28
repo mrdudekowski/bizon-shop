@@ -1,5 +1,7 @@
 "use client";
 
+import { useAdminRole } from "@/admin/ui/DocumentUI";
+import { useConfirmation } from "@/admin/ui/useConfirmation";
 import { useInitialEditorLoad } from "@/admin/ui/useInitialEditorLoad";
 
 import { AdminLoading } from "@/admin/ui/AdminLoading";
@@ -16,6 +18,8 @@ export function TireIqCategoryEditor({ id }: { id: string }) {
 }
 
 function Editor({ id }: { id: string }) {
+  const [role] = useAdminRole();
+  const { ask, confirmation } = useConfirmation();
   const [category, setCategory] = useState<TireIqCategoryDraft | null>(null);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -56,7 +60,20 @@ function Editor({ id }: { id: string }) {
     finally { setSaving(false); }
   }
 
-  return <main className={styles.page}>
+  const dirty = category ? name !== category.name || slug !== category.slug || sortOrder !== category.sortOrder : !!(name || slug || sortOrder);
+  async function publish() {
+    if (!category || dirty || saving || role !== "admin") return;
+    if (!await ask({ title: "Опубликовать категорию?", message: `Категория «${category.name}» будет опубликована отдельно от статей.`, action: "Опубликовать" })) return;
+    setSaving(true);
+    try {
+      populate(await browserAdminClient().publishTireIqCategory(category.id));
+      setMessage("Категория опубликована в CMS.");
+    } catch {
+      setMessage("Не удалось опубликовать категорию. Проверьте название и адрес.");
+    } finally { setSaving(false); }
+  }
+
+  return <main className={styles.page} data-unsaved={dirty ? "true" : undefined}>
     <Link className={styles.back} href="/materials/"><Icon name="back" size={18} />К категориям Tire IQ</Link>
     <h1>{id || category ? "Категория Tire IQ" : "Новая категория"}</h1>
     <section className={styles.fields}>
@@ -64,8 +81,12 @@ function Editor({ id }: { id: string }) {
       <label>Адрес<input disabled={saving} value={slug} onChange={(event) => setSlug(event.target.value)} /><span className="fieldHint">Часть ссылки на категорию. После публикации изменение адреса поменяет её URL.</span></label>
       <details><summary>Порядок отображения</summary><label>Порядок<input disabled={saving} type="number" value={sortOrder} onChange={(event) => setSortOrder(Number(event.target.value))} /><span className="fieldHint">Категории с меньшим числом идут выше.</span></label></details>
     </section>
+    <p className="fieldHint">Категории публикует администратор отдельно от статей. Сохранённые черновики видны в разделе «Публикации».</p>
     {message ? <p role="status">{message}</p> : null}
     <div className={styles.actions}><button disabled={saving} className="primary" type="button" onClick={() => void save()}>Сохранить</button>
+      {role === "admin" && category && (category.status !== "on_site" || category.hasUnpublishedDraft) &&
+        <button type="button" disabled={saving || dirty} onClick={() => void publish()}>Опубликовать</button>}
       {category ? <Link href={`/materials/category/?id=${encodeURIComponent(category.id)}`}>Открыть статьи категории</Link> : null}</div>
+    {confirmation}
   </main>;
 }

@@ -2,7 +2,7 @@
 
 import { useInitialEditorLoad } from "@/admin/ui/useInitialEditorLoad";
 
-import { BlockNav } from "@/admin/ui/DocumentUI";
+import { BlockNav, useAdminRole } from "@/admin/ui/DocumentUI";
 import { DocumentReviewFooter } from "@/admin/ui/DocumentReviewFooter";
 import { AdminLoading } from "@/admin/ui/AdminLoading";
 
@@ -64,6 +64,7 @@ export function ShopProductEditor({ id }: { id: string }) {
 
 function Editor({ id }: { id: string }) {
   const router = useRouter();
+  const [role] = useAdminRole();
   const subcategoryDialogRef = useRef<HTMLDialogElement>(null);
   const subcategoryDeleteDialogRef = useRef<HTMLDialogElement>(null);
   const [record, setRecord] = useState<EntityRecord<ShopProductDraft> | null>(null);
@@ -305,10 +306,10 @@ function Editor({ id }: { id: string }) {
               ))}
             </select>
           </label>
-          <button type="button" className="ghost" disabled={!draft.categoryId} onClick={() => openSubcategoryDialog()}>
+          {role === "admin" && <button type="button" className="ghost" disabled={!draft.categoryId} onClick={() => openSubcategoryDialog()}>
             Создать подкатегорию
-          </button>
-          {draft.subcategoryId ? (
+          </button>}
+          {role === "admin" && draft.subcategoryId ? (
             <div className={styles.subcategoryActions}>
               <button
                 type="button"
@@ -330,7 +331,7 @@ function Editor({ id }: { id: string }) {
             </div>
           ) : null}
           {subcategoryNotice ? <p className={styles.inlineNotice} role="status">{subcategoryNotice}</p> : null}
-          {!subcategories.length ? <p className={styles.inlineHint}>Создайте подкатегорию здесь — она станет доступна в фильтрах этой категории.</p> : null}
+          {!subcategories.length ? <p className={styles.inlineHint}>{role === "admin" ? "Создайте подкатегорию здесь — она станет доступна в фильтрах этой категории." : "Подкатегорий пока нет. Добавить их может администратор."}</p> : null}
         </div>
         <label className={styles.field}>
           Короткое описание

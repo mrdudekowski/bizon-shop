@@ -8,6 +8,7 @@ import { ERROR_TEXT } from "@/admin/client/errorText";
 import { feedbackRole } from "@/admin/client/actionFeedback";
 import { browserAdminClient } from "@/admin/client/localStore";
 import type { ChangeSet, StatusEntity } from "@/admin/domain/types";
+import { useConfirmation } from "@/admin/ui/useConfirmation";
 import { DocumentActions, useAdminSession } from "@/admin/ui/DocumentUI";
 import { focusPublishBlocker, setPublishBlockers, type PublishBlockerHint } from "@/admin/ui/documentTabs";
 
@@ -48,6 +49,7 @@ export function DocumentReviewFooter({
   adminActions?: ReactNode;
 }) {
   const session = useAdminSession();
+  const { ask, confirmation } = useConfirmation();
   const [packs, setPacks] = useState<ChangeSet[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [localMessage, setLocalMessage] = useState("");
@@ -62,7 +64,7 @@ export function DocumentReviewFooter({
 
   useEffect(() => {
     void reload();
-  }, [reload, lastSavedBy]);
+  }, [reload, lastSavedBy, entityType, entityId]);
 
   useEffect(() => {
     setPublishBlockers(blockers);
@@ -71,10 +73,11 @@ export function DocumentReviewFooter({
   useEffect(() => () => setPublishBlockers([]), []);
 
   const ownOpenPacks = packs.filter((pack) => (pack.status === "open" || pack.status === "returned") && pack.authorLogin === session?.login);
-  const ownOpen = ownOpenPacks.find((pack) => packTouches(pack, entityType, entityId)) ?? ownOpenPacks[0];
+  const ownOpen = ownOpenPacks.find((pack) => packTouches(pack, entityType, entityId));
   const ownPending = packs.find((pack) => pack.status === "pending_review" && pack.authorLogin === session?.login && packTouches(pack, entityType, entityId));
   const foreignPending = packs.find((pack) => pack.status === "pending_review" && packTouches(pack, entityType, entityId) && pack.authorLogin !== session?.login);
-  const canSubmit = ownOpen != null && ownOpen.entries.some((entry) => entry.fieldChanges.length > 0) && !dirty;
+  const canSubmit = !dirty && !saving && !ownPending && ownOpen?.entries.some((entry) =>
+    entry.entityType === entityType && entry.entityId === entityId && entry.fieldChanges.length > 0);
   const role = session?.role ?? "editor";
   const failure = localMessage || (message && feedbackRole(message) === "alert" ? message : "");
   const primaryState = failure || (saving ? "Сохраняем…" : dirty ? "Есть несохранённые правки" : role === "editor" && ownPending ? "На одобрении" : role === "editor" && ownOpen?.status === "returned" ? "Вернули на доработку" : message || "Черновик сохранён");
@@ -88,7 +91,12 @@ export function DocumentReviewFooter({
   }
 
   async function submit() {
-    if (ownOpen == null) return;
+    if (!ownOpen || !canSubmit || submitting) return;
+    if (ownOpen.entries.length > 1 && !await ask({
+      title: "Отправить весь пакет на одобрение?",
+      message: ownOpen.entries.map((entry) => "• " + (entry.entityTitle || entry.entityId)).join("\n"),
+      action: "Отправить пакет",
+    })) return;
     setSubmitting(true);
     setLocalMessage("");
     try {
@@ -102,29 +110,32 @@ export function DocumentReviewFooter({
   }
 
   return (
-    <DocumentActions>
-      <p className="documentPrimaryState" role={failure ? "alert" : "status"}>{primaryState}</p>
-      {extraFeedback}
-      {hasDetails ? <details className="documentFeedbackDetails">
-        <summary>{detailCount > 0 ? `${detailCount} ${detailCount === 1 ? "проблема" : detailCount < 5 ? "проблемы" : "проблем"} для публикации` : "Подробности"}</summary>
-        <div>
-          {lastSavedBy != null ? <p>Сохранил: {lastSavedBy || "—"}</p> : null}
-          {lastPublishedBy != null ? <p>Опубликовал: {lastPublishedBy || "—"}</p> : null}
-          {role === "editor" && ownOpen?.status === "returned" && ownOpen.reviewComment ? <p>Причина возврата: {ownOpen.reviewComment}</p> : null}
-          {role === "editor" && ownPending ? <p>Отправлено на одобрение {formatWhen(ownPending.submittedAt)}.</p> : null}
-          {role === "admin" && foreignPending ? <p>Эту карточку отправил на одобрение {foreignPending.authorLogin}. <Link href={`/publications/editor?id=${encodeURIComponent(foreignPending.id)}`}>Открыть пакет</Link></p> : null}
-          {blockers.map((blocker) => <p key={blocker.text}><button type="button" className="blockerLink" onClick={() => focusPublishBlocker(blocker)}>{blocker.text}</button></p>)}
-        </div>
-      </details> : null}
-      <button type="button" disabled={saving || saveDisabled} onClick={() => void save()}>
-        {saving ? "Сохраняем…" : "Сохранить"}
-      </button>
-      {role === "editor" ? (
-        <button type="button" disabled={!canSubmit || submitting} onClick={() => void submit()}>
-          {submitting ? "Отправляем…" : "Отправить на одобрение"}
+    <>
+      <DocumentActions>
+        <p className="documentPrimaryState" role={failure ? "alert" : "status"}>{primaryState}</p>
+        {extraFeedback}
+        {hasDetails ? <details className="documentFeedbackDetails">
+          <summary>{detailCount > 0 ? `${detailCount} ${detailCount === 1 ? "проблема" : detailCount < 5 ? "проблемы" : "проблем"} для публикации` : "Подробности"}</summary>
+          <div>
+            {lastSavedBy != null ? <p>Сохранил: {lastSavedBy || "—"}</p> : null}
+            {lastPublishedBy != null ? <p>Опубликовал: {lastPublishedBy || "—"}</p> : null}
+            {role === "editor" && ownOpen?.status === "returned" && ownOpen.reviewComment ? <p>Причина возврата: {ownOpen.reviewComment}</p> : null}
+            {role === "editor" && ownPending ? <p>Отправлено на одобрение {formatWhen(ownPending.submittedAt)}.</p> : null}
+            {role === "admin" && foreignPending ? <p>Эту карточку отправил на одобрение {foreignPending.authorLogin}. <Link href={`/publications/editor?id=${encodeURIComponent(foreignPending.id)}`}>Открыть пакет</Link></p> : null}
+            {blockers.map((blocker) => <p key={blocker.text}><button type="button" className="blockerLink" onClick={() => focusPublishBlocker(blocker)}>{blocker.text}</button></p>)}
+          </div>
+        </details> : null}
+        <button type="button" disabled={saving || saveDisabled} onClick={() => void save()}>
+          {saving ? "Сохраняем…" : "Сохранить"}
         </button>
-      ) : null}
-      {role === "admin" ? adminActions : null}
-    </DocumentActions>
+        {role === "editor" ? (
+          <button type="button" disabled={!canSubmit || submitting} onClick={() => void submit()}>
+            {submitting ? "Отправляем…" : "Отправить на одобрение"}
+          </button>
+        ) : null}
+        {role === "admin" ? adminActions : null}
+      </DocumentActions>
+      {confirmation}
+    </>
   );
 }

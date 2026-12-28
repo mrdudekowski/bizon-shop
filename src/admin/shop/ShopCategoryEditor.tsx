@@ -132,7 +132,7 @@ function Editor({ id }: { id: string }) {
     <main className="document" data-unsaved={dirty ? "true" : undefined}>
       <Link className="backLink" href="/shop">← Назад к категориям</Link>
       <h1>{draft.name || "Категория shop"}</h1>
-      <nav ref={tabsRef} className="blockNav" role="tablist" aria-label="Разделы категории">
+      <nav ref={tabsRef} className={`blockNav ${styles.categoryTabs}`} role="tablist" aria-label="Разделы категории">
         <button id="shop-category-products-tab" type="button" role="tab" aria-selected={activeTab === "products"} aria-controls="shop-category-products-panel" tabIndex={activeTab === "products" ? 0 : -1} onClick={() => selectTab("products")} onKeyDown={onTabKeyDown}>Товары</button>
         <button id="shop-category-settings-tab" type="button" role="tab" aria-selected={activeTab === "settings"} aria-controls="shop-category-settings-panel" tabIndex={activeTab === "settings" ? 0 : -1} onClick={() => selectTab("settings")} onKeyDown={onTabKeyDown}>Настройки категории</button>
       </nav>
@@ -179,7 +179,7 @@ function Editor({ id }: { id: string }) {
         </section>
       </div>
 
-      <DocumentReviewFooter
+      {activeTab === "settings" && <DocumentReviewFooter
           entityType="shop-category"
           entityId={id}
           dirty={dirty}
@@ -207,7 +207,7 @@ function Editor({ id }: { id: string }) {
               )}
             </>
           }
-        />
+        />}
     </main>
   );
 }

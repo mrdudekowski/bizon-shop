@@ -71,6 +71,7 @@ it("creates a category with sort order and displays the generated slug on save",
   await user.clear(screen.getByRole("spinbutton"));
   await user.type(screen.getByRole("spinbutton"), "7");
   await user.click(screen.getByRole("button", { name: "Сохранить" }));
+  expect(screen.getByText(/Категории публикует администратор/)).toBeTruthy();
   expect(client.createTireIqCategory).toHaveBeenCalledWith({ name: "PCR", slug: "", sortOrder: 7 });
   await screen.findByDisplayValue("pcr");
 });

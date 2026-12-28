@@ -98,6 +98,7 @@ describe("Shop product variant images", () => {
       renderStylesAtWidth(Number(width));
       render(createElement(ShopProductEditor, { id: "product-1" }));
       const row = (await screen.findByLabelText("Комплектация")).closest("fieldset")!;
+      expect(screen.queryByText("Создать подкатегорию")).toBeNull();
       expect.soft(row.parentElement!.querySelector(".collectionHead")).toBeNull();
       expect.soft(getComputedStyle(row).gridTemplateColumns).toBe(columns);
       for (const element of [row.parentElement!, row, ...row.querySelectorAll(":scope > label")]) {

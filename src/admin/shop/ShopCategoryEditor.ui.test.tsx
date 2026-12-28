@@ -25,6 +25,9 @@ it("keeps category identity settings separate from public presentation controls"
   const user = userEvent.setup();
   render(createElement(ShopCategoryEditor, { id: "cat-1" }));
 
+  await screen.findByRole("tab", { name: "Товары" });
+  expect(await screen.findAllByRole("button", { name: "Добавить товар" })).toHaveLength(1);
+  expect(screen.queryByRole("button", { name: "Сохранить" })).toBeNull();
   await user.click(await screen.findByRole("tab", { name: "Настройки категории" }));
 
   expect(screen.getByRole("heading", { name: "Карточка категории" })).toBeTruthy();

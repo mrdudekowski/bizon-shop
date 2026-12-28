@@ -1,6 +1,7 @@
 const PRIMARY_HREFS = ["/", "/wheels", "/shop"] as const;
 
 export function splitNav<T extends { href: string }>(items: readonly T[]): { primary: T[]; more: T[] } {
+  if (items.length <= PRIMARY_HREFS.length) return { primary: [...items], more: [] };
   const primarySet: readonly string[] = PRIMARY_HREFS;
   return {
     primary: items.filter((item) => primarySet.includes(item.href)),

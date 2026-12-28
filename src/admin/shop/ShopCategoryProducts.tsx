@@ -161,8 +161,7 @@ export function ShopCategoryProducts({ categoryId, categoryName }: { categoryId:
       {!loading && !error && products.length === 0 ? (
         <div className={styles.empty}>
           <h3>В этой категории пока нет товаров</h3>
-          <p>Добавьте карточку сейчас или вернитесь позже, когда будут готовы её характеристики.</p>
-          {canCreate ? <button className="primary" type="button" onClick={openCreateDialog}>Добавить товар</button> : null}
+          {canCreate && <p>Нажмите «Добавить товар», чтобы создать первую карточку.</p>}
         </div>
       ) : null}
       {!loading && !error && products.length > 0 && visibleProducts.length === 0 ? (

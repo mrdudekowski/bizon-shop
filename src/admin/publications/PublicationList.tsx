@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
 import { browserAdminClient } from "@/admin/client/localStore";
-import type { ChangeSet, ChangeSetStatus, PublicationDraftRef } from "@/admin/domain/types";
+import type { ChangeSet, ChangeSetStatus, PublicationDraftRef, TireIqCategoryDraft } from "@/admin/domain/types";
 import { AdminLoading } from "@/admin/ui/AdminLoading";
 import { useAdminSession } from "@/admin/ui/DocumentUI";
 import { SectionAccessNotice } from "@/admin/ui/SectionAccessNotice";
@@ -40,6 +40,15 @@ function inPeriod(iso: string, period: (typeof PERIODS)[number]["id"], now: numb
   return age <= 30 * 86_400_000;
 }
 
+// Old packs did not update updatedAt when submitted or returned.
+function activityTime(pack: ChangeSet): string {
+  if (pack.status === "pending_review") return pack.submittedAt ?? pack.updatedAt;
+  if (pack.status !== "open" && pack.reviewedAt && Date.parse(pack.reviewedAt) > Date.parse(pack.updatedAt)) {
+    return pack.reviewedAt;
+  }
+  return pack.updatedAt;
+}
+
 function chipClass(status: ChangeSetStatus): string {
   if (status === "pending_review") return `${pub.chip} ${pub.chipPending}`;
   if (status === "published") return `${pub.chip} ${pub.chipPublished}`;
@@ -49,6 +58,8 @@ function chipClass(status: ChangeSetStatus): string {
 export function PublicationList() {
   const session = useAdminSession();
   const [packs, setPacks] = useState<ChangeSet[]>([]);
+  const [categories, setCategories] = useState<TireIqCategoryDraft[]>([]);
+  const [categoryError, setCategoryError] = useState(false);
   const [drafts, setDrafts] = useState<PublicationDraftRef[]>([]);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<ChangeSetStatus | "drafts" | "attention" | "history" | "all">("attention");
@@ -61,7 +72,12 @@ export function PublicationList() {
   async function reload() {
     try {
       const client = browserAdminClient();
-      const [nextPacks, nextDrafts] = await Promise.all([client.listChangeSets(), client.listPublicationDrafts()]);
+      const [nextPacks, nextDrafts, nextCategories] = await Promise.all([
+        client.listChangeSets(), client.listPublicationDrafts(),
+        client.listTireIqCategories().catch(() => null),
+      ]);
+      setCategoryError(nextCategories == null);
+      setCategories((nextCategories ?? []).filter(item => item.status === "draft" || item.hasUnpublishedDraft));
       setPacks(nextPacks);
       setDrafts(nextDrafts);
       setLoadError("");
@@ -87,12 +103,18 @@ export function PublicationList() {
       || (status === "history" && (pack.status === "published" || pack.status === "cancelled"))
       || (status !== "drafts" && status !== "attention" && status !== "history" && pack.status === status);
     const matchesAuthor = author === "all" || pack.authorLogin === author;
-    const matchesPeriod = inPeriod(pack.updatedAt, period, Date.now());
+    const matchesPeriod = inPeriod(activityTime(pack), period, Date.now());
     const haystack = `${pack.authorLogin} ${pack.entries.map((entry) => entry.entityTitle).join(" ")}`.toLocaleLowerCase("ru-RU");
     const matchesQuery = haystack.includes(query.trim().toLocaleLowerCase("ru-RU"));
     return matchesStatus && matchesAuthor && matchesPeriod && matchesQuery;
-  });
-  const visibleDrafts = (status === "all" || status === "drafts" || status === "attention")
+  }).sort((a, b) => Date.parse(activityTime(b)) - Date.parse(activityTime(a)));
+  const includeDrafts = status === "all" || status === "drafts" || status === "attention";
+  // Direct drafts carry neither an author nor a timestamp. Never imply a positive match.
+  const excludedDrafts = includeDrafts && (drafts.length > 0 || categories.length > 0) && (author !== "all" || period !== "all");
+  const visibleCategories = includeDrafts && !excludedDrafts
+    ? categories.filter(item => item.name.toLocaleLowerCase("ru-RU").includes(query.trim().toLocaleLowerCase("ru-RU")))
+    : [];
+  const visibleDrafts = includeDrafts && !excludedDrafts
     ? drafts.filter((draft) => `${draft.title} ${draft.entityType}`.toLocaleLowerCase("ru-RU").includes(query.trim().toLocaleLowerCase("ru-RU")))
     : [];
 
@@ -105,6 +127,7 @@ export function PublicationList() {
         <h1>Публикации</h1>
         <p className="subheading">Сохранённые черновики и пакеты правок редакторов.</p>
       </div>
+      {categoryError && includeDrafts && <p role="alert">Не удалось загрузить категории Tire IQ. <button type="button" onClick={() => void reload()}>Повторить</button></p>}
       {message ? <p className={pub.status} role="status">{message}</p> : null}
       {loadError ? <p className={pub.status} role="alert">{loadError}</p> : null}
       <div className={pub.presets} aria-label="Режим списка публикаций">
@@ -145,7 +168,11 @@ export function PublicationList() {
           </select>
         </label>
       </div>
-      {loading ? <AdminLoading label="Загружаем публикации…" /> : loadError ? null : visible.length === 0 && visibleDrafts.length === 0 ? (
+      {excludedDrafts && !loading && !loadError ? <div className={pub.status}>
+        <p>У отдельных черновиков нет данных об авторе и дате. Пока выбран автор или период, они скрыты.</p>
+        <button type="button" onClick={() => { setAuthor("all"); setPeriod("all"); }}>Сбросить автора и период</button>
+      </div> : null}
+      {loading ? <AdminLoading label="Загружаем публикации…" /> : loadError ? null : visible.length === 0 && visibleDrafts.length === 0 && visibleCategories.length === 0 && !(includeDrafts && categoryError) ? (
         <div className={styles.empty}>
           {(status === "pending_review" || status === "attention") && query.trim() === "" && author === "all" && period === "all" ? (
             <>
@@ -161,6 +188,17 @@ export function PublicationList() {
         </div>
       ) : (
         <>
+          {visibleCategories.length > 0 && <section className={pub.draftSection} aria-labelledby="iq-heading">
+            <h2 id="iq-heading" className={pub.sectionTitle}>Категории Tire IQ ({visibleCategories.length})</h2>
+            <p className="subheading">Проверьте и опубликуйте каждую категорию отдельно от статей.</p>
+            <ul className={styles.catalogList}>{visibleCategories.map(item => (
+              <li key={item.id}><Link className={styles.catalogRow} href={`/materials/category/editor/?id=${encodeURIComponent(item.id)}`}>
+                <span className={styles.rowBody}><strong>{item.name}</strong>
+                  <span className={styles.rowMeta}>{item.hasUnpublishedDraft ? "Есть изменения" : "Новая категория"}</span>
+                </span>
+              </Link></li>
+            ))}</ul>
+          </section>}
           {visibleDrafts.length > 0 ? (
             <section className={pub.draftSection} aria-labelledby="saved-drafts-heading">
               <h2 id="saved-drafts-heading" className={pub.sectionTitle}>Черновики ({visibleDrafts.length})</h2>
@@ -175,8 +213,8 @@ export function PublicationList() {
               <div className={pub.rowHead}>
                 <div className={pub.rowBody}>
                   <strong>{packTitle(pack)}</strong>
-                  <span className={pub.rowMeta} title={formatExactWhen(pack.updatedAt)}>
-                    {pack.authorLogin} · {formatRelativeWhen(pack.updatedAt)}
+                  <span className={pub.rowMeta} title={formatExactWhen(activityTime(pack))}>
+                    {pack.authorLogin} · {formatRelativeWhen(activityTime(pack))}
                   </span>
                 </div>
                 <span className={chipClass(pack.status)}>{CHANGESET_STATUS_LABEL[pack.status]}</span>

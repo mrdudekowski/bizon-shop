@@ -131,6 +131,7 @@ export type AdminClient = {
   listUsers(): Promise<AdminUser[]>;
   createUser(input: { login: string; role: AdminUser["role"]; password: string; capabilities?: EditorCapability[] }): Promise<AdminUser>;
   disableUser(id: string): Promise<AdminUser>;
+  enableUser(id: string): Promise<AdminUser>;
   setUserRole(id: string, role: AdminUser["role"]): Promise<AdminUser>;
   setUserCapabilities(userId: string, capabilities: EditorCapability[]): Promise<AdminUser>;
   resetUserPassword(userId: string, password: string): Promise<void>;
@@ -146,6 +147,10 @@ export type AdminClient = {
   cancelChangeSet(id: string): Promise<ChangeSet>;
   decidePageEntry(changeSetId: string, entryId: string, decision: "accept" | "reject"): Promise<ChangeSet>;
   listRequests(): Promise<LeadRequestRecord[]>;
+  listRequestPage(filters: { page: number; search: string; status: string; source: string }): Promise<{
+    rows: LeadRequestRecord[]; total: number; newCount: number; inProgressCount: number;
+    matches: number; page: number; pages: number;
+  }>;
   countNewRequests(): Promise<number>;
   updateRequestStatus(id: string, status: LeadRequestStatus): Promise<LeadRequestRecord>;
   retryRequestEmailNotification(id: string): Promise<void>;
