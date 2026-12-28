@@ -7,6 +7,7 @@ import type { DocumentStatus, TireIqCategoryDraft } from "@/admin/domain/types";
 import { Icon } from "@/admin/ui/Icon";
 import { useAdminRole } from "@/admin/ui/DocumentUI";
 import styles from "@/admin/ui/catalog.module.css";
+import categoryStyles from "./TireIqCategoryEditor.module.css";
 
 type ArticleRow = { id: string; title: string; status: DocumentStatus; categoryId?: string | null; hasUnpublishedDraft: boolean };
 type Section = "categories" | "articles";
@@ -77,7 +78,7 @@ export function TireIqCategoryList() {
   );
 
   return <main>
-    <header className={styles.pageHead}><div><h1>Tire IQ</h1><p className="subheading">Категории базы знаний и статьи внутри них.</p></div><Link href="/materials/category/editor/">Добавить категорию</Link></header>
+    <header className={styles.pageHead}><div><h1>Tire IQ</h1><p className="subheading">Категории базы знаний и статьи внутри них.</p></div><Link className={`primary ${categoryStyles.create}`} href="/materials/category/editor/"><Icon name="plus" size={18} />Добавить категорию</Link></header>
     <div className={`${styles.pageTabs} ${styles.pageTabsTwo}`} role="group" aria-label="Разделы Tire IQ">
       <button type="button" className={styles.pageTab} aria-pressed={section === "categories"} onClick={() => setSection("categories")}>Категории ({categories.length})</button>
       <button type="button" className={styles.pageTab} aria-pressed={section === "articles"} onClick={() => setSection("articles")}>Статьи ({articles.length})</button>

@@ -122,7 +122,7 @@ export function UsersScreen() {
         <button type="button" role="tab" aria-selected={view === "users"} onClick={() => setView("users")}>Пользователи <span>{users.length}</span></button>
         <button type="button" role="tab" aria-selected={view === "history"} onClick={() => setView("history")}>История сбросов <span>{passwordHistory.length}</span></button>
       </div>
-      <dialog ref={dialogRef} className={styles.dialog}>
+      <dialog ref={dialogRef} className={styles.dialog} aria-labelledby="create-user-heading">
       <form
         className={styles.form}
         onSubmit={(event) => {
@@ -137,6 +137,7 @@ export function UsersScreen() {
             .catch(showError);
         }}
       >
+        <h2 id="create-user-heading">Новый пользователь</h2>
         <label>Логин<input autoComplete="off" placeholder="Имя для входа" aria-label="Логин" value={login} onChange={(event) => setLogin(event.target.value)} required /></label>
         <label>Роль<select aria-label="Роль" value={role} onChange={(event) => setRole(event.target.value as AdminRole)}>
           <option value="editor">Контент-менеджер</option>
@@ -265,7 +266,7 @@ export function UsersScreen() {
               {user.disabled ? <span className={styles.hint}>Доступ отключён</span> : user.login === session.login ? <span className={styles.hint}>Нельзя отключить себя</span> : user.role === "admin" && activeAdmins < 2 ? <span className={styles.hint}>Администратора нельзя удалить</span> : (
               <button
                 type="button"
-                className="ghost"
+                className={`ghost ${styles.disableButton}`}
                 onClick={() => {
                   if (!window.confirm("Отключить доступ пользователя " + user.login + "? Он больше не сможет войти в админку.")) return;
                   setMessage("");
@@ -285,7 +286,7 @@ export function UsersScreen() {
         {passwordHistory.length === 0 ? <p className={styles.hint}>Сбросов пока не было</p> : (
           <ul className={styles.userList}>
             {passwordHistory.map((entry) => (
-              <li className={styles.userRow} key={entry.id}>
+              <li className={styles.historyRow} key={entry.id}>
                 <strong>{entry.targetLogin}</strong>
                 <span>Сбросил: {entry.resetBy}</span>
                 <time dateTime={entry.resetAt}>{new Date(entry.resetAt).toLocaleString("ru-RU")}</time>

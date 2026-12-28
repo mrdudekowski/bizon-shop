@@ -112,7 +112,7 @@ export function PublicationList() {
           <button key={value} type="button" aria-pressed={status === value} onClick={() => setStatus(value)}>{label}</button>
         ))}
       </div>
-      <div className={styles.filters}>
+      <div className={pub.filters}>
         <label>
           Поиск
           <input type="search" placeholder="Документ или логин…" value={query} onChange={(event) => setQuery(event.target.value)} />

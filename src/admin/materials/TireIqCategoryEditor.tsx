@@ -5,6 +5,7 @@ import { useInitialEditorLoad } from "@/admin/ui/useInitialEditorLoad";
 import { AdminLoading } from "@/admin/ui/AdminLoading";
 import { AdminClientError } from "@/admin/client/errors";
 import Link from "next/link";
+import { Icon } from "@/admin/ui/Icon";
 import { useState } from "react";
 import { browserAdminClient } from "@/admin/client/localStore";
 import type { TireIqCategoryDraft } from "@/admin/domain/types";
@@ -56,7 +57,7 @@ function Editor({ id }: { id: string }) {
   }
 
   return <main className={styles.page}>
-    <Link href="/materials/">← К категориям Tire IQ</Link>
+    <Link className={styles.back} href="/materials/"><Icon name="back" size={18} />К категориям Tire IQ</Link>
     <h1>{id || category ? "Категория Tire IQ" : "Новая категория"}</h1>
     <section className={styles.fields}>
       <label>Название<input disabled={saving} value={name} onChange={(event) => setName(event.target.value)} /></label>

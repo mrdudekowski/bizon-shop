@@ -12,7 +12,8 @@ export function isNavCurrent(pathname: string, href: string): boolean {
   if (href === "/") {
     return pathname === "/" || (pathname.startsWith("/tires/") && !pathname.startsWith("/tires/directions"));
   }
-  return pathname === href || pathname.startsWith(`${href}/`);
+  const base = href.endsWith("/") ? href.slice(0, -1) : href;
+  return pathname === base || pathname.startsWith(`${base}/`);
 }
 
 export function isMoreCurrent(pathname: string, moreItems: readonly { href: string }[]): boolean {

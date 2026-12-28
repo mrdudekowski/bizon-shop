@@ -18,6 +18,17 @@ import { useCatalogView } from "@/admin/ui/catalogView";
 import { useAdminRole, useCanPerform } from "@/admin/ui/DocumentUI";
 import styles from "@/admin/ui/catalog.module.css";
 
+function DirectionPreview({ src }: { src?: string | null }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className={styles.thumb}>
+      {src && !failed
+        ? <Image unoptimized width={52} height={56} src={src} alt="" onError={() => setFailed(true)} />
+        : <Icon name="directions" size={34} />}
+    </span>
+  );
+}
+
 export function TireModelList() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -125,13 +136,14 @@ export function TireModelList() {
           {loading ? <AdminLoading label="Загружаем направления…" /> : <ul className={`${styles.grid} ${styles.directionPicker}`}>
             {directions.map((direction) => {
               const asset = assets.find((item) => item.id === direction.imageAssetId);
+              const preview = resolveMediaPreviewUrl(asset?.dataUrl) ?? resolveSiteCatalogPreview(direction.slug);
               const count = items.filter((item) => item.directionId === direction.id).length;
               return (
                 <li key={direction.id}>
                   <article className={styles.directionChoice}>
                     <Link className={styles.card} href={`/?direction=${encodeURIComponent(direction.id)}`}>
-                      <span className={styles.thumb}>{asset || resolveSiteCatalogPreview(direction.slug) ? <Image unoptimized width={52} height={56} src={resolveMediaPreviewUrl(asset?.dataUrl) ?? resolveSiteCatalogPreview(direction.slug)!} alt="" /> : <Icon name="directions" size={34} />}</span>
-                      <span className={styles.cardBody}><strong>{direction.name}</strong><span className={styles.meta}>{count} моделей</span></span>
+                      <DirectionPreview key={preview} src={preview} />
+                      <span className={styles.cardBody}><strong>{direction.name}</strong><span className={styles.meta}>Моделей в каталоге: {count}</span></span>
                       <Icon name="arrow" size={16} />
                     </Link>
                     <Link className={styles.directionSettings} href={`/tires/directions/editor?id=${encodeURIComponent(direction.id)}`}>Настроить направление</Link>
@@ -175,11 +187,11 @@ export function TireModelList() {
           <ul className={view === "tiles" ? styles.catalogTiles : styles.catalogList}>
             {visible.map((item, index) => (
               <li key={item.id}>
-                <CatalogRow view={view} href={`/tires/editor?id=${encodeURIComponent(item.id)}`} title={item.name} meta={`${item.sizeCount} размеров`} icon="tires" imageUrl={assets.find((asset) => asset.id === item.imageAssetId)?.dataUrl} status={item.status} hasUnpublishedDraft={item.hasUnpublishedDraft} orderPosition={canMoveInCurrentView ? index + 1 : undefined} onMoveUp={canMoveInCurrentView ? () => moveModel(index, -1) : undefined} onMoveDown={canMoveInCurrentView ? () => moveModel(index, 1) : undefined} disableMoveUp={index === 0} disableMoveDown={index === visible.length - 1} onDelete={role === "admin" ? () => deleteModel(item.id, item.status) : undefined} onStatusChange={role === "admin" ? (nextStatus) => changeModelStatus(item.id, nextStatus) : undefined} />
+                <CatalogRow view={view} href={`/tires/editor?id=${encodeURIComponent(item.id)}`} title={item.name} meta={`Размеров: ${item.sizeCount}`} icon="tires" imageUrl={assets.find((asset) => asset.id === item.imageAssetId)?.dataUrl} status={item.status} hasUnpublishedDraft={item.hasUnpublishedDraft} orderPosition={canMoveInCurrentView ? index + 1 : undefined} onMoveUp={canMoveInCurrentView ? () => moveModel(index, -1) : undefined} onMoveDown={canMoveInCurrentView ? () => moveModel(index, 1) : undefined} disableMoveUp={index === 0} disableMoveDown={index === visible.length - 1} onDelete={role === "admin" ? () => deleteModel(item.id, item.status) : undefined} onStatusChange={role === "admin" ? (nextStatus) => changeModelStatus(item.id, nextStatus) : undefined} />
               </li>
             ))}
           </ul>
-          <div className={styles.listFoot}>Показано {visible.length} из {items.filter((item) => item.directionId === selectedDirectionId).length} моделей направления</div>
+          <div className={styles.listFoot}>Показано {visible.length} из {items.filter((item) => item.directionId === selectedDirectionId).length}</div>
         </>
       )}
       <dialog ref={dialogRef} className={styles.dialog}>

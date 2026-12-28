@@ -19,6 +19,11 @@ describe("splitNav", () => {
 });
 
 describe("isNavCurrent", () => {
+  it("keeps Materials selected in nested editors with a trailing slash in the menu", () => {
+    expect(isNavCurrent("/materials/category/editor/", "/materials/")).toBe(true);
+    expect(isNavCurrent("/materials", "/materials/")).toBe(true);
+    expect(isNavCurrent("/materials-old", "/materials/")).toBe(false);
+  });
   it("treats tire model routes as Шины, but not direction editors", () => {
     expect(isNavCurrent("/tires/21", "/")).toBe(true);
     expect(isNavCurrent("/tires/directions/1", "/")).toBe(false);

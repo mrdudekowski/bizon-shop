@@ -62,6 +62,7 @@ export function CatalogRow({
   const [deleteError, setDeleteError] = useState("");
 
   const titleId = useId();
+  const [failedPreview, setFailedPreview] = useState<string>();
   const resolvedImageUrl = resolveMediaPreviewUrl(imageUrl);
   const resolvedTileImageUrl = resolveMediaPreviewUrl(tileImageUrl ?? imageUrl);
 
@@ -93,7 +94,7 @@ export function CatalogRow({
   const rowContent = (
     <>
       <span className={`${styles.rowThumb} ${imageOnWhiteBackground ? styles.rowThumbWhiteImage : ""} ${largeShopCategory ? styles.rowThumbLarge : ""}`}>
-        {resolvedImageUrl ? <Image unoptimized width={48} height={48} src={resolvedImageUrl} alt="" /> : <Icon name={icon} size={24} />}
+        {resolvedImageUrl && resolvedImageUrl !== failedPreview ? <Image unoptimized width={48} height={48} src={resolvedImageUrl} onError={() => setFailedPreview(resolvedImageUrl)} alt="" /> : <Icon name={icon} size={24} />}
       </span>
       <span className={styles.rowBody}>
         <strong>{title}</strong>
@@ -105,9 +106,8 @@ export function CatalogRow({
   const tileVisual = (
     <>
       <span className={styles.tileMedia} aria-hidden="true">
-        {resolvedTileImageUrl ? <Image unoptimized width={480} height={480} className={styles.tileImage} src={resolvedTileImageUrl} alt="" /> : <Icon className={styles.tileIcon} name={icon} size={42} />}
+        {resolvedTileImageUrl && resolvedTileImageUrl !== failedPreview ? <Image unoptimized width={480} height={480} className={styles.tileImage} src={resolvedTileImageUrl} onError={() => setFailedPreview(resolvedTileImageUrl)} alt="" /> : <Icon name={icon} size={42} />}
       </span>
-      <span className={styles.tileOverlay} />
       <span className={styles.tileBody}>
         <strong>{title}</strong>
         {meta ? <span className={styles.tileMeta}>{meta}</span> : null}
@@ -225,7 +225,7 @@ export function CatalogRow({
   }
 
   return (
-    <div className={`${styles.catalogRow} ${styles.catalogRowActionable} ${largeShopCategory ? styles.catalogRowLarge : ""}`}>
+    <div className={`${styles.catalogRow} ${styles.catalogRowActionable} ${largeShopCategory ? styles.catalogRowLarge : ""} ${!onDelete && !hasOrderControls ? styles.catalogRowStatus : ""}`}>
       <Link className={styles.rowMainLink} href={href} aria-label={`Открыть: ${title}`}>
         {rowContent}
       </Link>

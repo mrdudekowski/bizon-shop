@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { browserAdminClient } from "@/admin/client/localStore";
 import { AdminClientError } from "@/admin/client/errors";
 import type { MediaDeletionHistoryItem, MediaListItem } from "@/admin/domain/types";
-import { resolveMediaPreviewUrl } from "@/admin/domain/catalogPreviewUrl";
+import { Icon } from "@/admin/ui/Icon";
+import { MediaThumbnail } from "./MediaThumbnail";
 import type { MediaUsageState } from "@/admin/domain/types";
 import { useAdminSession } from "@/admin/ui/DocumentUI";
 import { AdminLoading } from "@/admin/ui/AdminLoading";
@@ -134,11 +135,11 @@ export function MediaLibrary() {
   }
 
   return <main className={styles.page}>
-    <header className={styles.header}><div><h1>Файлы</h1><p>Изображения, видео и места, где они используются.</p></div><span>{assets.length} файлов</span></header>
-    <div className={styles.videoUpload}>
-      <label className="ghost">{uploadingVideo ? "Загружаем видео…" : "Загрузить видео MP4"}<input aria-label="Загрузить видео MP4" type="file" accept=".mp4,video/mp4" disabled={uploadingVideo} onChange={(event) => { void uploadVideo(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} /></label>
-      {videoProgress ? <div className={styles.videoProgress} aria-live="polite"><span>{videoStatus} {videoProgress.total ? `${Math.floor(videoProgress.sent / videoProgress.total * 100)}%` : ""}</span><progress max={videoProgress.total} value={videoProgress.sent} /></div> : null}
-    </div>
+    <header className={styles.header}>
+      <div><h1>Файлы</h1><p className="subheading">Изображения, видео, документы и места их использования.</p></div>
+      <label className={`primary ${styles.videoUpload}`}><Icon name="upload" size={18} />{uploadingVideo ? "Загружаем видео…" : "Загрузить видео MP4"}<input aria-label="Загрузить видео MP4" type="file" accept=".mp4,video/mp4" disabled={uploadingVideo} onChange={(event) => { void uploadVideo(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} /></label>
+    </header>
+    {videoProgress ? <div className={styles.videoProgress} aria-live="polite"><span>{videoStatus} {videoProgress.total ? `${Math.floor(videoProgress.sent / videoProgress.total * 100)}%` : ""}</span><progress max={videoProgress.total} value={videoProgress.sent} /></div> : null}
     {error ? <p className={styles.error} role="alert">{error}</p> : null}
     <div className={styles.filters} aria-label="Фильтры файлов">
       <label className={styles.searchField}>Поиск по названию<input type="search" placeholder="Например, hero или atlas" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
@@ -172,23 +173,24 @@ export function MediaLibrary() {
         <button type="button" className="ghost" onClick={() => { setSortOrder("default"); setUsageFilter({}); }}>Сбросить дополнительные фильтры</button>
         </div>
       </details>
+      {!loading && !loadFailed ? <span className={styles.count} role="status">Показано {visibleAssets.length} из {assets.length}</span> : null}
     </div>
     {loading ? <AdminLoading label="Загружаем файлы…" /> : loadFailed ? null : assets.length === 0 ? <p className={styles.empty}>Загруженных файлов пока нет.</p> : visibleAssets.length === 0 ? <p className={styles.empty}>Файлы по выбранным фильтрам не найдены.</p> : <ul className={styles.list}>
       {visibleAssets.map((asset) => <li className={styles.asset} key={asset.id}>
-        {asset.mimeType === "video/mp4" ? <img className={styles.preview} src={resolveMediaPreviewUrl(asset.videoMetadata?.posterUrl ?? asset.dataUrl) ?? undefined} alt="" /> : <img className={styles.preview} src={resolveMediaPreviewUrl(asset.dataUrl) ?? undefined} alt="" />}
+        <MediaThumbnail asset={asset} className={styles.preview} />
         <div className={styles.details}><strong>{asset.name}</strong><span>{asset.mimeType || "Тип не указан"}{asset.createdAt ? ` · ${new Date(asset.createdAt).toLocaleDateString("ru-RU")}` : ""}{asset.videoMetadata?.durationSeconds ? ` · ${Math.round(asset.videoMetadata.durationSeconds)} сек` : ""}</span>
-          {asset.videoStatus && asset.videoStatus !== "ready" ? <span className={styles.unused}>{asset.videoStatus === "processing" ? "Обрабатывается" : asset.videoStatus === "uploading" ? "Загружается" : "Ошибка обработки"}</span> : null}
-          {asset.usages?.length || asset.usedBy.length ? <span className={styles.usageStatus}><i aria-label="Файл используется" title="Файл используется" />Файл используется{asset.usages?.length ? ` · ${asset.usages.length} ${asset.usages.length === 1 ? "размещение" : "размещений"}` : ""}</span> : null}
-          {asset.replacementPending ? <span className={styles.unused}>Новая версия покажется на сайте после публикации.</span> : null}
-          {asset.usages?.length ? <details className={styles.usage}><summary>Размещения ({asset.usages.length})</summary><ul>{asset.usages.map((usage) => <li key={usage.id}>
+          {asset.videoStatus && asset.videoStatus !== "ready" ? <span className={asset.videoStatus === "processing" || asset.videoStatus === "uploading" ? styles.pending : styles.failed}>{asset.videoStatus === "processing" ? "Обрабатывается" : asset.videoStatus === "uploading" ? "Загружается" : "Ошибка обработки"}</span> : null}
+          {asset.usages?.length || asset.usedBy.length ? <span className={styles.usageStatus}><i aria-label="Файл используется" title="Файл используется" />Файл используется</span> : null}
+          {asset.replacementPending ? <span className={styles.pending}>Новая версия покажется на сайте после публикации.</span> : null}
+        </div>
+        <button className={styles.remove} aria-label={busyId === asset.id ? "Удаляем…" : "Удалить"} title={`Удалить ${asset.name}`} type="button" disabled={busyId === asset.id} onClick={() => void remove(asset)}>
+          <Icon name="trash" size={18} />
+        </button>
+        {asset.usages?.length ? <details className={styles.usage}><summary>Размещения ({asset.usages.length})</summary><ul>{asset.usages.map((usage) => <li key={usage.id}>
             <span>{usage.topLevelLabel} → {usage.pageLabel} → {usage.placementLabel} · {usage.state === "published-visible" ? "Показывается" : usage.state === "draft-unpublished" ? "Черновик" : "Скрыто"}</span>
             {usage.reviewRecommended && usage.diagnosticReason ? <span className={styles.diagnostic}>Проверьте связь: {usage.diagnosticReason}</span> : null}
             {usage.detachable ? <button type="button" className="ghost" disabled={busyId === asset.id} onClick={() => void detach(asset, usage.id, usage.placementLabel)}>{busyId === asset.id ? "Сохраняем…" : "Отвязать"}</button> : null}
-          </li>)}</ul></details> : asset.usedBy.length > 0 ? <details className={styles.usage}><summary>Места использования ({asset.usedBy.length})</summary><ul>{asset.usedBy.map((place, index) => <li key={`${place}-${index}`}>{place}</li>)}</ul></details> : asset.usages ? <span className={styles.unused}>Нигде не используется</span> : <span className={styles.legacy}>Данные о размещениях ещё не загружены.</span>}
-        </div>
-        <button className="ghost" type="button" disabled={busyId === asset.id} onClick={() => void remove(asset)}>
-          {busyId === asset.id ? "Удаляем…" : "Удалить"}
-        </button>
+          </li>)}</ul></details> : asset.usedBy.length > 0 ? <details className={styles.usage}><summary>Места использования ({asset.usedBy.length})</summary><ul>{asset.usedBy.map((place, index) => <li key={`${place}-${index}`}>{place}</li>)}</ul></details> : asset.usages ? <span className={styles.idle}>Нигде не используется</span> : <span className={styles.legacy}>Данные о размещениях ещё не загружены.</span>}
       </li>)}
     </ul>}
     <details className={styles.history}>

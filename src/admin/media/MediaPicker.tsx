@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { MediaListItem } from "@/admin/domain/types";
-import { resolveMediaPreviewUrl } from "@/admin/domain/catalogPreviewUrl";
+import { MediaThumbnail } from "./MediaThumbnail";
 import { browserAdminClient } from "@/admin/client/localStore";
 import { Icon } from "@/admin/ui/Icon";
 import { mediaMimeFromFile } from "./mediaMime";
@@ -132,6 +132,7 @@ export function MediaPicker({ excludeIds = [], disabled = false, compact = false
               <input
                 ref={fileInputRef}
                 className={styles.fileInput}
+                tabIndex={-1}
                 aria-label="Файл для библиотеки"
                 type="file"
                 accept={acceptAttribute(allowed)}
@@ -153,8 +154,9 @@ export function MediaPicker({ excludeIds = [], disabled = false, compact = false
         {loading ? <p className={styles.status}>Загружаем галерею…</p> : visibleAssets.length === 0 ? <p className={styles.empty}>{emptyMessage ?? "Подходящих изображений нет."}</p> :
           <ul className={styles.grid} aria-label={`${pickerTitle}: ${visibleAssets.length}`}>{visibleAssets.map((asset) => <li key={asset.id}>
             <button className={styles.asset} type="button" disabled={selectingId !== null} aria-label={`Выбрать ${asset.name}`} onClick={() => void select(asset)}>
-              {resolveMediaPreviewUrl(asset.videoMetadata?.posterUrl ?? asset.dataUrl) ? <img src={resolveMediaPreviewUrl(asset.videoMetadata?.posterUrl ?? asset.dataUrl)!} alt="" /> : null}<strong>{asset.name}</strong><span>{asset.mimeType || "Тип не указан"}</span>
-              {asset.usedBy.length > 0 ? <small>Используется: {asset.usedBy.join(", ")}</small> : <small>Нигде не используется</small>}
+              <MediaThumbnail asset={asset} className={styles.preview} />
+              <strong>{asset.name}</strong><span>{asset.mimeType || "Тип не указан"}</span>
+              {asset.usedBy.length > 0 ? <small>Используется: {asset.usedBy.join(", ")}</small> : <small className={styles.idle}>Нигде не используется</small>}
             </button>
           </li>)}</ul>}
     </dialog> : null}

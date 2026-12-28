@@ -446,7 +446,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <div className={styles.sidebarBottom}>
             <div className={styles.roles}>
               <span className={styles.avatar}><Icon name="users" size={18} /></span>
-              <span className={styles.account}><strong>{session.login}</strong><small>{roleLabel(role)}</small></span>
+              <span className={styles.account}><strong title={session.login}>{session.login}</strong><small>{roleLabel(role)}</small></span>
               <button className={styles.logout} type="button" onClick={() => void logOut()} aria-label="Выйти" title="Выйти">Выйти</button>
             </div>
           </div>
@@ -482,6 +482,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </div>
 
         <header className={styles.topbar}>
+          <Link href="/" aria-label="BIZON — на главную" className={styles.mobileBrand}>
+            <Image src="/brand/bizon-logo-light.png" alt="" width={92} height={21} unoptimized />
+          </Link>
+          <span className={styles.mobileSection}>
+            {items.find(item => isNavCurrent(pathname, item.href))?.label ?? "CMS"}
+          </span>
           <button
             className={styles.profileButton}
             type="button"

@@ -1,9 +1,17 @@
 .page { width: 100%; max-width: 760px; min-width: 0; }
-.fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; width: 100%; max-width: 100%; min-width: 0; padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.fields details { min-width: 0; }
-.fields summary { cursor: pointer; font-weight: 600; }
+.fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; width: 100%; max-width: 100%; min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.fields details { min-width: 0; border-top: 1px solid var(--line); }
+.fields summary { min-height: 44px; padding: 11px 0; cursor: pointer; font-weight: 600; }
 .fields details label { margin-top: 12px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-@media (max-width: 640px) {
-  .fields { padding: 18px; }
+.fields label, .titleField { grid-template-columns: minmax(0, 1fr); }
+.actions button { flex: 1 1 auto; }
+.back, .create { display: inline-flex; align-items: center; justify-content: center; min-width: 0; min-height: var(--control); gap: 8px; text-decoration: none; }
+.back { justify-self: start; color: var(--ink-muted); font-size: 14px; }
+.back:hover { color: var(--ink); }
+.create { width: 100%; max-width: 100%; padding: 8px 16px; border-radius: var(--radius); font-weight: 600; }
+@media (min-width: 640px) {
+  .fields { padding: 24px; }
+  .actions button { flex: none; }
+  .create { width: auto; }
 }

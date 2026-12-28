@@ -1,4 +1,5 @@
 .page {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
@@ -31,7 +32,7 @@
   gap: 8px;
 }
 .presets { display: flex; flex-wrap: wrap; gap: 8px; }
-.presets button { min-height: 40px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.presets button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; }
 .presets button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
 
 .counter {
@@ -48,7 +49,7 @@
 
 .filters {
   display: grid;
-  grid-template-columns: minmax(220px, 1.5fr) repeat(2, minmax(170px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding: 16px;
   border: 1px solid var(--line);
@@ -67,10 +68,11 @@
 }
 
 .card {
+  overflow-wrap: anywhere;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-  padding: 14px 18px;
+  padding: 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
@@ -78,8 +80,8 @@
 }
 
 .cardTop {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
@@ -130,15 +132,17 @@
 }
 
 .statusControl select {
-  min-width: 170px;
-  min-height: 38px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
   padding: 6px 10px;
   font-weight: 600;
 }
 
 .contactsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   gap: 10px 16px;
   margin: 0;
 }
@@ -201,8 +205,12 @@
   font-size: 13px;
 }
 
+.telegramLabel { flex: 1; font-size: 13px; color: var(--ink-muted); }
+
 .telegramControls {
-  display: inline-flex;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  display: flex;
   align-items: center;
   gap: 6px;
 }
@@ -223,7 +231,6 @@
 .telegramStatusIcon {
   color: var(--action);
   background: color-mix(in srgb, var(--action) 12%, white);
-  cursor: help;
 }
 
 .telegramStatusIcon[data-state="accepted"] {
@@ -237,42 +244,15 @@
   height: 19px;
 }
 
-.telegramStatusIcon::after {
-  position: absolute;
-  z-index: 5;
-  right: auto;
-  bottom: calc(100% + 8px);
-  left: 50%;
-  width: max-content;
-  max-width: min(280px, calc(100vw - 32px));
-  padding: 7px 10px;
-  border-radius: 7px;
-  background: var(--sidebar);
-  color: #fff;
-  content: attr(data-tooltip);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.35;
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(-50%, 3px);
-  transition: opacity 120ms ease, transform 120ms ease;
-  white-space: normal;
-}
-
-.telegramStatusIcon:hover::after,
-.telegramStatusIcon:focus-visible::after {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-
-.telegramStatusIcon:focus-visible,
 .telegramRetryButton:focus-visible {
   outline: 3px solid var(--mint);
   outline-offset: 2px;
 }
 
 .telegramRetryButton {
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border-color: var(--line);
   background: var(--surface);
   color: var(--ink-muted);
@@ -334,6 +314,8 @@
 }
 
 .itemNotes {
+  max-width: 100%;
+  min-width: 0;
   width: 100%;
   color: var(--ink-muted);
   font-size: 12.5px;
@@ -347,8 +329,16 @@
   color: var(--ink-muted);
 }
 
-@media (max-width: 760px) {
-  .filters {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.filters label { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.filters input, .filters select { min-width: 0; max-width: 100%; }
+.filters input { text-overflow: ellipsis; }
+
+@container (min-width: 480px) {
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filters label:first-child { grid-column: 1 / -1; }
+  .cardTop { grid-template-columns: minmax(0, 1fr) 190px; }
+}
+@container (min-width: 740px) {
+  .filters { grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)); }
+  .filters label:first-child { grid-column: auto; }
 }

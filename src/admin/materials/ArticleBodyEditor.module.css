@@ -16,14 +16,14 @@
 .editor {
   box-sizing: border-box;
   margin: 0;
-  padding: 14px;
+  padding: 10px;
   border: 1px solid var(--line, #d5d9de);
   border-radius: 12px;
 }
 
 .editor legend { padding: 0 6px; font-weight: 700; }
 .blocks { margin: 0; padding: 0; list-style: none; }
-.block { box-sizing: border-box; padding: 12px; border: 1px solid var(--line, #d5d9de); border-radius: 10px; }
+.block { box-sizing: border-box; padding: 10px; border: 1px solid var(--line, #d5d9de); border-radius: 10px; }
 .blockHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .blockActions,
 .addActions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
@@ -32,14 +32,14 @@
 .field select,
 .field textarea { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--line, #c9cdd2); border-radius: 7px; font: inherit; }
 .field textarea { min-height: 76px; resize: vertical; }
-.imagePreview { display: block; width: 100%; max-width: 100%; max-height: 300px; min-width: 0; object-fit: contain; background: #f4f5f6; }
-.empty { margin: 0; color: var(--muted, #646a72); font-size: .9rem; }
+.imagePreview { display: block; width: 100%; max-width: 100%; max-height: 300px; min-width: 0; object-fit: contain; background: var(--surface-muted); }
+.empty { margin: 0; color: var(--ink-muted); font-size: .9rem; }
 .addActions { display: flex; flex-wrap: wrap; }
-.blockActions button:has(svg) { display: inline-grid; width: 44px; min-width: 44px; height: 44px; place-items: center; padding: 0; }
+.blockActions button:has(svg) { display: inline-grid; grid-template-columns: minmax(0, 1fr); width: 44px; min-width: 44px; height: 44px; place-items: center; padding: 0; }
 
-@media (max-width: 640px) {
-  .editor { padding: 10px; }
-  .block { padding: 10px; }
-  .blockActions button,
-  .addActions button { max-width: 100%; min-width: 0; }
+.addActions button { flex: 1 1 auto; max-width: 100%; min-width: 0; }
+@media (min-width: 640px) {
+  .editor { padding: 14px; }
+  .block { padding: 12px; }
+  .addActions button { flex: none; }
 }

@@ -155,7 +155,11 @@ describe("media library usage and deletion controls", () => {
     await screen.findByText("atlas-wheel.webp");
     expect(screen.getByText("dsr158-passport.pdf")).toBeTruthy();
 
+    expect(screen.getByText("Показано 2 из 2")).toBeTruthy();
+    expect(screen.getByText("PDF")).toBeTruthy();
+    expect(document.querySelector('img[src*="dsr158.pdf"]')).toBeNull();
     await user.type(screen.getByLabelText("Поиск по названию"), "passport");
+    expect(screen.getByText("Показано 1 из 2")).toBeTruthy();
     expect(screen.queryByText("atlas-wheel.webp")).toBeNull();
     expect(screen.getByText("dsr158-passport.pdf")).toBeTruthy();
 

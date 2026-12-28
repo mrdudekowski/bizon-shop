@@ -32,16 +32,15 @@ export function TelegramNotificationStatus({ status, canRetry, busy, onRetry }: 
         className={styles.telegramStatusIcon}
         data-state={accepted ? "accepted" : "pending"}
         data-status={status ?? "unknown"}
-        data-tooltip={label}
         title={label}
         role="img"
         aria-label={label}
-        tabIndex={0}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path d="M21.6 3.5a1.5 1.5 0 0 0-1.55-.24L2.8 9.9c-1.25.5-1.21 2.27.05 2.72l4.12 1.47 1.53 5.03c.38 1.23 1.94 1.56 2.78.59l2.35-2.7 4.58 3.36c.95.7 2.3.18 2.52-.98l2.08-14.3a1.5 1.5 0 0 0-1.21-1.6ZM9.2 13.45l8.4-6.05-6.8 7.4-.29 3.05-1.31-4.4Z" fill="currentColor" />
         </svg>
       </span>
+      <span className={styles.telegramLabel} aria-hidden="true">{label}</span>
       <button
         className={styles.telegramRetryButton}
         type="button"

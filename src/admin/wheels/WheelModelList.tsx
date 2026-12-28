@@ -134,7 +134,7 @@ export function WheelModelList() {
       </div>
       {filteredModels.length === 0 ? <p className={styles.empty}>{models.length > 0 ? "По заданным фильтрам модели не найдены" : "Моделей дисков пока нет"}</p> : <>
         <ul className={view === "tiles" ? styles.catalogTiles : styles.catalogList}>{filteredModels.map((model, index) => <li key={model.id}><CatalogRow view={view} href={`/wheels/editor?id=${encodeURIComponent(model.id)}`} title={model.name} icon="wheels" imageUrl={assets.find((asset) => asset.id === model.imageAssetId)?.dataUrl} status={model.status} hasUnpublishedDraft={model.hasUnpublishedDraft} orderPosition={canMoveInCurrentView ? index + 1 : undefined} onMoveUp={canMoveInCurrentView ? () => moveModel(index, -1) : undefined} onMoveDown={canMoveInCurrentView ? () => moveModel(index, 1) : undefined} disableMoveUp={index === 0} disableMoveDown={index === filteredModels.length - 1} onDelete={role === "admin" ? () => deleteModel(model.id, model.status) : undefined} onStatusChange={role === "admin" ? (nextStatus) => changeModelStatus(model.id, nextStatus) : undefined} /></li>)}</ul>
-        <div className={styles.listFoot}>Показано {filteredModels.length} моделей</div>
+        <div className={styles.listFoot}>Показано моделей: {filteredModels.length}</div>
       </>}
       <CatalogCreateDialog
         dialogRef={modelDialogRef}

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { browserAdminClient } from "@/admin/client/localStore";
 import type { DocumentStatus, EntityRecord, MediaListItem, PageDraft } from "@/admin/domain/types";
 
+import pageStyles from "./PageList.module.css";
 import { PAGE_LABELS } from "./pageLabels";
 import styles from "@/admin/ui/catalog.module.css";
 import { CatalogRow } from "@/admin/ui/CatalogRow";
@@ -66,28 +67,38 @@ export function PageList() {
   if (session == null) return <main><AdminLoading label="Проверяем доступ…" /></main>;
   if (!canEditorPerform(session, "edit_site_pages")) return <SectionAccessNotice title="Страницы" icon="pages" />;
 
-  const listed = pages.filter((page) => pageListSurface(page.draft.id) != null);
+  const grouped: Record<PageListSurface, typeof pages> = { shared: [], tires: [], shop: [] };
+  for (const page of pages) {
+    const group = pageListSurface(page.draft.id);
+    if (group) grouped[group].push(page);
+  }
+  const visible = grouped[surface];
+  const labels = { shared: "Общие", tires: "TIRES", shop: "SHOP" } as const;
+  const count = visible.length;
+  const noun = count === 1 ? "страница" : count >= 2 && count <= 4 ? "страницы" : "страниц";
 
   return (
-    <main>
-      <div className={styles.pageHead}>
-        <div><h1>Страницы</h1><p className="subheading">Откройте страницу, чтобы изменить её содержимое.</p></div>
-      </div>
-      <div className={styles.pageTabs} role="group" aria-label="Разделы страниц">
-        <button type="button" className={styles.pageTab} aria-pressed={surface === "shared"} onClick={() => setSurface("shared")}>Общие</button>
-        <button type="button" className={styles.pageTab} aria-pressed={surface === "tires"} onClick={() => setSurface("tires")}>BIZON TIRES</button>
-        <button type="button" className={styles.pageTab} aria-pressed={surface === "shop"} onClick={() => setSurface("shop")}>BIZON SHOP</button>
+    <main className={pageStyles.pages}>
+      <h1>Страницы</h1>
+      <div className={pageStyles.switcher} role="group" aria-label="Разделы страниц">
+        {(["shared", "tires", "shop"] as const).map((key) => (
+          <button key={key} type="button" aria-pressed={surface === key} onClick={() => setSurface(key)}
+            aria-label={key === "shared" ? labels[key] : `BIZON ${labels[key]}`}>
+            <span>{key !== "shared" && <span className={pageStyles.prefix}>BIZON </span>}{labels[key]}</span>
+            {!loading && !error && <span className={pageStyles.count}>{grouped[key].length}</span>}
+          </button>
+        ))}
       </div>
       {error ? <p role="alert">{error}</p> : null}
       {actionError ? <p role="alert">{actionError}</p> : null}
-      {loading ? <AdminLoading label="Загружаем страницы…" /> : !error && listed.filter((page) => pageListSurface(page.draft.id) === surface).length === 0 ? <p>В этом разделе пока нет страниц.</p> : !error ? <ul className={styles.catalogList}>
-        {listed.filter((page) => pageListSurface(page.draft.id) === surface).map((page) => (
+      {loading ? <AdminLoading label="Загружаем страницы…" /> : !error && visible.length === 0 ? <p>В этом разделе пока нет страниц.</p> : !error ? <ul className={styles.catalogList}>
+        {visible.map((page) => (
           <li key={page.id}>
             <CatalogRow view="list" href={`/pages/editor?key=${encodeURIComponent(page.draft.id)}`} title={PAGE_LABELS[page.draft.id]} icon="pages" imageUrl={assets.find((asset) => asset.id === previewAssetId(page.draft))?.dataUrl} status={statusOf(page)} hasUnpublishedDraft={hasDraft(page)} onStatusChange={role === "admin" ? (status) => changeStatus(page.draft.id, status) : undefined} />
           </li>
         ))}
       </ul> : null}
-      {!loading && !error ? <div className={styles.listFoot}>{listed.length} страниц · состав раздела фиксирован</div> : null}
+      {!loading && !error ? <div className={styles.listFoot}>В разделе {count} {noun}</div> : null}
     </main>
   );
 }

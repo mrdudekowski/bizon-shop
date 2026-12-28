@@ -157,6 +157,7 @@ describe("RequestsList access", () => {
       const icon = await screen.findByRole("img", { name: label });
       expect(icon.getAttribute("data-status")).toBe(status);
       expect(icon.getAttribute("title")).toBe(label);
+      expect(icon.parentElement?.textContent).toContain(label);
     }
     const retryButtons = screen.getAllByRole("button", { name: "Повторить отправку в Телеграм" });
     expect(retryButtons).toHaveLength(statuses.length);

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -24,5 +24,10 @@ it("keeps the page list readable when optional thumbnail loading fails", async (
   expect(await screen.findByText("Главная")).toBeTruthy();
   expect(screen.queryByRole("alert")).toBeNull();
   expect(screen.getByText(/1 страниц/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Общие" }));
+  expect(screen.queryByText("Главная")).toBeNull();
+  expect(screen.getByText("В разделе 0 страниц")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "BIZON TIRES" }));
+  expect(screen.getByText("В разделе 1 страница")).toBeTruthy();
   expect(screen.queryByRole("group", { name: "Вид каталога" })).toBeNull();
 });

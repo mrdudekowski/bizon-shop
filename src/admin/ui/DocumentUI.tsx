@@ -166,7 +166,8 @@ function keyed(item: ReactNode, index: number) {
   return isValidElement(item) ? cloneElement(item, { key: `document-action-${index}` }) : item;
 }
 
-const mobileActionQuery = "(max-width: 720px)";
+// Keep in sync with the compact document toolbar in globals.css.
+const mobileActionQuery = "(max-width: 1100px)";
 
 function subscribeMobileActions(onChange: () => void) {
   if (typeof window.matchMedia !== "function") return () => undefined;
