@@ -1,9 +1,4 @@
 .pageHead { display: flex; max-width: 1120px; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; }
-.pageTabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 1120px; min-width: 0; margin-top: 16px; }
-.pageTabsTwo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.pageTab { width: 100%; max-width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink-muted); font: inherit; font-weight: 650; cursor: pointer; }
-.pageTab[aria-pressed="true"],.pageTab[aria-selected="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
-.pageTab:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; }
 .pageHead button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; min-width: 0; }
 .filters label { flex: 1 1 150px; }
@@ -58,8 +53,8 @@
 .rowMainLink { display: flex; min-width: 0; min-height: 48px; flex: 1; align-items: center; gap: 14px; color: inherit; text-decoration: none; }
 .rowMainLink:focus-visible,.rowOpenLink:focus-visible,.rowDelete:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; }
 .rowActions { display: flex; flex-wrap: wrap; min-width: 0; max-width: 100%; align-items: center; gap: 10px; }
-.rowActionMenu { position: relative; }
-.rowActionMenu > summary { display: inline-flex; width: 40px; height: 40px; min-height: 40px; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; list-style: none; }
+.rowActionMenu { position: relative; flex: 0 0 auto; margin-left: auto; }
+.rowActionMenu > summary { display: inline-flex; width: 44px; height: 44px; min-height: 44px; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; list-style: none; }
 .rowActionMenu > summary::-webkit-details-marker { display: none; }
 .rowActionMenu > summary:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; }
 .rowActionMenu > div { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 180px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 12px 32px #17212e20; }

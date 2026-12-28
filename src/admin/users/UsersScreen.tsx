@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { AdminClientError } from "@/admin/client/errors";
 import { ERROR_TEXT } from "@/admin/client/errorText";
+import { useConfirmation } from "@/admin/ui/useConfirmation";
 import { browserAdminClient } from "@/admin/client/localStore";
 import type { AdminRole, AdminSession, AdminUser, EditorCapability } from "@/admin/domain/types";
 import type { PasswordResetHistoryItem } from "@/admin/domain/types";
@@ -25,6 +26,7 @@ const CAPABILITY_LABEL: Record<EditorCapability, string> = {
 };
 
 export function UsersScreen() {
+  const { ask, confirmation } = useConfirmation();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const resetDialogRef = useRef<HTMLDialogElement>(null);
   const permissionsDialogRef = useRef<HTMLDialogElement>(null);
@@ -267,8 +269,13 @@ export function UsersScreen() {
               <button
                 type="button"
                 className={`ghost ${styles.disableButton}`}
-                onClick={() => {
-                  if (!window.confirm("Отключить доступ пользователя " + user.login + "? Он больше не сможет войти в админку.")) return;
+                onClick={async () => {
+                  if (!await ask({
+                    title: "Отключить доступ?",
+                    message: `Пользователь ${user.login} больше не сможет войти в админку.`,
+                    action: "Отключить",
+                    destructive: true,
+                  })) return;
                   setMessage("");
                   void browserAdminClient().disableUser(user.id).then(reload).catch(showError);
                 }}
@@ -295,6 +302,7 @@ export function UsersScreen() {
           </ul>
         )}
       </section>}
+      {confirmation}
     </main>
   );
 }

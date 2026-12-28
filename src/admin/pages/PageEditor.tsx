@@ -40,7 +40,7 @@ import { PrivacyPolicyFields } from "./PrivacyPolicyFields";
 import { PRIVACY_POLICY_LAST_UPDATED, PRIVACY_POLICY_TITLE } from "./privacyPolicyTemplate";
 import { TextPageCanvas } from "./TextPageCanvas";
 import { PAGE_IMAGE_FRAMES } from "./pageImageFrame";
-import { dropClearedCanvasBlocks, isTextCanvasPage } from "./textPageDraft";
+import { dropClearedCanvasBlocks, isTextCanvasPage, pageListSurface } from "./textPageDraft";
 import styles from "./PageEditor.module.css";
 
 const PARAGRAPH_HINT = "Пустая строка начинает новый абзац.";
@@ -820,6 +820,8 @@ function Editor({ pageKey }: { pageKey: PageKey }) {
   if (session == null || record == null) return <main><AdminLoading /></main>;
   if (!canEditorPerform(session, "edit_site_pages")) return <SectionAccessNotice title="Страницы" icon="pages" />;
   const draft = record.draft;
+  const surface = pageListSurface(pageKey);
+  const listHref = surface && surface !== "tires" ? `/pages/?surface=${surface}` : "/pages/";
   const dirty = JSON.stringify(draft) !== JSON.stringify(record.savedDraft);
   const saveBlockReason = editorialSaveBlockReason(draft.id, {
     features: "features" in draft ? draft.features : undefined,
@@ -894,7 +896,7 @@ function Editor({ pageKey }: { pageKey: PageKey }) {
 
   return (
     <main className="document" data-unsaved={dirty ? "true" : undefined}>
-      <Link className="backLink" href="/pages">← Назад к страницам</Link>
+      <Link className="backLink" href={listHref}>← Назад к страницам</Link>
       <h1>{PAGE_LABELS[pageKey]}</h1>
       {draft.id === "home" || draft.id === "shop-home" ? <BlockNav /> : null}
       {draft.id === "home" ? (

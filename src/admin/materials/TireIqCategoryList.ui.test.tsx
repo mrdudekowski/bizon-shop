@@ -8,7 +8,12 @@ vi.mock("@/admin/ui/DocumentUI", () => ({ useAdminRole: () => ["editor"] }));
 
 import { TireIqCategoryList } from "./TireIqCategoryList";
 
-afterEach(cleanup);
+import { articleReturnHref } from "./articleNavigation";
+
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/materials/");
+});
 
 it("separates categories and articles with readable statuses and counts", async () => {
   mocks.client = {
@@ -34,4 +39,31 @@ it("separates categories and articles with readable statuses and counts", async 
   expect(screen.queryByText("Давление")).toBeNull();
   fireEvent.change(screen.getByLabelText("Категория"), { target: { value: "none" } });
   expect(screen.getByText("По выбранным условиям статьи не найдены.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Сбросить фильтры" }));
+  expect(screen.getByText("Давление")).toBeTruthy();
+  expect(window.location.search).toBe("?view=articles");
+});
+
+it("restores the article filters from the whole row link and on list reload", async () => {
+  mocks.client = {
+    listTireIqCategories: vi.fn().mockResolvedValue([{ id: "c1", name: "Уход", status: "draft" }]),
+    listMaterials: vi.fn().mockResolvedValue([{ id: "a1", title: "Тест & шины", status: "draft", categoryId: "c1" }]),
+  };
+  render(<TireIqCategoryList />);
+  fireEvent.click(await screen.findByRole("button", { name: "Статьи (1)" }));
+  fireEvent.change(screen.getByLabelText("Поиск статьи"), { target: { value: "Тест &" } });
+  fireEvent.change(screen.getByLabelText("Статус"), { target: { value: "draft" } });
+  fireEvent.change(screen.getByLabelText("Категория"), { target: { value: "c1" } });
+  const link = screen.getByText("Уход · Черновик").closest("a")!;
+  expect(link.contains(screen.getByText("Тест & шины"))).toBe(true);
+  const back = articleReturnHref(new URL(link.href).searchParams);
+  expect(back).toBe(window.location.pathname + window.location.search);
+  cleanup();
+  window.history.replaceState(null, "", back);
+  render(<TireIqCategoryList />);
+  await screen.findByText("Тест & шины");
+  expect((screen.getByLabelText("Поиск статьи") as HTMLInputElement).value).toBe("Тест &");
+  expect((screen.getByLabelText("Статус") as HTMLSelectElement).value).toBe("draft");
+  expect((screen.getByLabelText("Категория") as HTMLSelectElement).value).toBe("c1");
+  expect(articleReturnHref(new URLSearchParams({ fromCategory: "c1" }))).toBe("/materials/category/?id=c1");
 });

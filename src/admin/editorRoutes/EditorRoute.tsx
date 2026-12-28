@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
+import { articleReturnHref } from "@/admin/materials/articleNavigation";
 import { MaterialEditor } from "@/admin/materials/MaterialEditor";
 import { PageEditor } from "@/admin/pages/PageEditor";
 import { PublicationDetail } from "@/admin/publications/PublicationDetail";
@@ -48,7 +49,7 @@ export function EditorRoute({ kind }: { kind: EditorRouteKind }) {
   if (!id) return <p>Не выбран материал для редактирования.</p>;
 
   switch (kind) {
-    case "material": return <MaterialEditor id={id} />;
+    case "material": return <MaterialEditor id={id} returnHref={articleReturnHref(params)} />;
     case "publication": return <PublicationDetail id={id} />;
     case "shop-category": return <ShopCategoryEditor id={id} />;
     case "shop-product": return <ShopProductEditor id={id} />;

@@ -10,45 +10,93 @@ import styles from "@/admin/ui/catalog.module.css";
 import categoryStyles from "./TireIqCategoryEditor.module.css";
 
 export function TireIqCategoryWorkspace({ id }: { id: string }) {
+  const [attempt, setAttempt] = useState(0);
+  return <main>
+    <Link className={categoryStyles.back} href="/materials/"><Icon name="back" size={18} />К категориям Tire IQ</Link>
+    <CategoryContents key={`${id}:${attempt}`} id={id} onRetry={() => setAttempt((current) => current + 1)} />
+  </main>;
+}
+
+type CategoryResult =
+  | { state: "loading" | "missing" | "error" }
+  | { state: "ready"; category: TireIqCategoryDraft; articles: { id: string; title: string; status: string }[] };
+
+function CategoryContents({ id, onRetry }: { id: string; onRetry: () => void }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [title, setTitle] = useState("");
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState("");
-  const [category, setCategory] = useState<TireIqCategoryDraft | null>(null);
-  const [articles, setArticles] = useState<{ id: string; title: string; status: string }[]>([]);
-  const [error, setError] = useState("");
+  const [result, setResult] = useState<CategoryResult>({ state: id ? "loading" : "missing" });
 
-  async function reload() {
-    try {
-      const client = browserAdminClient();
-      const [categories, materials] = await Promise.all([client.listTireIqCategories(), client.listMaterials()]);
-      setCategory(categories.find((item) => item.id === id) ?? null);
-      setArticles(materials.filter((item) => item.categoryId === id));
-    } catch { setError("Не удалось загрузить категорию."); }
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    async function load() {
+      try {
+        const client = browserAdminClient();
+        const [categories, materials] = await Promise.all([client.listTireIqCategories(), client.listMaterials()]);
+        if (!active) return;
+        const category = categories.find((item) => item.id === id);
+        setResult(category
+          ? { state: "ready", category, articles: materials.filter((item) => item.categoryId === id) }
+          : { state: "missing" });
+      } catch {
+        if (active) setResult({ state: "error" });
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, [id]);
+
+  if (result.state === "loading") return <p role="status">Загружаем категорию…</p>;
+  if (result.state !== "ready") {
+    return <section className={styles.empty}>
+      <h1>{result.state === "missing" ? "Категория не найдена" : "Не удалось загрузить категорию"}</h1>
+      {result.state === "missing"
+        ? <p>Вернитесь к списку категорий и выберите другую.</p>
+        : <p role="alert">Проверьте соединение и повторите попытку.</p>}
+      {id && <button type="button" onClick={onRetry}>Повторить загрузку</button>}
+    </section>;
   }
-  useEffect(() => { void reload(); }, [id]);
+
+  const { category, articles } = result;
+  const editorHref = (articleId: string) =>
+    `/materials/editor/?id=${encodeURIComponent(articleId)}&fromCategory=${encodeURIComponent(id)}`;
 
   async function createArticle() {
-    if (!category || !title.trim() || creating) return;
+    if (!title.trim() || creating) return;
     setCreating(true);
     setCreateError("");
     try {
       const client = browserAdminClient();
       const material = await client.createMaterial({ title: title.trim(), kind: "article", categoryId: id });
-      router.push(`/materials/editor/?id=${encodeURIComponent(material.id)}`);
+      router.push(editorHref(material.id));
     } catch {
       setCreateError("Не удалось создать статью. Повторите попытку.");
       setCreating(false);
     }
   }
 
-  if (error) return <main><p role="alert">{error}</p></main>;
-  if (!category) return <main><p>Загружаем категорию…</p></main>;
-  return <main>
-    <Link className={categoryStyles.back} href="/materials/"><Icon name="back" size={18} />К категориям Tire IQ</Link>
+  return <>
     <header className={styles.pageHead}><div><h1>{category.name}</h1><p className="subheading">Статьи в этой категории.</p></div><button className="primary" type="button" onClick={() => dialog.current?.showModal()}><Icon name="plus" size={18} />Добавить статью</button></header>
-    {articles.length === 0 ? <p>В категории пока нет статей. <Link href="/materials/?view=articles">Показать все статьи и черновики без категории</Link>.</p> : <ul className={styles.catalogList}>{articles.map((item) => <li className={styles.catalogRow} key={item.id}><div className={styles.rowBody}><strong><Link href={`/materials/editor/?id=${encodeURIComponent(item.id)}`}>{item.title}</Link></strong><span className={styles.rowMeta}>{item.status === "on_site" ? "Опубликовано" : item.status === "hidden" ? "Скрыто" : "Черновик"}</span></div></li>)}</ul>}
+    {articles.length === 0 ? (
+      <p>В категории пока нет статей. <Link href="/materials/?view=articles">Показать все статьи и черновики без категории</Link>.</p>
+    ) : (
+      <ul className={styles.catalogList}>
+        {articles.map((item) => (
+          <li key={item.id}>
+            <Link className={styles.catalogRow} href={editorHref(item.id)}>
+              <span className={styles.rowBody}>
+                <strong>{item.title}</strong>
+                <span className={styles.rowMeta}>{item.status === "on_site" ? "Опубликовано" : item.status === "hidden" ? "Скрыто" : "Черновик"}</span>
+              </span>
+              <Icon name="arrow" className={styles.rowArrow} size={18} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    )}
     <dialog ref={dialog} className={styles.dialog} aria-labelledby="article-heading"
       onCancel={(event) => { if (creating) event.preventDefault(); }}
       onClose={() => { setTitle(""); setCreateError(""); }}>
@@ -64,5 +112,5 @@ export function TireIqCategoryWorkspace({ id }: { id: string }) {
         </div>
       </form>
     </dialog>
-  </main>;
+  </>;
 }

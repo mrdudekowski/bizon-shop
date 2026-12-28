@@ -70,6 +70,23 @@ describe("PageEditor conflict recovery", () => {
     };
   });
 
+  it.each([
+    ["shop-home", "shop"],
+    ["shop-payment", "shop"],
+    ["about", "shared"],
+    ["payment", null],
+  ] as const)("links %s to its own list section", async (pageKey, surface) => {
+    if (pageKey === "shop-payment" || pageKey === "payment") {
+      const next = { ...draft, id: pageKey };
+      mockState.client.getPage.mockResolvedValue({ ...pageRecord, id: pageKey, draft: next, savedDraft: next });
+    }
+    render(createElement(PageEditor, { pageKey }));
+    const back = await screen.findByRole("link", { name: /Назад к страницам/ });
+    const url = new URL((back as HTMLAnchorElement).href);
+    expect(url.pathname).toMatch(/^\/pages\/?$/);
+    expect(url.searchParams.get("surface")).toBe(surface);
+  });
+
   it("keeps the editor's text visible and reports conflict after a stale save", async () => {
     const user = userEvent.setup();
     render(createElement(PageEditor, { pageKey: "about" }));

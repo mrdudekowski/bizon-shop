@@ -1,13 +1,29 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createElement } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockState = vi.hoisted(() => ({ client: {} as Record<string, ReturnType<typeof vi.fn>> }));
 vi.mock("@/admin/client/localStore", () => ({ browserAdminClient: () => mockState.client }));
 
 import { MediaLibrary } from "./MediaLibrary";
+
+beforeEach(() => {
+  // jsdom does not implement the native modal lifecycle.
+  const prototype = HTMLDialogElement.prototype;
+  const descriptors = Object.getOwnPropertyDescriptors(prototype);
+  Object.defineProperties(prototype, {
+    showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+    close: { configurable: true, value(this: HTMLDialogElement) { this.open = false; } },
+  });
+  return () => {
+    for (const method of ["showModal", "close"] as const) {
+      if (descriptors[method]) Object.defineProperty(prototype, method, descriptors[method]);
+      else Reflect.deleteProperty(prototype, method);
+    }
+  };
+});
 
 afterEach(() => {
   cleanup();
@@ -67,17 +83,20 @@ describe("media library usage and deletion controls", () => {
     expect(screen.queryByText("other.jpg")).toBeNull();
     expect(screen.queryByText("free.jpg")).toBeNull();
 
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     await user.click(screen.getByText("Размещения (2)"));
     expect(screen.getByText("Размещения (2)").closest("details")?.open).toBe(true);
     await user.click(screen.getAllByRole("button", { name: "Отвязать" })[0]!);
+    const dialog = screen.getByRole("dialog", { name: "Отвязать файл?" });
+    expect(dialog.textContent).toContain("Карусель");
+    expect(detachAssetUsage).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Отвязать" }));
     expect(detachAssetUsage).toHaveBeenCalledWith("asset-shared", "shop-home");
     await user.selectOptions(topLevel, "");
     expect(await screen.findByText(/Шины → Карточка товара/)).toBeTruthy();
     expect(screen.getByText("shared.jpg")).toBeTruthy();
   });
 
-  it("shows where a used asset is referenced and disables deletion", async () => {
+  it("shows where a used asset is referenced and cancels deletion", async () => {
     mockState.client = {
       getSession: vi.fn().mockResolvedValue({ login: "admin", role: "admin", capabilities: [] }),
       listAssets: vi.fn().mockResolvedValue([{ id: "asset-used", name: "hero.jpg", mimeType: "image/jpeg", dataUrl: "/media/hero.jpg", usedBy: ["Главная → Первый экран"] }]),
@@ -90,11 +109,12 @@ describe("media library usage and deletion controls", () => {
     expect((container.querySelector("img") as HTMLImageElement).src).toBe("http://localhost:3000/media/hero.jpg");
     expect(screen.getByLabelText("Файл используется")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Удалить" }).hasAttribute("disabled")).toBe(false);
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     await userEvent.setup().click(screen.getByRole("button", { name: "Удалить" }));
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("Файл связан с 1 размещением:"));
+    const dialog = screen.getByRole("dialog", { name: "Удалить файл?" });
+    expect(dialog.textContent).toContain("Файл связан с 1 размещением:");
+    await userEvent.setup().click(within(dialog).getByRole("button", { name: "Отмена" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(mockState.client.deleteAsset).not.toHaveBeenCalled();
-    confirm.mockRestore();
   });
 
   it("confirms unlinking references before deleting a used asset", async () => {
@@ -108,12 +128,14 @@ describe("media library usage and deletion controls", () => {
       listMediaDeletionHistory: vi.fn().mockResolvedValue([]),
       deleteAsset: vi.fn().mockResolvedValue(undefined),
     };
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     render(createElement(MediaLibrary));
 
     await user.click(await screen.findByRole("button", { name: "Удалить" }));
 
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("Все перечисленные связи и сам файл будут удалены."));
+    const dialog = screen.getByRole("dialog", { name: "Удалить файл?" });
+    expect(dialog.textContent).toContain("Все перечисленные связи и сам файл будут удалены.");
+    expect(mockState.client.deleteAsset).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Удалить" }));
     expect(mockState.client.deleteAsset).toHaveBeenCalledWith("asset-used");
     expect(await screen.findByText("Загруженных файлов пока нет.")).toBeTruthy();
   });
@@ -128,15 +150,16 @@ describe("media library usage and deletion controls", () => {
       listMediaDeletionHistory: vi.fn().mockResolvedValue([]),
       deleteAsset: vi.fn().mockResolvedValue(undefined),
     };
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     render(createElement(MediaLibrary));
 
     await user.click(await screen.findByRole("button", { name: "Удалить" }));
 
-    expect(confirm).toHaveBeenCalledWith("Удалить файл «unused.jpg» из хранилища?\nЭто действие нельзя отменить.");
+    const dialog = screen.getByRole("dialog", { name: "Удалить файл?" });
+    expect(dialog.textContent).toContain("Удалить файл «unused.jpg» из хранилища?\nЭто действие нельзя отменить.");
+    expect(mockState.client.deleteAsset).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Удалить" }));
     expect(mockState.client.deleteAsset).toHaveBeenCalledWith("asset-free");
     expect(listAssets).toHaveBeenCalledTimes(2);
-    confirm.mockRestore();
   });
 
   it("filters by file name search, file type, and date sorting", async () => {

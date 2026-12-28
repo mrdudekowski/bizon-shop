@@ -10,6 +10,7 @@
   background: #e6e9ee;
   border-radius: 12px;
 }
+.two { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 360px); }
 .switcher button {
   display: flex;
   align-items: center;

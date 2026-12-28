@@ -29,7 +29,7 @@ const BLOCKER_TEXT: Record<string, PublishBlockerHint> = {
   category: { text: "Выберите категорию Tire IQ", tab: "Карточка", field: "Категория" },
 };
 
-export function MaterialEditor({ id }: { id: string }) {
+export function MaterialEditor({ id, returnHref = "/materials/?view=articles" }: { id: string; returnHref?: string }) {
   const session = useAdminSession();
   const router = useRouter();
   const [record, setRecord] = useState<EntityRecord<ArticleDraft> | null>(null);
@@ -56,7 +56,7 @@ export function MaterialEditor({ id }: { id: string }) {
     return () => { active = false; };
   }, [id, setRole, loadAttempt]);
 
-  if (loadError) return <main><p role="alert">Не удалось загрузить материал.</p><button type="button" onClick={() => { setLoadError(false); setLoadAttempt((attempt) => attempt + 1); }}>Повторить</button></main>;
+  if (loadError) return <main><Link className="backLink" href={returnHref}>← Назад к материалам</Link><p role="alert">Не удалось загрузить материал.</p><button type="button" onClick={() => { setLoadError(false); setLoadAttempt((attempt) => attempt + 1); }}>Повторить</button></main>;
   if (session == null || record == null) return <main><AdminLoading /></main>;
   if (!canEditorPerform(session, "edit_site_pages")) return <SectionAccessNotice title="Материалы" icon="materials" />;
   const draft = record.draft;
@@ -107,7 +107,7 @@ export function MaterialEditor({ id }: { id: string }) {
   async function onDelete() {
     try {
       await browserAdminClient().deleteMaterial(id);
-      router.push("/materials/");
+      router.push(returnHref);
     } catch (error) {
       setMessage(actionErrorText(error, "Не удалось удалить"));
     }
@@ -115,7 +115,7 @@ export function MaterialEditor({ id }: { id: string }) {
 
   return (
     <main className="document" data-unsaved={dirty ? "true" : undefined}>
-      <Link className="backLink" href="/materials/">← Назад к материалам</Link>
+      <Link className="backLink" href={returnHref}>← Назад к материалам</Link>
       <h1>{draft.title || "Материал"}</h1>
       <section className={styles.section}>
         <h2>Карточка</h2>

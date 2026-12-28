@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { browserAdminClient } from "@/admin/client/localStore";
 import type { DocumentStatus, EntityRecord, MediaListItem, PageDraft } from "@/admin/domain/types";
 
-import pageStyles from "./PageList.module.css";
+import pageStyles from "@/admin/ui/SectionSwitcher.module.css";
 import { PAGE_LABELS } from "./pageLabels";
 import styles from "@/admin/ui/catalog.module.css";
 import { CatalogRow } from "@/admin/ui/CatalogRow";
@@ -53,8 +53,23 @@ export function PageList() {
   }
 
   useEffect(() => {
+    function restoreSurface() {
+      const value = new URLSearchParams(window.location.search).get("surface");
+      setSurface(value === "shop" || value === "shared" ? value : "tires");
+    }
+    restoreSurface();
+    window.addEventListener("popstate", restoreSurface);
     void reload();
+    return () => window.removeEventListener("popstate", restoreSurface);
   }, []);
+
+  function selectSurface(next: PageListSurface) {
+    const url = new URL(window.location.href);
+    if (next === "tires") url.searchParams.delete("surface");
+    else url.searchParams.set("surface", next);
+    window.history.replaceState(null, "", url);
+    setSurface(next);
+  }
 
   async function changeStatus(id: string, status: DocumentStatus) {
     setActionError("");
@@ -82,7 +97,7 @@ export function PageList() {
       <h1>Страницы</h1>
       <div className={pageStyles.switcher} role="group" aria-label="Разделы страниц">
         {(["shared", "tires", "shop"] as const).map((key) => (
-          <button key={key} type="button" aria-pressed={surface === key} onClick={() => setSurface(key)}
+          <button key={key} type="button" aria-pressed={surface === key} onClick={() => selectSurface(key)}
             aria-label={key === "shared" ? labels[key] : `BIZON ${labels[key]}`}>
             <span>{key !== "shared" && <span className={pageStyles.prefix}>BIZON </span>}{labels[key]}</span>
             {!loading && !error && <span className={pageStyles.count}>{grouped[key].length}</span>}

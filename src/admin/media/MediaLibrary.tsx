@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useConfirmation } from "@/admin/ui/useConfirmation";
 import { browserAdminClient } from "@/admin/client/localStore";
 import { AdminClientError } from "@/admin/client/errors";
 import type { MediaDeletionHistoryItem, MediaListItem } from "@/admin/domain/types";
@@ -23,6 +24,7 @@ export type MediaTypeFilter = "all" | "image" | "video" | "pdf";
 export type MediaSortOrder = "default" | "newest" | "oldest" | "name";
 
 export function MediaLibrary() {
+  const { ask, confirmation } = useConfirmation();
   const session = useAdminSession();
   const [assets, setAssets] = useState<MediaListItem[]>([]);
   const [history, setHistory] = useState<MediaDeletionHistoryItem[]>([]);
@@ -83,7 +85,12 @@ export function MediaLibrary() {
       ? `Файл связан с ${usageCount} ${usageCount === 1 ? "размещением" : "размещениями"}:\n${usageLines.map((place) => `• ${place}`).join("\n")}\nВсе перечисленные связи и сам файл будут удалены.`
       : "";
     const replacementWarning = asset.replacementPending ? "\nБудет также отменена и удалена ожидающая замена файла." : "";
-    if (!window.confirm(`Удалить файл «${asset.name}» из хранилища?${usageWarning ? `\n\n${usageWarning}` : ""}${replacementWarning}\nЭто действие нельзя отменить.`)) return;
+    if (!await ask({
+      title: "Удалить файл?",
+      message: `Удалить файл «${asset.name}» из хранилища?${usageWarning ? `\n\n${usageWarning}` : ""}${replacementWarning}\nЭто действие нельзя отменить.`,
+      action: "Удалить",
+      destructive: true,
+    })) return;
     setError("");
     setBusyId(asset.id);
     try {
@@ -98,7 +105,11 @@ export function MediaLibrary() {
   }
 
   async function detach(asset: MediaListItem, usageId: string, placementLabel: string) {
-    if (!window.confirm(`Отвязать файл «${asset.name}» от места «${placementLabel}»? Сам файл и остальные связи останутся.`)) return;
+    if (!await ask({
+      title: "Отвязать файл?",
+      message: `Файл «${asset.name}» будет отвязан от места «${placementLabel}». Сам файл и остальные связи останутся.`,
+      action: "Отвязать",
+    })) return;
     setError("");
     setBusyId(asset.id);
     try {
@@ -198,5 +209,6 @@ export function MediaLibrary() {
       <p>Видна только администраторам. Хранятся последние 200 записей.</p>
       {history.length === 0 ? <p>Записей пока нет.</p> : <ul>{history.map((item) => <li key={item.id}><strong>{item.filename} · ID файла {item.mediaId}</strong><span>{item.deletedBy}</span><time dateTime={item.deletedAt}>{new Date(item.deletedAt).toLocaleString("ru-RU")}</time></li>)}</ul>}
     </details>
+    {confirmation}
   </main>;
 }
