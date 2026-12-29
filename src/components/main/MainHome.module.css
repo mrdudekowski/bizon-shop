@@ -271,7 +271,6 @@
   max-width: 100%;
   min-width: 0;
   overflow: visible;
-  --mark-band: var(--home-mark-band);
   padding: var(--home-section-lead) 0 var(--home-section-gap);
   scroll-margin-top: var(--header-height);
   background: transparent;
@@ -280,6 +279,17 @@
 .darkHeading { display: grid; grid-template-columns: 1.25fr .75fr; gap: .75rem clamp(2rem, 7vw, 7rem); align-items: end; margin-bottom: clamp(3rem, 7vw, 6rem); }
 .darkHeading .eyebrow { grid-column: 1 / -1; }
 .darkHeading > p:not(.eyebrow) { color: var(--color-on-dark-subtle); }
+.directionSection:has(.assortmentCard)::before {
+  content: "";
+  position: absolute;
+  top: calc((var(--home-section-lead) - var(--home-mark-band)) / 2);
+  left: 0;
+  width: clamp(6rem, 30vw, 26rem);
+  aspect-ratio: 167.84 / 172.48;
+  background: url("/brand/bizon.svg") left top / contain no-repeat;
+  opacity: .22;
+  pointer-events: none;
+}
 .assortmentContent {
   position: relative;
   z-index: 1;
@@ -875,14 +885,18 @@
   position: absolute;
   inset: 0;
   z-index: 0;
-  width: 100%;
-  max-width: 100%;
   min-width: 0;
   overflow: hidden;
 }
+.shopMedia:has(> img) {
+  /* Give the centered crop room to shift right even on wide screens. */
+  right: clamp(-5.75rem, -13vw, -3.5rem);
+}
+@media (max-height: 720px) {
+  .shopMedia:has(> img) { right: -5.75rem; }
+}
 .shopMedia img {
   object-fit: var(--media-fit-cover);
-  object-position: center;
 }
 .shopOverlay {
   position: absolute;

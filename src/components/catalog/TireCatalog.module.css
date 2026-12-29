@@ -668,6 +668,15 @@
 
 @media (min-width: 1024px) {
   .catalogLayout { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); }
+
+  .filterSidebar {
+    --filter-top: calc(var(--header-height) + 1rem);
+    position: sticky;
+    top: var(--filter-top);
+    min-height: 0;
+    max-height: calc(100dvh - var(--filter-top) - 1rem);
+    overflow-y: auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
