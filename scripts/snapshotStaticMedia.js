@@ -179,10 +179,26 @@ async function reusePreviousMedia(sourceUrl, previousOutputDir, previousFiles, m
   }
 }
 
-/**
- * Copy every referenced object under S3_PUBLIC_URL into the static export and rewrite
- * the exported HTML/RSC payloads to same-origin paths before the build is promoted.
- */
+// Next exports metadata as HTML, React props in .txt, and those props escaped
+// once more inside self.__next_f.push. The same file can also be a local asset.
+function isMetadataImage(content, offset) {
+  const prefix = content.slice(Math.max(0, offset - 80), offset).replaceAll("\\", "");
+  if (/<meta\s+(?:property="og:image"|name="twitter:image")\s+content="$/.test(prefix)) return true;
+  if (/(?:\{"property":"og:image"|\{"name":"twitter:image"),"content":"$/.test(prefix)) return true;
+  if (!/"(?:image|logo)"\s*:\s*"$/.test(prefix)) return false;
+
+  // An ordinary component may have an "image" prop too. Stay inside the
+  // JSON-LD script or its serialized __html string, up to the first unescaped quote.
+  const type = "application/ld+json";
+  const start = content.lastIndexOf(type, offset);
+  if (start < 0) return false;
+  const context = content.slice(start + type.length, offset);
+  if (context.startsWith('">')) return !context.includes("</script>");
+  const props = context.startsWith('\\"') ? context.replace(/\\(["\\])/g, "$1") : context;
+  return /^","dangerouslySetInnerHTML":\{"__html":"(?:[^"\\]|\\.)*$/.test(props);
+}
+
+/** Copy managed files to the export, keeping ordinary asset paths local to the serving host. */
 export async function createMediaSnapshot({
   outDir,
   previousOutputDir = undefined,
@@ -190,6 +206,7 @@ export async function createMediaSnapshot({
   fetchPreviousFile = undefined,
   revision,
   publicMediaUrl,
+  publicOrigin = undefined,
   fetchImpl = fetch,
   maxBytes = MAX_SNAPSHOT_MEDIA_BYTES,
   now = () => new Date().toISOString(),
@@ -248,11 +265,13 @@ export async function createMediaSnapshot({
   }
 
   for (const [relativePath, original] of contents) {
-    let rewritten = original;
-    rewritten = rewritten.replace(/https?:\/\/[^\s"'<>\\]+/g, (raw) => {
+    const page = publicOrigin && /\.(?:html|txt)$/i.test(relativePath);
+    const rewritten = original.replace(/https?:\/\/[^\s"'<>\\]+/g, (raw, offset) => {
       const sourceUrl = managedMediaUrl(canonicalUrl(raw), base);
       const localPath = sourceUrl ? replacements.get(sourceUrl) : undefined;
-      return localPath ? `${localPath}${trailingMarkupSuffix(raw)}` : raw;
+      if (!localPath) return raw;
+      const url = page && isMetadataImage(original, offset) ? new URL(localPath, publicOrigin).href : localPath;
+      return url + trailingMarkupSuffix(raw);
     });
     const remaining = [...rewritten.matchAll(/https?:\/\/[^\s"'<>\\]+/g)]
       .map(([url]) => managedMediaUrl(canonicalUrl(url), base))

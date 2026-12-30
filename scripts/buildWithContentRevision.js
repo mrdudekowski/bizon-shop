@@ -441,6 +441,7 @@ async function main() {
             : undefined,
           revision: revision.revision,
           publicMediaUrl: process.env.S3_PUBLIC_URL,
+          publicOrigin: new URL(process.env.NEXT_PUBLIC_SITE_URL).origin,
         }),
         validateExport: (revision) => validateStaticExport({
           outDir,

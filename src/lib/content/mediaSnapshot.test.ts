@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMediaSnapshot } from "../../../scripts/snapshotStaticMedia.js";
 import { runAtomicStaticBuild } from "../../../scripts/buildWithContentRevision.js";
+import { createProductStructuredData, jsonLdScriptContent } from "../seo/structuredData";
 
 const temporaryDirectories: string[] = [];
 const revision = `sha256:${"a".repeat(64)}`;
@@ -20,6 +21,60 @@ afterEach(async () => {
 });
 
 describe("static media snapshot", () => {
+  it.each([undefined, "https://site.test"])("keeps assets local and uses %s for HTML and React metadata", async (publicOrigin) => {
+    const outDir = await temporaryDirectory();
+    const sourceUrl = "https://media.example/bucket/bizon/media/wheel.png";
+    const body = Buffer.concat([
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+      Buffer.from("snapshot fixture"),
+    ]);
+    const product = createProductStructuredData({
+      name: "Диск </script>", path: "/shop/product/wheel", image: sourceUrl,
+      offer: { price: 120000, available: true },
+    });
+    const schema = jsonLdScriptContent(product);
+    const flight = JSON.stringify([
+      ["$", "meta", "10", { property: "og:image", content: sourceUrl }],
+      ["$", "meta", "16", { name: "twitter:image", content: sourceUrl }],
+      ["$", "script", "0", { type: "application/ld+json", dangerouslySetInnerHTML: { __html: schema } }],
+      ["$", "$L1", null, { image: sourceUrl, imageUrl: sourceUrl, poster: sourceUrl }],
+    ]);
+    const push = JSON.stringify([1, `a:${flight}\n`]);
+    await writeFile(path.join(outDir, "index.txt"), `a:${flight}\n`);
+    await writeFile(path.join(outDir, "index.html"), [
+      `<meta property="og:image" content="${sourceUrl}"/>`,
+      `<meta name="twitter:image" content="${sourceUrl}"/>`,
+      `<img src="${sourceUrl}"/><video poster="${sourceUrl}"></video>`,
+      `<script type="application/ld+json">${schema}</script>`,
+      `<script>self.__next_f.push(${push})</script>`,
+    ].join(""));
+    const fetchImpl = vi.fn().mockResolvedValue(new Response(body, { headers: { "content-type": "image/png" } }));
+
+    await createMediaSnapshot({ outDir, revision, publicMediaUrl: "https://media.example/bucket", publicOrigin, fetchImpl });
+
+    const localPath = `/snapshot-media/${createHash("sha256").update(body).digest("hex")}.png`;
+    const image = (publicOrigin ?? "") + localPath;
+    const manifest = JSON.parse(await readFile(path.join(outDir, "media-manifest.json"), "utf8"));
+    expect(manifest.files).toMatchObject([{ path: localPath, sourceUrl }]);
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    const html = await readFile(path.join(outDir, "index.html"), "utf8");
+    expect(html).not.toContain(sourceUrl);
+    expect(html).toContain(`<img src="${localPath}"/><video poster="${localPath}">`);
+    expect(html).toContain(`property="og:image" content="${image}"`);
+    expect(html).toContain(`name="twitter:image" content="${image}"`);
+    const ld = html.split('<script type="application/ld+json">')[1].split("</script>")[0];
+    expect(JSON.parse(ld)).toEqual({ ...product, image });
+
+    const txt = await readFile(path.join(outDir, "index.txt"), "utf8");
+    const embedded = JSON.parse(html.split("self.__next_f.push(")[1].split(")</script>")[0]);
+    expect(embedded[1]).toEqual(txt);
+    expect(txt).not.toContain(sourceUrl);
+    const [og, twitter, script, props] = JSON.parse(txt.slice("a:".length));
+    expect([og[3].content, twitter[3].content]).toEqual([image, image]);
+    expect(JSON.parse(script[3].dangerouslySetInnerHTML.__html)).toEqual({ ...product, image });
+    expect(props[3]).toEqual({ image: localPath, imageUrl: localPath, poster: localPath });
+  });
+
   it("copies referenced S3 media, rewrites exported references, and records a checksum manifest", async () => {
     const outDir = await temporaryDirectory();
     const sourceUrl = "https://media.example/bucket/bizon/media/wheel.png";
