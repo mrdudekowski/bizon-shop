@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { AdminClientError } from "./errors";
-import { createLocalAdminClient, type AdminStorage } from "./localStore";
+import { browserAdminClient, createLocalAdminClient, type AdminStorage } from "./localStore";
 import { publishedSnapshotReads } from "./publishedSnapshotAdmin";
 import type { AdminUser, PageDraft, PageKey, StubPageDraft, TireModelDraft } from "@/admin/domain/types";
 
@@ -39,6 +39,115 @@ function asStubPage(draft: PageDraft): StubPageDraft {
   if (draft.id === "home" || draft.id === "shop-home") throw new Error("Expected a service page");
   return draft;
 }
+
+describe("SEO overview", () => {
+  it.each(["viewer", "sales_manager"])("refuses saved drafts for %s", async (role) => {
+    const storage = memory(JSON.stringify({ session: { login: role, role, capabilities: ["edit_site_pages"] } }));
+    await expect(createLocalAdminClient(storage).getSeoOverview()).rejects.toMatchObject({ code: "forbidden" });
+  });
+
+  it("rechecks the actor and returns only the permitted collections", async () => {
+    const storage = memory();
+    const client = createLocalAdminClient(storage);
+    await client.createTireModel({ name: "DSR", directionId: "dir-long-haul" });
+    const wheel = await client.createWheelType({ name: "Стальные" });
+    await client.createWheelModel({ name: "R16", wheelTypeId: wheel.id });
+    const shop = await client.createShopCategory({ name: "Уход" });
+    await client.createShopProduct({ name: "Щётка", categoryId: shop.id });
+    const category = await client.createTireIqCategory({ name: "Безопасность" });
+    const article = await client.createMaterial({ title: "Давление", kind: "article", categoryId: category.id });
+    const catalog = ["tire-directions", "tire-models", "wheel-types", "wheel-models", "shop-categories", "shop-products"];
+    const all = new Set([...catalog, "pages", "materials", "tire-iq-categories"]);
+    const collections = async () => new Set((await client.getSeoOverview()).map((row) => row.collection));
+    expect(await collections()).toEqual(all);
+    expect(await client.getSeoOverview()).toContainEqual({
+      collection: "materials", id: article.id, name: "Давление", status: "draft",
+      saved: { seoTitle: "", seoDescription: "" }, published: null, hasUnpublishedDraft: false,
+    });
+    const state = JSON.parse(storage.read()!);
+    state.users[0].role = "editor";
+    storage.write(JSON.stringify(state));
+    expect(await collections()).toEqual(new Set(catalog));
+    state.users[0].capabilities = ["edit_site_pages"];
+    storage.write(JSON.stringify(state));
+    expect(await collections()).toEqual(all);
+  });
+
+  it("reports only saved SEO changes and never exposes a hidden snapshot as live", async () => {
+    const storage = memory();
+    const client = createLocalAdminClient(storage);
+    const published = { seoTitle: "Заголовок", seoDescription: "Описание" };
+    const home = (await client.getPage("home")).draft;
+    if (home.id !== "home") throw new Error("Expected home page");
+    const readHome = async () => (await createLocalAdminClient(storage).getSeoOverview()).find((row) => row.id === "home");
+    await client.savePage("home", { ...home, ...published });
+    await client.publishPage("home");
+    await client.savePage("home", { ...home, ...published, seoDescription: "" });
+    const saved = { ...published, seoDescription: "" };
+    expect(await readHome()).toEqual({
+      collection: "pages", id: "home", name: "Главная", status: "on_site", saved, published, hasUnpublishedDraft: true,
+    });
+    await client.savePage("home", { ...home, ...published, hero: { ...home.hero, title: "Другой H1" } });
+    expect(await readHome()).toMatchObject({ saved: published, published, hasUnpublishedDraft: false });
+    await client.changeDocumentStatus("page", "home", "hidden");
+    expect(await readHome()).toMatchObject({ status: "hidden", saved: published, published: null, hasUnpublishedDraft: false });
+  });
+
+  it("reads the persisted version, falling back to the published fields without an overlay", async () => {
+    const storage = memory();
+    const client = createLocalAdminClient(storage);
+    const published = { seoTitle: "На сайте", seoDescription: "Описание" };
+    const category = await client.createTireIqCategory({ name: "Уход", ...published });
+    await client.publishTireIqCategory(category.id);
+    const state = JSON.parse(storage.read()!);
+    const record = state.tireIqCategories[0];
+    record.draft.seoTitle = "Ещё не сохранено";
+    record.savedDraft = null;
+    storage.write(JSON.stringify(state));
+    expect(await client.getSeoOverview()).toContainEqual({
+      collection: "tire-iq-categories", id: category.id, name: "Уход", status: "on_site",
+      saved: published, published, hasUnpublishedDraft: false,
+    });
+  });
+
+  it("matches the server overview for replacement catalog drafts and partial Tire IQ drafts", async () => {
+    const published = { seoTitle: "Заголовок", seoDescription: "Описание" };
+    const record = (id: string, name: string) => ({
+      id, hidden: false, publishedSnapshot: { id, name, ...published },
+      draft: { id, name, seoTitle: name }, savedDraft: { id, name, seoTitle: name },
+    });
+    const storage = memory(JSON.stringify({
+      wheelTypes: [record("8", "Диски")], tireIqCategories: [record("9", "Уход")],
+    }));
+    const rows = await createLocalAdminClient(storage).getSeoOverview();
+    expect(rows.find((row) => row.collection === "wheel-types")).toMatchObject({
+      saved: { seoTitle: "Диски", seoDescription: "" }, published, hasUnpublishedDraft: true,
+    });
+    expect(rows.find((row) => row.collection === "tire-iq-categories")).toMatchObject({
+      saved: { seoTitle: "Уход", seoDescription: published.seoDescription }, published, hasUnpublishedDraft: true,
+    });
+  });
+
+  it("posts the admin operation and never infers private drafts from a published snapshot", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ADMIN_API_URL", "https://admin.example.test");
+    vi.stubEnv("NEXT_PUBLIC_CONTENT_SNAPSHOT_URL", "https://site.example.test/snapshot.json");
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ ok: true, result: [] }))
+      .mockRejectedValue(new TypeError("offline"));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const client = browserAdminClient();
+      await expect(client.getSeoOverview()).resolves.toEqual([]);
+      expect(fetchMock).toHaveBeenCalledWith("https://admin.example.test/v1/admin", expect.objectContaining({
+        method: "POST", credentials: "include", body: JSON.stringify({ method: "getSeoOverview", args: [] }),
+      }));
+      await expect(client.getSeoOverview()).rejects.toMatchObject({ code: "network" });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+});
 
 describe("createLocalAdminClient", () => {
   it("preserves Tire IQ search fields across reloads and older saves that omit them", async () => {

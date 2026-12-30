@@ -114,6 +114,21 @@ export type PublishBlocker =
   | "editorialPlaceholder";
 
 export type DocumentStatus = "draft" | "on_site" | "hidden";
+
+export type SeoCollection = "pages" | "materials" | "tire-iq-categories" | "tire-directions"
+  | "tire-models" | "wheel-types" | "wheel-models" | "shop-categories" | "shop-products";
+
+export type SeoRow = {
+  collection: SeoCollection;
+  id: string;
+  name: string;
+  status: DocumentStatus;
+  /** True only when saved SEO fields differ from an active publication. */
+  hasUnpublishedDraft: boolean;
+  saved: Required<SeoValues>;
+  published: Required<SeoValues> | null;
+};
+
 export type StatusEntity = "tire-direction" | "tire-model" | "wheel-type" | "wheel-model" | "shop-category" | "shop-product" | "page" | "material";
 
 export type AdminRole = "admin" | "editor" | "sales_manager" | "viewer";

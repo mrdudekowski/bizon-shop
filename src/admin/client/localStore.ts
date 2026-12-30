@@ -8,6 +8,8 @@ import {
 } from "@/admin/domain/publishRules";
 import { isValidSlug, slugifyTitle } from "@/admin/domain/slug";
 import { emptyArticleBody } from "@/admin/domain/articleBody";
+import { canEditorPerform } from "@/admin/domain/editorPermissions";
+import { PAGE_LABELS } from "@/admin/pages/pageLabels";
 import { FOCAL_VIEWPORTS, isPageEntryDecisionTarget, PAGE_KEYS } from "@/admin/domain/types";
 import type {
   AdminSession,
@@ -29,6 +31,8 @@ import type {
   WheelModelDraft,
   WheelTypeDraft,
   ArticleDraft,
+  SeoCollection,
+  SeoRow,
   SeoValues,
   TireIqCategoryDraft,
   PageCta,
@@ -296,6 +300,50 @@ function hasUnpublishedDraft(record: {
     record.savedDraft != null &&
     !sameJson(record.savedDraft, record.publishedSnapshot)
   );
+}
+
+function localSeoOverview(state: StoreState): SeoRow[] {
+  const session = actorSession(state);
+  const pages = canEditorPerform(session, "edit_site_pages");
+  const catalog = canEditorPerform(session, "edit_catalog");
+  if (!pages && !catalog) throw new AdminClientError("forbidden");
+
+  const rows: SeoRow[] = [];
+  function append(collection: SeoCollection, records: EntityRecord<SeoValues & { name?: string; title?: string }>[]) {
+    for (const record of records) {
+      const status = listStatus(record);
+      const snapshot = record.publishedSnapshot;
+      const stored = record.savedDraft ?? snapshot ?? record.draft;
+      const name = collection === "pages" ? PAGE_LABELS[record.id as PageKey] : stored.name ?? stored.title;
+      // Pages and Tire IQ can have legacy partial overlays. Catalog drafts replace the document.
+      const base = collection === "pages" || collection === "materials" || collection === "tire-iq-categories" ? snapshot : null;
+      const saved = {
+        seoTitle: stored.seoTitle ?? base?.seoTitle ?? "",
+        seoDescription: stored.seoDescription ?? base?.seoDescription ?? "",
+      };
+      const published = status === "on_site" && snapshot
+        ? { seoTitle: snapshot.seoTitle ?? "", seoDescription: snapshot.seoDescription ?? "" }
+        : null;
+      rows.push({
+        collection, id: record.id, name: name ?? record.id, status, saved, published,
+        hasUnpublishedDraft: hasUnpublishedDraft({ savedDraft: saved, publishedSnapshot: published }),
+      });
+    }
+  }
+  if (pages) {
+    append("pages", state.pages);
+    append("materials", state.materials);
+    append("tire-iq-categories", state.tireIqCategories);
+  }
+  if (catalog) {
+    append("tire-directions", state.directions);
+    append("tire-models", state.models);
+    append("wheel-types", state.wheelTypes);
+    append("wheel-models", state.wheelModels);
+    append("shop-categories", state.shopCategories);
+    append("shop-products", state.shopProducts);
+  }
+  return rows;
 }
 
 function requireNamed<T extends { id: string }>(records: EntityRecord<T>[], id: string): EntityRecord<T> {
@@ -881,6 +929,10 @@ export function createLocalAdminClient(storage: AdminStorage): AdminClient {
 
     async getSession() {
       return actorSession(load());
+    },
+
+    async getSeoOverview() {
+      return localSeoOverview(load());
     },
 
     async login() {
