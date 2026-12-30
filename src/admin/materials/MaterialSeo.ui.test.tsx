@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import * as store from "@/admin/client/localStore";
@@ -31,6 +31,10 @@ it("edits article search text independently, guards unsaved edits and restores s
   const title = await screen.findByLabelText<HTMLInputElement>("Заголовок страницы в поиске");
   const description = screen.getByLabelText<HTMLTextAreaElement>("Описание страницы в поиске");
   expect([title.value, description.value]).toEqual(["", ""]);
+  const preview = within(screen.getByRole("region", { name: "Пример для поиска" }));
+  expect(preview.getByText("Уход | Bizon Tires")).toBeTruthy();
+  expect(preview.getByText("Анонс")).toBeTruthy();
+  expect(preview.queryByText(new RegExp(article.draft.slug))).toBeNull();
   expect(canLeave()).toBe(true);
   await user.click(screen.getByRole("button", { name: "Сохранить" }));
   await screen.findByText("Черновик сохранён");

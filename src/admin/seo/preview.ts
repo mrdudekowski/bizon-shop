@@ -1,6 +1,9 @@
 import type { SeoValues } from "@/admin/domain/types";
 import { formatTitle } from "./formatTitle";
 
+export const TITLE_GUIDE = 65;
+export const DESCRIPTION_GUIDE = 170;
+
 export type Fallback = {
   title?: string;
   description?: string;
@@ -23,7 +26,7 @@ export function preview(value: SeoValues, fallback: Fallback) {
     descriptionLength,
     titleAuto: !manualTitle,
     descriptionAuto: !manualDescription,
-    longTitle: titleLength > 65,
-    longDescription: descriptionLength > 170,
+    longTitle: titleLength > TITLE_GUIDE,
+    longDescription: descriptionLength > DESCRIPTION_GUIDE,
   };
 }

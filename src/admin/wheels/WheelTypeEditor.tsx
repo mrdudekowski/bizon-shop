@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 import { browserAdminClient } from "@/admin/client/localStore";
+import { SeoFields, catalogSeoLabels } from "@/admin/seo/SeoFields";
 import { AdminClientError } from "@/admin/client/errors";
 import { DOCUMENT_STATUS, actionErrorText } from "@/admin/client/actionFeedback";
 import { wheelTypePublishBlockers } from "@/admin/domain/publishRules";
@@ -153,23 +154,15 @@ function Editor({ id }: { id: string }) {
         />
       </section>
       <section className={styles.section}>
-        <details><summary>Для поиска</summary>
-        <label className={styles.field}>
-          Заголовок в поиске
-          <input
-            value={draft.seoTitle ?? ""}
-            placeholder={draft.name || "По умолчанию — название типа дисков"}
-            onChange={(event) => patch({ seoTitle: event.target.value })}
+        <details>
+          <summary>Для поиска</summary>
+          <SeoFields
+            value={draft}
+            onChange={patch}
+            disabled={saving || publishing}
+            labels={catalogSeoLabels}
+            fallback={{ title: draft.name, description: draft.shortDescription?.trim() || draft.description.trim() || draft.name }}
           />
-        </label>
-        <label className={styles.field}>
-          Описание в поиске
-          <textarea
-            value={draft.seoDescription ?? ""}
-            placeholder={draft.description || "По умолчанию — описание типа дисков"}
-            onChange={(event) => patch({ seoDescription: event.target.value })}
-          />
-        </label>
         </details>
       </section>
       <DocumentReviewFooter

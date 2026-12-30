@@ -31,6 +31,7 @@ it("submits search fields on category creation and restores the server values", 
   mocks.createCategory.mockResolvedValueOnce(saved);
   render(<TireIqCategoryEditor id="" />);
   await user.type(screen.getByLabelText("Название"), saved.name);
+  expect(screen.getByText("Уход | Bizon Tires")).toBeTruthy();
   await user.type(screen.getByLabelText(/^Адрес/), saved.slug);
   await user.type(screen.getByLabelText("Заголовок страницы в поиске"), " Обслуживание ");
   await user.type(screen.getByLabelText("Описание страницы в поиске"), "Правила ухода ");
@@ -69,6 +70,7 @@ it("keeps a pending category edit on failure, retries a clear and resets when op
   expect(publish.disabled).toBe(false);
   view.rerender(<TireIqCategoryEditor id="c2" />);
   await screen.findByDisplayValue(other.name);
+  expect(screen.getByText("Подбор | Bizon Tires")).toBeTruthy();
   expect(screen.getByLabelText<HTMLInputElement>("Заголовок страницы в поиске").value).toBe("");
   expect(screen.getByLabelText<HTMLTextAreaElement>("Описание страницы в поиске").value).toBe("");
   expect(screen.getByRole("main").hasAttribute("data-unsaved")).toBe(false);

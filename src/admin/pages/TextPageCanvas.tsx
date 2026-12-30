@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type DragEvent, type FocusEvent } from "re
 
 import { AdminClientError } from "@/admin/client/errors";
 import { browserAdminClient } from "@/admin/client/localStore";
+import { SeoFields } from "@/admin/seo/SeoFields";
 import type { ImagePlacement, PageFormDraft, StubPageDraft } from "@/admin/domain/types";
 import { resolveMediaPreviewUrl } from "@/admin/domain/catalogPreviewUrl";
 import { MediaPicker } from "@/admin/media/MediaPicker";
@@ -21,6 +22,7 @@ import {
   twinPageKey,
 } from "./textPageDraft";
 import { PageHeroImageFields } from "./PageHeroImageFields";
+import { PAGE_LABELS } from "./pageLabels";
 import { PAGE_IMAGE_FRAMES, focalObjectPosition, type PageImageFrame } from "./pageImageFrame";
 import frameStyles from "./pageImageFrame.module.css";
 import styles from "./TextPageCanvas.module.css";
@@ -417,6 +419,7 @@ export function TextPageCanvas({
   draft,
   onChange,
   canPublish,
+  saving = false,
   publishing,
   dirty,
   onPublish,
@@ -424,6 +427,7 @@ export function TextPageCanvas({
   draft: StubPageDraft;
   onChange: (next: StubPageDraft) => void;
   canPublish: boolean;
+  saving?: boolean;
   publishing: boolean;
   dirty: boolean;
   onPublish: () => void;
@@ -435,6 +439,9 @@ export function TextPageCanvas({
   const [seoOpen, setSeoOpen] = useState(false);
   const seoDialogRef = useRef<HTMLDialogElement>(null);
   const twin = twinPageKey(draft.id);
+  // The canvas uses fixed page keys, including two keys retained after a public route change.
+  const publicPath = draft.id === "delivery" ? "/recovery/" : draft.id === "branding" ? "/homologation/"
+    : `/${draft.id.replace(/^shop-/, "shop/")}/`;
   const locked = lockedCartHref(draft.id);
   const showForm = pageShowsRequestForm(draft);
   const form = draft.form ?? EMPTY_FORM;
@@ -469,6 +476,9 @@ export function TextPageCanvas({
       const source = record.draft;
       if (source.id === "home" || source.id === "shop-home") return;
       onChange(copyEditorialText(draft, source));
+      if (source.seoTitle.trim() || source.seoDescription.trim()) {
+        setCopyNote("Возможен дубль. Проверьте скопированные заголовок и описание в разделе «В поиске».");
+      }
     } catch {
       setCopyNote("Не удалось прочитать текст другой стороны");
     } finally {
@@ -522,16 +532,19 @@ export function TextPageCanvas({
         <dialog ref={seoDialogRef} className={styles.dialog} aria-label="Для поиска" onClose={() => setSeoOpen(false)}>
           <div className={styles.dialogBody}>
             <h2>Для поиска</h2>
-            <div className={styles.dialogFields}>
-              <label>
-                Заголовок страницы в поиске
-                <input value={draft.seoTitle} onChange={(event) => onChange({ ...draft, seoTitle: event.target.value })} />
-              </label>
-              <label>
-                Описание страницы в поиске
-                <textarea value={draft.seoDescription} onChange={(event) => onChange({ ...draft, seoDescription: event.target.value })} />
-              </label>
-            </div>
+            <SeoFields
+              value={draft}
+              disabled={saving || publishing}
+              onChange={(patch) => {
+                setCopyNote("");
+                onChange({ ...draft, ...patch });
+              }}
+              path={publicPath}
+              fallback={draft.id.startsWith("shop-") ? undefined : { title: PAGE_LABELS[draft.id] }}
+            />
+            {draft.id === "delivery" || draft.id === "branding" ? (
+              <p className={styles.copyNote}>При сборке сайт заменяет устаревшие тексты о {draft.id === "delivery" ? "доставке" : "брендировании"}.</p>
+            ) : null}
             <button type="button" onClick={() => { dismissDialog(seoDialogRef.current); setSeoOpen(false); }}>Закрыть</button>
           </div>
         </dialog>

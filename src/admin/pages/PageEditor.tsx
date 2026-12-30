@@ -14,6 +14,7 @@ import { useRef, useState } from "react";
 
 import { DOCUMENT_STATUS, actionErrorText } from "@/admin/client/actionFeedback";
 import { browserAdminClient } from "@/admin/client/localStore";
+import { SeoFields } from "@/admin/seo/SeoFields";
 import { ShopHomeCampaignCarouselEditor } from "@/admin/shop/ShopHomeCampaignCarouselEditor";
 import {
   LEGAL_PAGE_KEYS,
@@ -806,6 +807,20 @@ export function PageEditor({ pageKey }: { pageKey: PageKey }) {
   return <Editor key={pageKey} pageKey={pageKey} />;
 }
 
+// Only mirror confirmed public defaults here. Other descriptions come from the site's registry.
+function pagePreview(id: PageKey) {
+  if (id === "home") return { path: "/", fallback: { home: true } };
+  if (id === "shop-home") return {
+    path: "/shop/",
+    fallback: {
+      title: "Кованые диски BIZON Shop",
+      description: "Кованые диски BIZON под заказ, аксессуары и outdoor-товары.",
+    },
+  };
+  if (pageListSurface(id) === "shared") return { path: `/${id}/`, fallback: { title: PAGE_LABELS[id] } };
+  return {};
+}
+
 function Editor({ pageKey }: { pageKey: PageKey }) {
   const session = useAdminSession();
   const [record, setRecord] = useState<EntityRecord<PageDraft> | null>(null);
@@ -883,14 +898,12 @@ function Editor({ pageKey }: { pageKey: PageKey }) {
   const searchFields = isTextCanvasPage(draft.id) ? null : (
     <section className={styles.section}>
       <h2>Для поиска</h2>
-      <label>
-        Заголовок страницы в поиске
-        <input value={draft.seoTitle} onChange={(event) => setDraft({ ...draft, seoTitle: event.target.value })} />
-      </label>
-      <label>
-        Описание страницы в поиске
-        <textarea value={draft.seoDescription} onChange={(event) => setDraft({ ...draft, seoDescription: event.target.value })} />
-      </label>
+      <SeoFields
+        value={draft}
+        onChange={(patch) => setDraft({ ...draft, ...patch })}
+        disabled={saving || publishing}
+        {...pagePreview(draft.id)}
+      />
     </section>
   );
 
@@ -909,6 +922,7 @@ function Editor({ pageKey }: { pageKey: PageKey }) {
             draft={draft}
             onChange={setDraft}
             canPublish={session.role === "admin"}
+            saving={saving}
             publishing={publishing}
             dirty={dirty}
             onPublish={() => void onPublish()}

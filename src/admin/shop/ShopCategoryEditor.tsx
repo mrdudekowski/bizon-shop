@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 import { browserAdminClient } from "@/admin/client/localStore";
+import { SeoFields } from "@/admin/seo/SeoFields";
 import { AdminClientError } from "@/admin/client/errors";
 import { DOCUMENT_STATUS, actionErrorText } from "@/admin/client/actionFeedback";
 import { wheelTypePublishBlockers } from "@/admin/domain/publishRules";
@@ -160,22 +161,13 @@ function Editor({ id }: { id: string }) {
             Описание
             <textarea value={draft.description} onChange={(event) => patch({ description: event.target.value })} />
           </label>
-          <label className={styles.field}>
-            Заголовок в поиске (SEO Title)
-            <input
-              value={draft.seoTitle ?? ""}
-              placeholder={draft.name || "По умолчанию — название категории"}
-              onChange={(event) => patch({ seoTitle: event.target.value })}
-            />
-          </label>
-          <label className={styles.field}>
-            Описание в поиске (SEO Description)
-            <textarea
-              value={draft.seoDescription ?? ""}
-              placeholder={draft.description || "По умолчанию — описание категории"}
-              onChange={(event) => patch({ seoDescription: event.target.value })}
-            />
-          </label>
+          <SeoFields
+            value={draft}
+            onChange={patch}
+            disabled={saving || publishing}
+            labels={{ title: "Заголовок в поиске (SEO Title)", description: "Описание в поиске (SEO Description)" }}
+            fallback={{ title: draft.name, description: draft.description.trim() || draft.name }}
+          />
         </section>
       </div>
 

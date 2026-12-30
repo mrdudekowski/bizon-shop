@@ -85,7 +85,12 @@ function Editor({ id }: { id: string }) {
     <section className={styles.fields}>
       <label>Название<input disabled={saving} value={name} onChange={(event) => setName(event.target.value)} /></label>
       <label>Адрес<input disabled={saving} value={slug} onChange={(event) => setSlug(event.target.value)} /><span className="fieldHint">Часть ссылки на категорию. После публикации изменение адреса поменяет её URL.</span></label>
-      <SeoFields value={seo} disabled={saving} onChange={(patch) => setSeo((current) => ({ ...current, ...patch }))} />
+      <SeoFields
+        value={seo}
+        disabled={saving}
+        onChange={(patch) => setSeo((current) => ({ ...current, ...patch }))}
+        fallback={{ title: name, description: name }}
+      />
       <details><summary>Порядок отображения</summary><label>Порядок<input disabled={saving} type="number" value={sortOrder} onChange={(event) => setSortOrder(Number(event.target.value))} /><span className="fieldHint">Категории с меньшим числом идут выше.</span></label></details>
     </section>
     <p className="fieldHint">Категории публикует администратор отдельно от статей. Сохранённые черновики видны в разделе «Публикации».</p>

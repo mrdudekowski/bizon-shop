@@ -146,7 +146,13 @@ export function MaterialEditor({ id, returnHref = "/materials/?view=articles" }:
           Анонс
           <textarea value={draft.excerpt} onChange={(event) => patch({ excerpt: event.target.value })} />
         </label>
-        <SeoFields value={draft} onChange={patch} disabled={saving || publishing} />
+        <SeoFields
+          value={draft}
+          onChange={patch}
+          disabled={saving || publishing}
+          fallback={{ title: draft.title, description: draft.excerpt.trim() || draft.title }}
+          coverLabel={draft.image?.assetId ? "Обложка статьи" : undefined}
+        />
         <ArticleBodyEditor value={normalizeArticleBody(draft.body)} onChange={(body) => patch({ body })} disabled={saving || publishing} />
         <label>
           <input type="checkbox" checked={draft.showInMenu} onChange={(event) => patch({ showInMenu: event.target.checked })} />

@@ -93,11 +93,38 @@ describe("PageEditor conflict recovery", () => {
 
     const title = await screen.findByLabelText("Заголовок страницы в поиске");
     await user.clear(title);
+    expect(screen.getByText("История бренда | Bizon Tires")).toBeTruthy();
     await user.type(title, "Изменённый текст во второй вкладке");
     await user.click(screen.getByRole("button", { name: "Сохранить" }));
 
     expect(await screen.findByText(/уже изменили в другой вкладке/i)).toBeTruthy();
     expect(title).toHaveProperty("value", "Изменённый текст во второй вкладке");
+  });
+
+  it("previews Shop home with its own defaults and keeps the fields empty", async () => {
+    const user = userEvent.setup();
+    render(createElement(PageEditor, { pageKey: "shop-home" }));
+    await user.click(await screen.findByRole("tab", { name: "Для поиска" }));
+    const title = screen.getByRole("textbox", { name: "Заголовок страницы в поиске" });
+    await user.clear(title);
+    const preview = within(screen.getByRole("region", { name: "Пример для поиска" }));
+    expect(preview.getByText("Кованые диски BIZON Shop | Bizon Tires")).toBeTruthy();
+    expect(preview.getByText("Кованые диски BIZON под заказ, аксессуары и outdoor-товары.")).toBeTruthy();
+    expect(preview.getByText("/shop/")).toBeTruthy();
+    expect(title).toHaveProperty("value", "");
+    expect(mockState.client.savePage).not.toHaveBeenCalled();
+  });
+
+  it("keeps route-dependent Shop text unresolved instead of using the hero or navigation label", async () => {
+    const user = userEvent.setup();
+    const page = { ...draft, id: "shop-payment", seoTitle: "", seoDescription: "" };
+    mockState.client.getPage.mockResolvedValue({ ...pageRecord, id: page.id, draft: page, savedDraft: page });
+    render(createElement(PageEditor, { pageKey: "shop-payment" }));
+    await user.click(await screen.findByRole("button", { name: "В поиске" }));
+    const preview = within(screen.getByRole("region", { name: "Пример для поиска" }));
+    expect(preview.getByText("/shop/payment/")).toBeTruthy();
+    expect(preview.getAllByText("Определится при сборке")).toHaveLength(2);
+    expect(mockState.client.savePage).not.toHaveBeenCalled();
   });
 
   it("edits and saves structured editorial sections for a stub page", async () => {
@@ -364,6 +391,7 @@ describe("PageEditor conflict recovery", () => {
     await user.click(await screen.findByRole("tab", { name: "Для поиска" }));
     const searchTitle = await screen.findByLabelText("Заголовок страницы в поиске");
     await user.clear(searchTitle);
+    expect(screen.getByText("Bizon Tires — Премиальная большегрузная резина")).toBeTruthy();
     await user.type(searchTitle, "Главная после правки");
     await user.click(await screen.findByRole("tab", { name: "Кампания магазина" }));
     const carouselHeading = await screen.findByRole("heading", { name: "Подписи карусели иконок" });
@@ -682,6 +710,13 @@ describe("PageEditor conflict recovery", () => {
     expect(screen.queryByRole("region", { name: "Форма заявки" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Опубликовать" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Подставить текст с другой стороны" }));
+    expect(await screen.findByText(/возможен дубль/i)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "В поиске" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Для поиска" }));
+    expect(dialog.getByLabelText("Заголовок страницы в поиске")).toHaveProperty("value", shopDraft.seoTitle);
+    expect(dialog.getByLabelText("Описание страницы в поиске")).toHaveProperty("value", shopDraft.seoDescription);
+    expect(dialog.getByText("Оплата магазина | Bizon Tires")).toBeTruthy();
+    await user.click(dialog.getByRole("button", { name: "Закрыть" }));
     await user.click(await screen.findByRole("button", { name: "К заявке" }));
 
     expect(screen.getByRole("textbox", { name: "Текст ссылки" })).toHaveProperty("value", "К заявке");
@@ -693,6 +728,8 @@ describe("PageEditor conflict recovery", () => {
     expect(savePage).toHaveBeenCalledTimes(1);
     expect(savePage).toHaveBeenCalledWith("payment", expect.objectContaining({
       id: "payment",
+      seoTitle: shopDraft.seoTitle,
+      seoDescription: shopDraft.seoDescription,
       hero: expect.objectContaining({ title: "Оплата в магазине" }),
       cta: expect.objectContaining({ label: "К заявке", href: "/cart" }),
     }));

@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 import { browserAdminClient } from "@/admin/client/localStore";
+import { SeoFields, catalogSeoLabels } from "@/admin/seo/SeoFields";
 import { DOCUMENT_STATUS, actionErrorText } from "@/admin/client/actionFeedback";
 import { wheelModelPublishBlockers } from "@/admin/domain/publishRules";
 import type {
@@ -450,22 +451,14 @@ function Editor({ id }: { id: string }) {
       <DocumentFields value={draft.documents} onChange={(documents) => patch({ documents })} />
       <section className={styles.section}>
         <h2>Для поиска</h2>
-        <label className={styles.field}>
-          Заголовок в поиске
-          <input
-            value={draft.seoTitle ?? ""}
-            placeholder={draft.name || "По умолчанию — название модели"}
-            onChange={(event) => patch({ seoTitle: event.target.value })}
-          />
-        </label>
-        <label className={styles.field}>
-          Описание в поиске
-          <textarea
-            value={draft.seoDescription ?? ""}
-            placeholder={draft.descriptionShort || "По умолчанию — короткое описание модели"}
-            onChange={(event) => patch({ seoDescription: event.target.value })}
-          />
-        </label>
+        <SeoFields
+          value={draft}
+          onChange={patch}
+          disabled={saving || publishing}
+          labels={catalogSeoLabels}
+          fallback={{ title: draft.name, description: draft.descriptionShort.trim() || draft.name }}
+          coverLabel={draft.mainImage?.assetId ? "Главное фото модели" : undefined}
+        />
       </section>
       <DocumentReviewFooter
         entityType="wheel-model"
