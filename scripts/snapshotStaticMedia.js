@@ -204,6 +204,9 @@ function isMetadataImage(content, offset, textRecord) {
 // The script referencing a long JSON-LD string may follow the string itself.
 function mapFlight(chunks, transform) {
   const stream = chunks.join("");
+  // Even the byte count can straddle two pushes. Check the decoded stream
+  // before allocating a UTF-8 buffer or scanning for JSON-LD references.
+  if (!/:T[a-f0-9]+,/.test(stream)) return null;
   const references = /"type":"application\/ld\+json","dangerouslySetInnerHTML":\{"__html":"\$([a-f0-9]+)"/g;
   const jsonLdIds = new Set(Array.from(stream.matchAll(references), (match) => match[1]));
   const bytes = Buffer.from(stream);
@@ -241,15 +244,15 @@ function mapFlight(chunks, transform) {
 }
 
 function mapExport(relativePath, content, transform) {
-  if (!/:T[a-f0-9]+,/.test(content)) return transform(content);
-  if (relativePath.endsWith(".txt")) return mapFlight([content], transform)[0];
-  if (!relativePath.endsWith(".html")) return transform(content);
+  if (relativePath.endsWith(".txt")) return mapFlight([content], transform)?.[0] ?? transform(content);
+  if (!relativePath.endsWith(".html") || !content.includes("self.__next_f.push([1,")) return transform(content);
 
   // Next can put a header and its payload in separate inline script pushes.
   const pushes = [...content.matchAll(/self\.__next_f\.push\(\[1,("[^<]*?")\]\)<\/script>/g)];
   if (!pushes.length) return transform(content);
   const chunks = pushes.map((push) => JSON.parse(push[1]));
   const mapped = mapFlight(chunks, transform);
+  if (!mapped) return transform(content);
   let cursor = 0;
   let html = "";
   for (const [index, push] of pushes.entries()) {

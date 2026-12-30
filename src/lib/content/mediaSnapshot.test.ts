@@ -21,6 +21,30 @@ afterEach(async () => {
 });
 
 describe("static media snapshot", () => {
+  it("detects the only Flight text header when its byte count spans two inline pushes", async () => {
+    const outDir = await temporaryDirectory();
+    const sourceUrl = "https://media.example/bucket/cover.png";
+    const body = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+    const schema = (image: string) => jsonLdScriptContent({ headline: "Статья ".repeat(160), image });
+    const length = Buffer.byteLength(schema(sourceUrl)).toString(16);
+    const ref = '6:["$","script","0",{"type":"application/ld+json","dangerouslySetInnerHTML":{"__html":"$1a"}}]\n';
+    const pushes = [`1a:T${length[0]}`, `${length.slice(1)},${schema(sourceUrl)}${ref}`]
+      .map((chunk) => `<script>self.__next_f.push(${JSON.stringify([1, chunk])})</script>`);
+    await writeFile(path.join(outDir, "index.html"), `<img src="${sourceUrl}"/>${pushes.join("")}`);
+
+    await createMediaSnapshot({
+      outDir, revision, publicOrigin: "https://site.test", publicMediaUrl: "https://media.example/bucket",
+      fetchImpl: vi.fn().mockResolvedValue(new Response(body, { headers: { "content-type": "image/png" } })),
+    });
+
+    const localPath = `/snapshot-media/${createHash("sha256").update(body).digest("hex")}.png`;
+    const html = await readFile(path.join(outDir, "index.html"), "utf8");
+    expect(html).toContain(`<img src="${localPath}"/>`);
+    const embedded = [...html.matchAll(/self\.__next_f\.push\((.*?)\)<\/script>/g)].map((m) => JSON.parse(m[1])[1]).join("");
+    const expected = schema("https://site.test" + localPath);
+    expect(embedded).toBe(`1a:T${Buffer.byteLength(expected).toString(16)},${expected}${ref}`);
+  });
+
   it("preserves UTF-8 Flight text framing for long JSON-LD and ordinary content across inline chunks and .txt", async () => {
     const outDir = await temporaryDirectory();
     const sourceUrl = "https://media.example/bucket/tyre.png";
