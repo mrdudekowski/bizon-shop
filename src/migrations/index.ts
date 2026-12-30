@@ -40,6 +40,7 @@ import { bizonCenterTemporaryCopyMigration } from "./0048-bizon-center-temporary
 import { tireIqCategoriesMigration } from "./0049-tire-iq-categories";
 import { videoMediaUploadMigration } from "./0050-video-media-upload";
 import { pageVideoPlacementsMigration } from "./0051-page-video-placements";
+import { tireIqSeoMigration } from "./0052-tire-iq-seo";
 import type { Migration } from "../migrationRunner";
 import { cmsEditorSchemaMigration } from "./0001-cms-editor-schema";
 import { shopCategoryCarouselMigration } from "./0002-shop-category-carousel";
@@ -103,6 +104,7 @@ export const MIGRATIONS: readonly Migration[] = [
   tireIqCategoriesMigration,
   videoMediaUploadMigration,
   pageVideoPlacementsMigration,
+  tireIqSeoMigration,
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS.at(-1)?.version ?? "0";
