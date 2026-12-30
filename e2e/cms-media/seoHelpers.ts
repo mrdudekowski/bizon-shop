@@ -1,5 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { once } from "node:events";
+import { readFile, realpath } from "node:fs/promises";
+import { createServer } from "node:http";
 import path from "node:path";
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import {
@@ -18,23 +20,54 @@ type Category = Seo & { name: string };
 type Article = Seo & { title: string; excerpt: string; categorySlug: string };
 type Content = { tireIqCategories: Category[]; articles: Article[] };
 
-async function installLocalOnlyNetworkFence(context: BrowserContext, serveExport = false) {
-  await context.route("**/*", async route => {
-    const url = new URL(route.request().url());
-    if (url.origin === config.apiUrl || url.origin === config.s3Endpoint ||
-        (!serveExport && url.origin === config.cmsUrl)) return route.continue();
-    if (!serveExport || url.origin !== config.publicSiteUrl) return route.abort("blockedbyclient");
-    // Serve real export bytes at the API's allowed CORS origin, even if port 3101 is occupied.
-    const pathname = decodeURIComponent(url.pathname);
-    const file = path.resolve(out, "." + pathname + (pathname.endsWith("/") ? "index.html" : ""));
-    if (!file.startsWith(out + path.sep)) return route.abort("blockedbyclient");
+async function installLocalOnlyNetworkFence(context: BrowserContext, site = config.cmsUrl) {
+  const allowed = new Set([site, config.apiUrl, config.s3Endpoint]);
+  await context.route("**/*", route => allowed.has(new URL(route.request().url()).origin)
+    ? route.continue() : route.abort("blockedbyclient"));
+}
+
+const contentTypes: Record<string, string> = {
+  ".html": "text/html; charset=utf-8", ".txt": "text/x-component", ".js": "text/javascript",
+  ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".svg": "image/svg+xml",
+  ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".avif": "image/avif",
+};
+
+// Chromium needs a document served over loopback HTTP to allow the real API refresh.
+async function withExportServer(verify: () => Promise<void>) {
+  const site = new URL(config.publicSiteUrl);
+  if (site.protocol !== "http:" || site.hostname !== "127.0.0.1" || !site.port || site.origin !== config.publicSiteUrl) {
+    throw new Error("Expected an explicit loopback HTTP origin for the SEO export");
+  }
+  const directory = await realpath(out);
+  const server = createServer(async (request, response) => {
+    if (request.headers.host !== site.host || !["GET", "HEAD"].includes(request.method)) {
+      response.writeHead(403).end();
+      return;
+    }
     try {
-      await route.fulfill({ path: file, contentType: file.endsWith(".txt") ? "text/x-component" : undefined });
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-      await route.fulfill({ status: 404 });
+      const pathname = decodeURIComponent(new URL(request.url, site).pathname);
+      const candidate = path.resolve(directory, "." + pathname + (pathname.endsWith("/") ? "index.html" : ""));
+      if (!candidate.startsWith(directory + path.sep) || !(await realpath(candidate)).startsWith(directory + path.sep)) {
+        response.writeHead(403).end();
+        return;
+      }
+      const body = await readFile(candidate);
+      response.writeHead(200, { "Content-Type": contentTypes[path.extname(candidate)] ?? "application/octet-stream" });
+      response.end(body);
+    } catch {
+      response.writeHead(404).end();
     }
   });
+  server.listen(Number(site.port), site.hostname);
+  await once(server, "listening");
+  try {
+    await verify();
+  } finally {
+    const closed = once(server, "close");
+    server.close();
+    server.closeAllConnections();
+    await closed;
+  }
 }
 
 async function get<T>(page: Page, endpoint: string): Promise<T> {
@@ -166,7 +199,7 @@ async function verifyBrowser(browser: Browser, categoryRow: ExpectedPage, articl
   for (const javaScriptEnabled of [false, true]) {
     const context = await browser.newContext({ javaScriptEnabled, serviceWorkers: "block" });
     try {
-      await installLocalOnlyNetworkFence(context, true);
+      await installLocalOnlyNetworkFence(context, config.publicSiteUrl);
       const page = await context.newPage();
       const open = async (route: string) => {
         const response = await page.goto(config.publicSiteUrl + route);
@@ -222,7 +255,7 @@ export async function checkExport(browser: Browser, page: Page, revision: string
   const urls = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), match => match[1]);
   expect(urls).toEqual(expect.arrayContaining([categoryRow.canonical, articleRow.canonical]));
   expect(urls).not.toContain(origin + "/tire-iq/" + article.slug + "/");
-  await verifyBrowser(browser, categoryRow, articleRow, article);
+  await withExportServer(() => verifyBrowser(browser, categoryRow, articleRow, article));
 
   const report = await json("seo-report.json");
   expect(marker.builtAt).toEqual(expect.any(String));
