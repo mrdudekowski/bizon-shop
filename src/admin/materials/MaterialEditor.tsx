@@ -16,7 +16,7 @@ import { articlePublishBlockers } from "@/admin/domain/publishRules";
 import type { ArticleDraft, EntityRecord, TireIqCategoryDraft } from "@/admin/domain/types";
 import { normalizeArticleBody } from "@/admin/domain/articleBody";
 import { ArticleBodyEditor } from "@/admin/materials/ArticleBodyEditor";
-import { SeoFields } from "@/admin/seo/SeoFields";
+import { SeoFields, useSeoCover } from "@/admin/seo/SeoFields";
 import { Icon } from "@/admin/ui/Icon";
 import { PlacementFields } from "@/admin/media/PlacementFields";
 import type { PublishBlockerHint } from "@/admin/ui/documentTabs";
@@ -46,6 +46,7 @@ export function MaterialEditor({ id, returnHref = "/materials/?view=articles" }:
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [seoCover, setSeoCover] = useSeoCover(record?.draft.image);
   const [loadError, setLoadError] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
@@ -151,7 +152,7 @@ export function MaterialEditor({ id, returnHref = "/materials/?view=articles" }:
           onChange={patch}
           disabled={saving || publishing}
           fallback={{ title: draft.title, description: draft.excerpt.trim() || draft.title }}
-          coverLabel={draft.image?.assetId ? "Обложка статьи" : undefined}
+          cover={seoCover}
         />
         <ArticleBodyEditor value={normalizeArticleBody(draft.body)} onChange={(body) => patch({ body })} disabled={saving || publishing} />
         <label>
@@ -162,6 +163,7 @@ export function MaterialEditor({ id, returnHref = "/materials/?view=articles" }:
       <section className={styles.section}>
         <h2>Фото</h2>
         <PlacementFields
+          onCoverPreview={setSeoCover}
           label="Главное фото"
           value={draft.image}
           onChange={(image) => patch({ image: image ?? null, imageConfigured: true })}

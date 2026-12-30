@@ -61,6 +61,16 @@
   color: var(--ink);
 }
 
+.thumbnail {
+  width: min(160px, 100%);
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 160 / 84;
+  object-fit: contain;
+  background: var(--canvas);
+  border-radius: var(--radius);
+}
+
 @media (min-width: 640px) {
   .fields,
   .preview {

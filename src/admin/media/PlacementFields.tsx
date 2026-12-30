@@ -41,9 +41,39 @@ function fitCmsPreviewToViewport() {
   const widthCap = Math.floor(fields?.getBoundingClientRect().width ?? window.innerWidth);
   document.documentElement.style.setProperty("--cms-preview-max", `${Math.max(72, Math.min(room, widthCap, Math.round(window.innerHeight - 220)))}px`);
 }
+type CoverListener = (asset: MediaListItem | undefined) => void;
+
+// The pinned photo, gallery and social preview share one library read per selection.
+function usePhotoLibrary(slots: (ImagePlacement | null | undefined)[]) {
+  const key = JSON.stringify(slots.flatMap((slot) => slot ? [slot.assetId, slot.replacementAssetId].filter(Boolean) : []));
+  const [assets, setAssets] = useState(() => new Map<string, MediaListItem>());
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    const ids = new Set<string>(JSON.parse(key));
+    if (!ids.size) return;
+    let cancelled = false;
+    void browserAdminClient().listAssets().then((items) => {
+      if (!cancelled) setAssets(new Map(items.filter((item) => ids.has(item.id)).map((item) => [item.id, item])));
+    }).catch(() => {
+      if (!cancelled) setAssets(new Map());
+    });
+    return () => { cancelled = true; };
+  }, [key, revision]);
+  return { assets, refresh: () => setRevision((current) => current + 1) };
+}
+
+function photoFor(assets: Map<string, MediaListItem>, placement?: ImagePlacement | null) {
+  if (!placement) return undefined;
+  // The backend may expose the staged file on the original row, hiding its temporary ID.
+  return (placement.replacementAssetId ? assets.get(placement.replacementAssetId) : undefined)
+    ?? assets.get(placement.assetId);
+}
+
 type Props = {
   value: ImagePlacement | null | undefined;
   onChange: (value: ImagePlacement | undefined) => void;
+  library?: ReturnType<typeof usePhotoLibrary>;
+  onCoverPreview?: CoverListener;
   label?: string;
   thumbs?: ReactNode;
   previewSrc?: string | null;
@@ -69,7 +99,7 @@ type ImageDrag = {
   current: FocalPoint;
 };
 
-export function PlacementFields({ value, onChange, label = "Фото", thumbs, previewSrc, previewSurface = "default", uploadMode = "replace", allowFileDrop = false, manageReplacement = true, allowedMimeTypes = IMAGE_UPLOAD_TYPES, showFocus = true, frame, pageHeroPreview }: Props) {
+export function PlacementFields({ value, onChange, library, onCoverPreview, label = "Фото", thumbs, previewSrc, previewSurface = "default", uploadMode = "replace", allowFileDrop = false, manageReplacement = true, allowedMimeTypes = IMAGE_UPLOAD_TYPES, showFocus = true, frame, pageHeroPreview }: Props) {
   const [viewport, setViewport] = useState<FocalViewport>("desktop");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState("");
@@ -81,22 +111,20 @@ export function PlacementFields({ value, onChange, label = "Фото", thumbs, p
   const imageDrag = useRef<ImageDrag | null>(null);
   const dragInstructionsId = useId();
   const assetId = value?.assetId;
+  const ownLibrary = usePhotoLibrary(library ? [] : [value]);
+  const photos = library ?? ownLibrary;
+  const previewAsset = photoFor(photos.assets, value);
+  const pending = Boolean(value?.replacementAssetId || (assetId && photos.assets.get(assetId)?.replacementPending));
   useEffect(() => {
     return () => {
       if (previewUrl?.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
     };
   }, [previewUrl]);
   useEffect(() => {
-    if (!assetId) { setPreviewUrl(null); return; }
-    let cancelled = false;
-    void browserAdminClient().listAssets().then((assets: MediaListItem[]) => {
-      if (cancelled) return;
-      const asset = assets.find((item) => item.id === assetId);
-      setPreviewUrl(resolveMediaPreviewUrl(asset?.dataUrl));
-      setReplacementPending(Boolean(asset?.replacementPending));
-    });
-    return () => { cancelled = true; };
-  }, [assetId]);
+    setPreviewUrl(resolveMediaPreviewUrl(previewAsset?.dataUrl));
+    setReplacementPending(pending);
+  }, [assetId, previewAsset, pending]);
+  useEffect(() => { onCoverPreview?.(previewAsset); }, [onCoverPreview, previewAsset]);
   useLayoutEffect(() => {
     if (!previewUrl) return;
     const node = previewRef.current;
@@ -159,8 +187,8 @@ export function PlacementFields({ value, onChange, label = "Фото", thumbs, p
       const next = { ...value };
       delete next.replacementAssetId;
       onChange(next);
-      const assets = await browserAdminClient().listAssets();
-      setPreviewUrl(resolveMediaPreviewUrl(assets.find((asset) => asset.id === assetId)?.dataUrl));
+      // When only the server knew about the replacement, the selection key won't change.
+      if (!value.replacementAssetId) photos.refresh();
     } catch (error) {
       setUploadError(uploadErrorText(error));
     } finally {
@@ -393,39 +421,29 @@ export function ProductPhotoFields({
   gallery,
   onCoverChange,
   onGalleryChange,
+  onCoverPreview,
 }: {
   cover: ImagePlacement | undefined;
   gallery: ImagePlacement[] | undefined;
   onCoverChange: (value: ImagePlacement | undefined) => void;
   onGalleryChange: (value: ImagePlacement[]) => void;
+  onCoverPreview?: CoverListener;
 }) {
   const photos = gallery ?? [];
   const slots = [cover, ...photos];
   const [pinned, setPinned] = useState(0);
   const [hovered, setHovered] = useState<number | null>(null);
-  const [urls, setUrls] = useState<Record<string, string>>({});
-  const assetKey = slots.map((slot) => slot?.assetId ?? "").join(",");
-  useEffect(() => {
-    let cancelled = false;
-    void browserAdminClient().listAssets().then((assets: MediaListItem[]) => {
-      if (cancelled) return;
-      const next: Record<string, string> = {};
-      for (const asset of assets) {
-        const url = resolveMediaPreviewUrl(asset.dataUrl);
-        if (url) next[asset.id] = url;
-      }
-      setUrls(next);
-    });
-    return () => { cancelled = true; };
-  }, [assetKey]);
+  const library = usePhotoLibrary(slots);
+  const coverAsset = photoFor(library.assets, cover);
+  const urls = slots.map((slot) => resolveMediaPreviewUrl(photoFor(library.assets, slot)?.dataUrl));
+  useEffect(() => { onCoverPreview?.(coverAsset); }, [onCoverPreview, coverAsset]);
   useEffect(() => {
     setPinned((current) => Math.min(current, Math.max(0, slots.length - 1)));
     setHovered(null);
   }, [slots.length]);
   const shown = hovered ?? pinned;
   const pinnedPlacement = slots[pinned];
-  const shownPlacement = slots[shown];
-  const shownUrl = shownPlacement ? urls[shownPlacement.assetId] : null;
+  const shownUrl = urls[shown];
   function pin(index: number) {
     setPinned(index);
     setHovered(null);
@@ -444,6 +462,7 @@ export function ProductPhotoFields({
       <PlacementFields
         label={pinned === 0 ? "Главное фото" : `Фото ${pinned}`}
         value={pinnedPlacement}
+        library={library}
         onChange={onPinnedChange}
         previewSrc={shown === pinned ? undefined : shownUrl}
         showFocus={shown === pinned && Boolean(pinnedPlacement)}
@@ -459,7 +478,7 @@ export function ProductPhotoFields({
                 onMouseEnter={() => setHovered(index)}
                 onClick={() => pin(index)}
               >
-                {slot && urls[slot.assetId] ? <img src={urls[slot.assetId]} alt="" /> : <span>{index === 0 ? "Главное" : index}</span>}
+                {urls[index] ? <img src={urls[index]} alt="" /> : <span>{index === 0 ? "Главное" : index}</span>}
               </button>
             ))}
             <MediaPicker

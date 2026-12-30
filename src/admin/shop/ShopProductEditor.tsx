@@ -11,7 +11,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 import { browserAdminClient } from "@/admin/client/localStore";
-import { SeoFields, catalogSeoLabels } from "@/admin/seo/SeoFields";
+import { SeoFields, catalogSeoLabels, useSeoCover } from "@/admin/seo/SeoFields";
 import { AdminClientError } from "@/admin/client/errors";
 import { DOCUMENT_STATUS, actionErrorText } from "@/admin/client/actionFeedback";
 import { shopProductPublishBlockers } from "@/admin/domain/publishRules";
@@ -80,6 +80,7 @@ function Editor({ id }: { id: string }) {
   const [subcategoryDeleteError, setSubcategoryDeleteError] = useState("");
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [seoCover, setSeoCover] = useSeoCover(draft?.mainImage);
   const [message, setMessage] = useState("");
 
   const loadError = useInitialEditorLoad(
@@ -555,6 +556,7 @@ function Editor({ id }: { id: string }) {
       <section className={styles.section}>
         <h2>Фото</h2>
         <ProductPhotoFields
+          onCoverPreview={setSeoCover}
           cover={draft.mainImage}
           gallery={draft.gallery}
           onCoverChange={(mainImage) => patch({ mainImage })}
@@ -569,7 +571,7 @@ function Editor({ id }: { id: string }) {
           disabled={saving || publishing}
           labels={catalogSeoLabels}
           fallback={{ title: draft.name, description: draft.descriptionShort }}
-          coverLabel={draft.mainImage?.assetId ? "Главное фото товара" : undefined}
+          cover={seoCover}
         />
       </section>
       <DocumentReviewFooter

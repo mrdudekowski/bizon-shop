@@ -11,7 +11,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 import { browserAdminClient } from "@/admin/client/localStore";
-import { SeoFields, catalogSeoLabels } from "@/admin/seo/SeoFields";
+import { SeoFields, catalogSeoLabels, useSeoCover } from "@/admin/seo/SeoFields";
 import { DOCUMENT_STATUS, actionErrorText } from "@/admin/client/actionFeedback";
 import {
   AXLE_OPTIONS,
@@ -180,6 +180,7 @@ function Editor({ id }: { id: string }) {
   const [directions, setDirections] = useState<TireDirection[]>([]);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [seoCover, setSeoCover] = useSeoCover(draft?.mainImage);
   const [message, setMessage] = useState("");
   const [expandedSizeId, setExpandedSizeId] = useState<string | null>(null);
 
@@ -535,6 +536,7 @@ function Editor({ id }: { id: string }) {
       <section>
         <h2>Фото</h2>
         <ProductPhotoFields
+          onCoverPreview={setSeoCover}
           cover={draft.mainImage}
           gallery={draft.gallery}
           onCoverChange={(mainImage) => patch({ mainImage })}
@@ -598,7 +600,7 @@ function Editor({ id }: { id: string }) {
           disabled={saving || publishing}
           labels={catalogSeoLabels}
           fallback={{ title: draft.name, description: draft.descriptionShort.trim() || draft.name }}
-          coverLabel={draft.mainImage?.assetId ? "Главное фото модели" : undefined}
+          cover={seoCover}
         />
       </section>
       <DocumentReviewFooter

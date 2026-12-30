@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import * as store from "@/admin/client/localStore";
+import { PlacementFields } from "@/admin/media/PlacementFields";
+import { MaterialEditor } from "@/admin/materials/MaterialEditor";
 import { ShopCategoryEditor } from "@/admin/shop/ShopCategoryEditor";
 import { ShopProductEditor } from "@/admin/shop/ShopProductEditor";
 import { TireDirectionEditor } from "@/admin/tires/TireDirectionEditor";
@@ -87,6 +89,88 @@ type Client = ReturnType<typeof store.createLocalAdminClient>;
 const direction = (client: Client) => client.createTireDirection({ name: "Шоссе" });
 const wheelType = (client: Client) => client.createWheelType({ name: "Кованые" });
 const category = (client: Client) => client.createShopCategory({ name: "Товары" });
+
+const placement = { assetId: "original", alt: "", focalX: 0.5, focalY: 0.5, crop: { x: 0, y: 0, width: 1, height: 1 } };
+const original = { id: "original", dataUrl: "/media/main.jpg", name: "main.jpg", mimeType: "image/jpeg", usedBy: [] };
+const other = { ...original, id: "other", dataUrl: "/media/other.jpg", name: "other.jpg" };
+const coverName = "Предполагаемая обложка для соцсетей";
+
+function mediaClient() {
+  vi.stubGlobal("fetch", vi.fn());
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  let data: string | null = null;
+  const client = store.createLocalAdminClient({ read: () => data, write: (value) => { data = value; } });
+  vi.spyOn(store, "browserAdminClient").mockReturnValue(client);
+  return client;
+}
+
+it("shares the product photo lookup, prefers the staged asset, and updates the social cover after selection and removal", async () => {
+  const client = mediaClient();
+  const staged = { ...original, id: "staged", dataUrl: "/api/media/file/staged.jpg" };
+  const list = vi.spyOn(client, "listAssets").mockResolvedValue([original, other, staged]);
+  const record = await client.createShopProduct({ name: "Чехол", categoryId: (await category(client)).id });
+  await client.saveShopProduct(record.id, { ...record.draft, mainImage: { ...placement, replacementAssetId: staged.id } });
+  render(<ShopProductEditor id={record.id} />);
+  const seo = within(await screen.findByRole("group", { name: "SEO", hidden: true }));
+  await waitFor(() => expect(seo.getByAltText(coverName).getAttribute("src")).toMatch(/\/media\/staged.jpg$/));
+  expect(list).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("tab", { name: "Для поиска" }));
+  fireEvent.change(seo.getByRole("textbox", { name: "Заголовок в поиске" }), { target: { value: "Новый" } });
+  expect(list).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("tab", { name: "Фото" }));
+  expect(screen.getByRole("button", { name: "Отменить замену" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Выбрать из галереи" }));
+  fireEvent.click(await screen.findByRole("button", { name: /other.jpg/ }));
+  await waitFor(() => expect(seo.getByAltText(coverName).getAttribute("src")).toMatch(/\/media\/other.jpg$/));
+  fireEvent.click(screen.getByRole("button", { name: "Убрать фото" }));
+  expect(seo.queryByAltText(coverName)).toBeNull();
+});
+
+it("uses the backend's pending article image under the original ID and falls back if it cannot load", async () => {
+  const client = mediaClient();
+  vi.spyOn(client, "listAssets").mockResolvedValue([{ ...original, dataUrl: "/media/pending.webp", replacementPending: true }]);
+  const article = await client.createMaterial({ title: "Уход", kind: "article" });
+  await client.saveMaterial(article.id, { ...article.draft, image: { ...placement, replacementAssetId: "hidden" }, imageConfigured: true });
+  render(<MaterialEditor id={article.id} />);
+  const seo = within(await screen.findByRole("group", { name: "SEO" }));
+  const thumbnail = await seo.findByRole("img", { name: coverName });
+  expect(thumbnail.getAttribute("src")).toMatch(/\/media\/pending.webp$/);
+  fireEvent.error(thumbnail);
+  expect(seo.queryByRole("img")).toBeNull();
+  expect(within(seo.getByRole("group", { name: coverName })).getByText("Определится при сборке")).toBeTruthy();
+});
+
+it("ignores stale library responses after a cover switch or unmount", async () => {
+  const client = mediaClient();
+  const late = Promise.withResolvers<typeof original[]>();
+  const unmounted = Promise.withResolvers<typeof original[]>();
+  vi.spyOn(client, "listAssets").mockReturnValueOnce(late.promise).mockResolvedValueOnce([other]).mockReturnValueOnce(unmounted.promise);
+  const onCoverPreview = vi.fn();
+  const props = { onCoverPreview, onChange: vi.fn() };
+  const view = render(<PlacementFields {...props} value={placement} />);
+  view.rerender(<PlacementFields {...props} value={{ ...placement, assetId: other.id }} />);
+  await waitFor(() => expect(onCoverPreview).toHaveBeenCalledWith(other));
+  await act(async () => { late.resolve([original]); });
+  expect(onCoverPreview).toHaveBeenLastCalledWith(other);
+  view.rerender(<PlacementFields {...props} value={placement} />);
+  view.unmount();
+  onCoverPreview.mockClear();
+  await act(async () => { unmounted.resolve([original]); });
+  expect(onCoverPreview).not.toHaveBeenCalled();
+});
+
+it.each([
+  { ...original, dataUrl: "javascript:alert(1)" },
+  { ...original, dataUrl: "data:text/html,hello" },
+  { ...original, mimeType: "application/pdf" },
+])("keeps invalid media out of the social preview ($dataUrl)", (cover) => {
+  const props = { value: { seoDescription: "https://external.invalid/editor.jpg" }, onChange: vi.fn() };
+  const view = render(<SeoFields {...props} cover={original} />);
+  expect(screen.getByRole("img", { name: coverName })).toBeTruthy();
+  view.rerender(<SeoFields {...props} cover={cover} />);
+  expect(screen.queryByRole("img")).toBeNull();
+  expect(within(screen.getByRole("group", { name: coverName })).getByText("Определится при сборке")).toBeTruthy();
+});
 
 it.each([
   ["tire direction", TireDirectionEditor, "Описание", direction],

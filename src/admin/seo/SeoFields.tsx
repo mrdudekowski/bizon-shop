@@ -1,11 +1,21 @@
-import { useId } from "react";
-import type { SeoValues } from "@/admin/domain/types";
+import Image from "next/image";
+import { useId, useState } from "react";
+import type { ImagePlacement, MediaListItem, SeoValues } from "@/admin/domain/types";
+import { resolveMediaPreviewUrl } from "@/admin/domain/catalogPreviewUrl";
+import { IMAGE_UPLOAD_TYPES } from "@/admin/media/uploadLibraryFile";
 import { DESCRIPTION_GUIDE, preview, TITLE_GUIDE, type Fallback } from "./preview";
 import styles from "./SeoFields.module.css";
 
 const pageLabels = { title: "Заголовок страницы в поиске", description: "Описание страницы в поиске" };
 export const catalogSeoLabels = { title: "Заголовок в поиске", description: "Описание в поиске" };
 const atBuild = "Определится при сборке";
+const coverTitle = "Предполагаемая обложка для соцсетей";
+
+export function useSeoCover(placement?: ImagePlacement | null) {
+  const [asset, setAsset] = useState<MediaListItem>();
+  const selected = asset && (asset.id === placement?.replacementAssetId || asset.id === placement?.assetId);
+  return [selected ? asset : undefined, setAsset] as const;
+}
 
 type Props = {
   value: SeoValues;
@@ -15,8 +25,21 @@ type Props = {
   labels?: typeof pageLabels;
   path?: string;
   imageUrl?: string;
-  coverLabel?: string;
+  cover?: MediaListItem;
 };
+
+function CoverThumbnail({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <span>{atBuild}</span>;
+  return <Image unoptimized src={src} className={styles.thumbnail} width={160} height={84} alt={coverTitle} onError={() => setFailed(true)} />;
+}
+
+// Only the media picker supplies the asset. Arbitrary imageUrl text never becomes a request.
+function coverSource(cover?: MediaListItem) {
+  if (!cover || !IMAGE_UPLOAD_TYPES.some((type) => type === cover.mimeType)) return null;
+  const src = resolveMediaPreviewUrl(cover.dataUrl);
+  return src && (/^https?:\/\//i.test(src) || src.startsWith(`data:${cover.mimeType};base64,`)) ? src : null;
+}
 
 function hint(result: ReturnType<typeof preview>, field: "title" | "description") {
   const title = field === "title";
@@ -30,9 +53,10 @@ function hint(result: ReturnType<typeof preview>, field: "title" | "description"
   return `${source} · ${length} · ориентир до ${guide}${long ? " · Длиннее ориентира" : ""}`;
 }
 
-export function SeoFields({ value, onChange, disabled, labels = pageLabels, fallback, path, imageUrl, coverLabel }: Props) {
+export function SeoFields({ value, onChange, disabled, labels = pageLabels, fallback, path, imageUrl, cover }: Props) {
   const id = useId();
   const result = preview(value, fallback ?? {});
+  const src = coverSource(cover);
   return (
     <fieldset className={styles.fields} disabled={disabled}>
       <legend>SEO</legend>
@@ -68,9 +92,9 @@ export function SeoFields({ value, onChange, disabled, labels = pageLabels, fall
         <strong>{result.title ?? <>Заголовок · <span>{atBuild}</span></>}</strong>
         <span>{result.description ?? <>Описание · <span>{atBuild}</span></>}</span>
       </section>
-      <div className={styles.cover}>
-        <strong>Предполагаемая обложка для соцсетей</strong>
-        <span>{imageUrl?.trim() || coverLabel || atBuild}</span>
+      <div className={styles.cover} role="group" aria-labelledby={`${id}-cover`}>
+        <strong id={`${id}-cover`}>{coverTitle}</strong>
+        {src ? <CoverThumbnail key={src} src={src} /> : <span>{imageUrl?.trim() || atBuild}</span>}
       </div>
     </fieldset>
   );
