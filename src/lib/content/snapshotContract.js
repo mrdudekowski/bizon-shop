@@ -26,6 +26,11 @@ function optionalRecordArray(value, key, path, requiredStrings) {
     : recordArray(value[key], `${path}.${key}`, requiredStrings);
 }
 
+export function seoProblem(record) {
+  return ["seoTitle", "seoDescription"].find((key) =>
+    record[key] !== undefined && typeof record[key] !== "string");
+}
+
 /** @param {unknown} value @returns {string | null} */
 export function publishedSnapshotProblem(value) {
   if (!isRecord(value) || value.schema !== 1) return "schema";
@@ -80,6 +85,13 @@ export function publishedSnapshotProblem(value) {
       for (const field of ["sortOrder", "articleCount"]) {
         if (!Number.isFinite(category[field])) return `content.tireIqCategories[${index}].${field}`;
       }
+    }
+  }
+
+  for (const group of ["articles", "tireIqCategories"]) {
+    for (const [index, item] of (content[group] ?? []).entries()) {
+      const key = seoProblem(item);
+      if (key) return `content.${group}[${index}].${key}`;
     }
   }
 

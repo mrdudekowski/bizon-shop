@@ -173,6 +173,8 @@ export type CmsArticle = {
   slug: string;
   title: string;
   excerpt: string;
+  seoTitle?: string;
+  seoDescription?: string;
   publishedAt: string;
   /** HTML string or future rich-text JSON — render with LexicalContent on detail pages. */
   content: unknown;
@@ -193,6 +195,8 @@ export type CmsTireIqCategory = {
   id: string;
   name: string;
   slug: string;
+  seoTitle?: string;
+  seoDescription?: string;
   sortOrder: number;
   articleCount: number;
 };

@@ -15,7 +15,8 @@ import type {
   TireModelRouteParam,
   WheelModelRouteParam,
 } from "./types";
-import { fetchPublishedJson, fetchPublishedList, publishedApiEnabled } from "./publishedClient";
+import { fetchPublishedJson, fetchPublishedList, PublishedApiError, publishedApiEnabled } from "./publishedClient";
+import { seoProblem } from "./snapshotContract.js";
 import type {
   CatalogAxle,
 } from "@/lib/selection/options";
@@ -59,6 +60,7 @@ function isShopCategory(value: unknown): boolean {
 
 function isArticle(value: unknown): boolean {
   return hasStrings(value, "slug", "title", "excerpt", "publishedAt")
+    && !seoProblem(value)
     && typeof value.showInMenu === "boolean"
     && typeof value.menuOrder === "number"
     && isRecord(value)
@@ -67,6 +69,7 @@ function isArticle(value: unknown): boolean {
 
 function isTireIqCategory(value: unknown): value is CmsTireIqCategory {
   return hasStrings(value, "id", "name", "slug") && isRecord(value)
+    && !seoProblem(value)
     && typeof value.sortOrder === "number" && typeof value.articleCount === "number";
 }
 
@@ -344,9 +347,16 @@ export async function getTireIqArticlesByCategory(categorySlug: string): Promise
   return fetchPublishedList<CmsArticle>(`/v1/tire-iq/categories/${encodeURIComponent(categorySlug)}`, isArticle);
 }
 
+async function fetchPublishedArticle(path: string): Promise<CmsArticle | null> {
+  const article = await fetchPublishedJson<CmsArticle>(path);
+  if (article !== null && (!isRecord(article) || seoProblem(article))) {
+    throw new PublishedApiError("invalid_payload");
+  }
+  return article;
+}
+
 export async function getTireIqArticleInCategory(categorySlug: string, articleSlug: string): Promise<CmsArticle | null> {
-  if (!publishedApiEnabled()) return null;
-  return fetchPublishedJson<CmsArticle>(`/v1/tire-iq/categories/${encodeURIComponent(categorySlug)}/articles/${encodeURIComponent(articleSlug)}`);
+  return fetchPublishedArticle(`/v1/tire-iq/categories/${encodeURIComponent(categorySlug)}/articles/${encodeURIComponent(articleSlug)}`);
 }
 
 export async function getAllTireIqCategorySlugs(): Promise<string[]> {
@@ -354,10 +364,7 @@ export async function getAllTireIqCategorySlugs(): Promise<string[]> {
 }
 
 export async function getTireIQArticleBySlug(slug: string): Promise<CmsArticle | null> {
-  if (!publishedApiEnabled()) {
-    return null;
-  }
-  return fetchPublishedJson<CmsArticle>(`/v1/articles/${encodeURIComponent(slug)}`);
+  return fetchPublishedArticle(`/v1/articles/${encodeURIComponent(slug)}`);
 }
 
 export async function getAllTireIQSlugs(): Promise<string[]> {

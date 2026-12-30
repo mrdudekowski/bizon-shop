@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isPublishedContentSnapshot, resolvePublishedSnapshotResponse } from "./publishedSnapshot";
+import { publishedSnapshotProblem } from "./snapshotContract.js";
 
 const snapshot = {
   schema: 1 as const,
@@ -54,22 +55,37 @@ describe("published snapshot route resolution", () => {
   });
 
   it("only lists articles in the requested published category and keeps legacy articles accessible", () => {
-    const category = { id: "1", name: "News", slug: "news", articleCount: 1, sortOrder: 0 };
-    const story = { ...snapshot.content.articles[0], categorySlug: "news" };
+    const category = { id: "1", name: "News", slug: "news", articleCount: 1, sortOrder: 0, seoDescription: "Updates" };
+    const story = { ...snapshot.content.articles[0], categorySlug: "news", seoTitle: "Story title" };
     const data = { ...snapshot, content: {
       ...snapshot.content,
       tireIqCategories: [category],
       articles: [story, { ...story, slug: "other", categorySlug: "hidden" }, ...snapshot.content.articles],
     } };
     const root = "/v1/tire-iq/categories";
+    expect(isPublishedContentSnapshot(data)).toBe(true);
     expect(resolvePublishedSnapshotResponse(data, root)).toEqual({ status: 200, body: [category] });
     expect(resolvePublishedSnapshotResponse(data, root + "/news").body).toEqual([story]);
+    expect(resolvePublishedSnapshotResponse(data, root + "/news/articles/story").body).toEqual(story);
+    expect(resolvePublishedSnapshotResponse(data, "/v1/articles/story").body).toEqual(story);
     expect(resolvePublishedSnapshotResponse(data, root + "/hidden").body).toEqual([]);
     expect(resolvePublishedSnapshotResponse(data, root + "/hidden/articles/other").status).toBe(404);
     expect(resolvePublishedSnapshotResponse(data, root + "/news/articles/other").status).toBe(404);
     expect(resolvePublishedSnapshotResponse(snapshot, "/v1/articles/story").status).toBe(200);
     expect(resolvePublishedSnapshotResponse(snapshot, root)).toEqual({ status: 200, body: [] });
     expect(isPublishedContentSnapshot({ ...snapshot, content: { ...snapshot.content, tireIqCategories: [{}] } })).toBe(false);
+  });
+
+  it.each([
+    ["articles", "seoTitle", null],
+    ["articles", "seoDescription", 42],
+    ["tireIqCategories", "seoTitle", []],
+    ["tireIqCategories", "seoDescription", false],
+  ] as const)("pinpoints an invalid %s SEO field %s", (group, field, value) => {
+    const record = group === "articles" ? snapshot.content.articles[0]
+      : { id: "1", name: "News", slug: "news", articleCount: 1, sortOrder: 0 };
+    const content = { ...snapshot.content, [group]: [record, { ...record, [field]: value }] };
+    expect(publishedSnapshotProblem({ ...snapshot, content })).toBe(`content.${group}[1].${field}`);
   });
 
   it("preserves 404 behavior for unpublished or missing records", () => {

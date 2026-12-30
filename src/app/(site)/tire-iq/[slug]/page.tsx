@@ -6,7 +6,7 @@ import { getAllTireIQSlugs, getTireIQArticleBySlug, getTireIqCategories, getTire
 import { loadPublished } from "@/lib/content/loadPublished";
 import { EMPTY_TIRE_IQ_SLUG, tireIqStaticParams } from "@/lib/content/tireIqStaticParams";
 import { resolveTireIqArticleCover } from "@/lib/content/tireIqVisuals";
-import { createPageMetadata, textOrFallback } from "@/lib/seo/metadata";
+import { articleMetadata, categoryMetadata } from "@/lib/seo/tireIq";
 import {
   createArticleStructuredData,
   createBreadcrumbStructuredData,
@@ -31,16 +31,12 @@ export async function generateMetadata({ params }: PageProps) {
   if (slug === EMPTY_TIRE_IQ_SLUG) return {};
   const categorySet = await loadPublished(getTireIqCategories);
   const category = categorySet.kind === "ok" ? categorySet.value.find((item) => item.slug === slug) : undefined;
-  if (category) return createPageMetadata({ title: category.name, description: category.name, path: `/tire-iq/${category.slug}` });
+  if (category) return categoryMetadata(category);
   const loaded = await loadPublished(() => getTireIQArticleBySlug(slug));
   if (loaded.kind === "unavailable") return {};
   const article = loaded.value;
   if (!article) return {};
-  return createPageMetadata({
-    title: textOrFallback(article.title, article.slug),
-    description: textOrFallback(article.excerpt, article.title),
-    path: article.categorySlug ? `/tire-iq/${article.categorySlug}/${article.slug}` : `/tire-iq/${article.slug}`,
-  });
+  return articleMetadata(article);
 }
 
 export default async function TireIQArticlePage({ params }: PageProps) {

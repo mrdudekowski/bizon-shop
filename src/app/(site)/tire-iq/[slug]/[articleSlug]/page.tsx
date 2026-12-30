@@ -5,7 +5,7 @@ import { getTireIqCategories, getTireIqArticlesByCategory, getTireIqArticleInCat
 import { loadPublished } from "@/lib/content/loadPublished";
 import { EMPTY_TIRE_IQ_SLUG, tireIqStaticParams } from "@/lib/content/tireIqStaticParams";
 import { resolveTireIqArticleCover } from "@/lib/content/tireIqVisuals";
-import { createPageMetadata, textOrFallback } from "@/lib/seo/metadata";
+import { articleMetadata } from "@/lib/seo/tireIq";
 import { createArticleStructuredData, createBreadcrumbStructuredData, jsonLdScriptContent, tireIqBreadcrumbs } from "@/lib/seo/structuredData";
 
 type PageProps = { params: Promise<{ slug: string; articleSlug: string }> };
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: PageProps) {
   const loaded = await loadPublished(() => getTireIqArticleInCategory(slug, articleSlug));
   const article = loaded.kind === "ok" ? loaded.value : null;
   if (!article) return {};
-  return createPageMetadata({ title: textOrFallback(article.title, article.slug), description: textOrFallback(article.excerpt, article.title), path: `/tire-iq/${slug}/${article.slug}` });
+  return articleMetadata(article, slug);
 }
 
 export default async function TireIqNestedArticlePage({ params }: PageProps) {
