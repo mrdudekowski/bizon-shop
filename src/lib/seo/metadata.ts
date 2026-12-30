@@ -82,6 +82,7 @@ export function createPageMetadata({
 export function createProductMetadata(product: {
   name: string;
   brand?: string;
+  imageUrl?: string | null;
   descriptionShort?: string;
   seoTitle?: string;
   seoDescription?: string;
@@ -90,6 +91,7 @@ export function createProductMetadata(product: {
   return createPageMetadata({
     title: textOrFallback(product.seoTitle, product.name),
     description: productSearchDescription(product),
+    image: absolutePublicUrl(product.imageUrl),
     path: `/shop/product/${product.slug}`,
   });
 }

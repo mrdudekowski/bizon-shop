@@ -48,6 +48,16 @@ it("keeps the original title and excerpt fallbacks for older articles", () => {
   expect(articleMetadata({ ...article, title: " " }).title).toBe("check | Bizon Tires");
 });
 
+it.each([
+  [{ imageUrl: "/media/cover+new.webp", imageConfigured: true }, "/media/cover%2Bnew.webp"],
+  [{ imageUrl: null, imageConfigured: false }, "/images/tire-iq/production/VIS-21-contact-optimal-web.webp"],
+  [{ imageUrl: null, imageConfigured: true }, "/brand/logo%2Btext.png"],
+] as const)("uses the displayed cover or the site image for both cards with %j", (cover, path) => {
+  const meta = articleMetadata({ ...article, slug: "cold-inflation-pressure-check", ...cover });
+  const url = `https://site.test${path}`;
+  expect(meta).toMatchObject({ openGraph: { images: [{ url }] }, twitter: { images: [url] } });
+});
+
 it("falls back to the category name independently for each search field", () => {
   expect(categoryMetadata({ ...category, seoTitle: " ", seoDescription: "  Обслуживание  " }))
     .toMatchObject({ title: "Уход | Bizon Tires", description: "Обслуживание" });

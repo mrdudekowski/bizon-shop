@@ -12,7 +12,7 @@ import {
   getTireTypeBySlug,
   getTireVariantsByModelId,
 } from "@/lib/content";
-import { createPageMetadata, textOrFallback } from "@/lib/seo/metadata";
+import { absolutePublicUrl, createPageMetadata, textOrFallback } from "@/lib/seo/metadata";
 import { createBreadcrumbStructuredData, createProductStructuredData, jsonLdScriptContent, singleVariantOffer } from "@/lib/seo/structuredData";
 import { loadPublished } from "@/lib/content/loadPublished";
 import { tireModelAliasTarget } from "@/lib/models/aliasTarget";
@@ -104,6 +104,7 @@ export async function generateMetadata({ params }: PageProps) {
   return createPageMetadata({
     title,
     description: textOrFallback(model.seoDescription, textOrFallback(model.descriptionShort, model.name)),
+    image: absolutePublicUrl(model.imageUrl),
     path: catalogModel?.href ?? requestedPath,
   });
 }

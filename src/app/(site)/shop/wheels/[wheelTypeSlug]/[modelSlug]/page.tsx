@@ -5,7 +5,7 @@ import {
   getWheelTypeBySlug,
   getWheelVariantsByModelId,
 } from "@/lib/content";
-import { createPageMetadata, textOrFallback } from "@/lib/seo/metadata";
+import { absolutePublicUrl, createPageMetadata, textOrFallback } from "@/lib/seo/metadata";
 import {
   createBreadcrumbStructuredData,
   createProductStructuredData,
@@ -39,6 +39,7 @@ export async function generateMetadata({ params }: PageProps) {
   return createPageMetadata({
     title: textOrFallback(model.seoTitle, model.name),
     description: textOrFallback(model.seoDescription, textOrFallback(model.descriptionShort, model.name)),
+    image: absolutePublicUrl(model.imageUrl),
     path: `/shop/wheels/${model.wheelTypeSlug}/${model.slug}`,
   });
 }
