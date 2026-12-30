@@ -19,6 +19,8 @@ type ArticleRow = {
   taxonomy?: string[];
   category_slug?: string | null;
   category_name?: string | null;
+  seo_seo_title?: string | null;
+  seo_seo_description?: string | null;
 };
 
 export type CmsArticle = {
@@ -38,6 +40,8 @@ export type CmsArticle = {
   taxonomy: string[];
   categorySlug?: string;
   categoryName?: string;
+  seoTitle?: string;
+  seoDescription?: string;
 };
 
 export type CmsTireIqCategory = {
@@ -46,7 +50,18 @@ export type CmsTireIqCategory = {
   slug: string;
   sortOrder: number;
   articleCount: number;
+  seoTitle?: string;
+  seoDescription?: string;
 };
+
+export function publishedSeo(row: { seo_seo_title?: unknown; seo_seo_description?: unknown }) {
+  const title = typeof row.seo_seo_title === "string" ? row.seo_seo_title.trim() : "";
+  const description = typeof row.seo_seo_description === "string" ? row.seo_seo_description.trim() : "";
+  return {
+    ...(title ? { seoTitle: title } : {}),
+    ...(description ? { seoDescription: description } : {}),
+  };
+}
 
 export function mapArticle(row: ArticleRow): CmsArticle {
   return {
@@ -66,5 +81,6 @@ export function mapArticle(row: ArticleRow): CmsArticle {
     taxonomy: row.taxonomy ?? [],
     ...(row.category_slug ? { categorySlug: row.category_slug } : {}),
     ...(row.category_name ? { categoryName: row.category_name } : {}),
+    ...publishedSeo(row),
   };
 }

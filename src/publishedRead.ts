@@ -1,6 +1,6 @@
 import { isPageFormKey, loadPageForm } from "./content/pageForm";
 import { readSiteProfile } from "./content/siteProfile";
-import { mapArticle, type CmsArticle, type CmsTireIqCategory } from "./mapArticle";
+import { mapArticle, publishedSeo, type CmsArticle, type CmsTireIqCategory } from "./mapArticle";
 import { articleBodyMediaIds, normalizeArticleBody } from "./articleBody";
 import { mapHomePatch, mapShopHomePatch, mapStubPatch, publishedShopCampaignFrames, type HomePatch, type ShopHomePatch, type StubPatch, type VideoBackground } from "./mapPage";
 import {
@@ -555,6 +555,7 @@ export async function readArticles(db: ReadDatabase): Promise<CmsArticle[]> {
 export async function readTireIqCategories(db: ReadDatabase): Promise<CmsTireIqCategory[]> {
   const rows = await db.query(`
     SELECT categories.id, categories.name, categories.slug, categories.sort_order,
+      categories.seo_seo_title, categories.seo_seo_description,
       COUNT(articles.id)::int AS article_count
     FROM tire_iq_categories categories
     LEFT JOIN tire_iq_articles articles
@@ -569,6 +570,7 @@ export async function readTireIqCategories(db: ReadDatabase): Promise<CmsTireIqC
     slug: String(row.slug ?? ""),
     sortOrder: Number(row.sort_order ?? 0),
     articleCount: Number(row.article_count ?? 0),
+    ...publishedSeo(row),
   }));
 }
 

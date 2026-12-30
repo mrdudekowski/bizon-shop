@@ -5,6 +5,7 @@ import {
   readHomePatch,
   readShopHomePatch,
   readShopProductBySlug,
+  readTireIqCategories,
   readTireModel,
   readTireModelsByType,
   readTireTypes,
@@ -318,6 +319,22 @@ describe("published content readers", () => {
     expect(missing.calls[0].sql).toContain("status = 'published'");
     expect(missing.calls[0].sql).toContain("taxonomy.parent_id = tire_iq_articles.id");
     expect(missing.calls[0].sql).toContain('ORDER BY taxonomy."order"');
+  });
+
+  it("selects published Tire IQ category SEO and omits empty fields even without articles", async () => {
+    const { db, calls } = createRecordingDb(() => [{
+      id: 4, name: "Грузы", slug: "trucks", sort_order: 1, article_count: 0,
+      seo_seo_title: null, seo_seo_description: " Шины для перевозок ",
+    }]);
+
+    await expect(readTireIqCategories(db)).resolves.toEqual([{
+      id: "4", name: "Грузы", slug: "trucks", sortOrder: 1, articleCount: 0,
+      seoDescription: "Шины для перевозок",
+    }]);
+    expect(calls[0].sql).toContain("categories.seo_seo_title");
+    expect(calls[0].sql).toContain("categories.seo_seo_description");
+    expect(calls[0].sql).toContain("categories.status = 'published'");
+    expect(calls[0].sql).not.toContain("cms_drafts");
   });
 
   it("reads a published wheel model gallery and drops data urls", async () => {

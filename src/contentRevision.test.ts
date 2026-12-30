@@ -77,6 +77,40 @@ describe("readPublishedContentSnapshot", () => {
     expect((await readPublishedContentSnapshot(database)).revision).not.toBe(before.revision);
   });
 
+  it.each([
+    ["articles", "seo_seo_title", "seoTitle"],
+    ["articles", "seo_seo_description", "seoDescription"],
+    ["tireIqCategories", "seo_seo_title", "seoTitle"],
+    ["tireIqCategories", "seo_seo_description", "seoDescription"],
+  ])("changes the revision when only %s.%s changes", async (collection, column, field) => {
+    const article = {
+      id: 1, slug: "care", title: "Уход", excerpt: "Кратко", content: "Текст",
+      published_at: null, image_url: null, featured_image_configured: false,
+      show_in_menu: true, menu_order: 1,
+    };
+    const category = { id: 2, name: "Шины", slug: "tires", sort_order: 1, article_count: 0 };
+    let seo = "Первая редакция";
+    const database: ReadDatabase = {
+      query: async (sql) => {
+        if (/FROM\s+tire_iq_articles\b/.test(sql)) {
+          return [collection === "articles" ? { ...article, [column]: seo } : article];
+        }
+        if (sql.includes("FROM tire_iq_categories categories")) {
+          return [collection === "tireIqCategories" ? { ...category, [column]: seo } : category];
+        }
+        return [];
+      },
+      withReadSnapshot: (run) => run(database),
+    };
+
+    const before = await readPublishedContentSnapshot(database);
+    expect(before.content).toMatchObject({ [collection]: [{ [field]: seo }] });
+    seo = "Новая редакция";
+    const after = await readPublishedContentSnapshot(database);
+    expect(after.content).toMatchObject({ [collection]: [{ [field]: seo }] });
+    expect(after.revision).not.toBe(before.revision);
+  });
+
   it("requires repeatable-read support", async () => {
     await expect(readPublishedContentSnapshot({ query: async () => [] }))
       .rejects.toThrow("A repeatable-read database snapshot is required");

@@ -33,6 +33,25 @@ describe("mapArticle", () => {
     });
   });
 
+  it("trims published SEO fields and omits blank values without changing the article title", () => {
+    const article = mapArticle({
+      title: "Уход за шинами",
+      slug: "care",
+      excerpt: "Кратко",
+      content: "Текст",
+      published_at: null,
+      image_url: null,
+      featured_image_configured: false,
+      show_in_menu: true,
+      menu_order: 1,
+      seo_seo_title: " Как ухаживать за шинами ",
+      seo_seo_description: "  ",
+    });
+
+    expect(article).toMatchObject({ title: "Уход за шинами", seoTitle: "Как ухаживать за шинами" });
+    expect(article).not.toHaveProperty("seoDescription");
+  });
+
   it("uses an empty publication date and drops data image urls", () => {
     expect(
       mapArticle({
