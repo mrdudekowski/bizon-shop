@@ -1,0 +1,134 @@
+.page {
+  container-type: inline-size;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+
+.page > *,
+.page :is(div, dl, ul, li, label, button, span, h3, p) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.header,
+.switcher,
+.pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.header p {
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+
+.header button {
+  margin-left: auto;
+  font-size: 14px;
+}
+
+.switcher button {
+  flex: 1 1 auto;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+
+.counts,
+.filters,
+.list,
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  gap: 12px;
+}
+
+.counts,
+.row {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.counts {
+  grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr));
+  margin: 0;
+}
+
+.counts > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+.counts dt,
+.caption {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.counts dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.filters input,
+.filters select {
+  font-size: 16px;
+}
+
+.row {
+  align-items: start;
+  font-size: 14px;
+}
+
+.row a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--control);
+  text-underline-offset: 3px;
+}
+
+.row a:hover {
+  color: var(--mint-ink);
+  text-decoration-thickness: 2px;
+}
+
+.warning {
+  display: block;
+  margin-top: 4px;
+  color: var(--action-hover);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pagination { justify-content: center; }
+
+@container (min-width: 460px) {
+  .switcher button { flex: none; padding-inline: 16px; }
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container (min-width: 740px) {
+  .counts { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .list { gap: 6px; }
+  .row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.5fr);
+    gap: 18px;
+    padding-block: 10px;
+  }
+}
+
+@container (min-width: 920px) {
+  .filters { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1.15fr); }
+}

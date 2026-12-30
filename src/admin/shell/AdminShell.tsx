@@ -49,6 +49,7 @@ const ADMIN_SCREEN_ROUTES = [
   "/pages/editor?key=about",
   "/materials/",
   "/materials/editor/?id=1",
+  "/seo",
   "/media",
   "/publications",
   "/publications/editor?id=1",
@@ -437,11 +438,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   const role = session.role;
   const capabilities = session.capabilities ?? [];
-  const canEditPages = role === "admin" || (role === "editor" && capabilities.includes("edit_site_pages"));
+  const canEditPages = canEditorPerform(session, "edit_site_pages");
+  const canEditCatalog = canEditorPerform(session, "edit_catalog");
   const canViewRequests = canEditorPerform(session, "view_requests");
   const items = [
-    ...(canEditorPerform(session, "edit_catalog") ? CATALOG_NAV : []),
+    ...(canEditCatalog ? CATALOG_NAV : []),
     ...(canEditPages ? CONTENT_NAV : []),
+    ...(canEditPages || canEditCatalog ? [{ href: "/seo", label: "SEO", icon: "list" as const }] : []),
     ...(canViewRequests ? [{ href: "/requests", label: "Заявки", icon: "requests" as const }] : []),
     ...(role === "admin"
       ? [
@@ -453,11 +456,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
   ];
   const home = role === "sales_manager" ? "/requests/" : "/";
   const canOpen = items.some(({ href }) => isNavCurrent(pathname, href))
-    || (pathname.startsWith("/tires/directions") && canEditorPerform(session, "edit_catalog"));
+    || (pathname.startsWith("/tires/directions") && canEditCatalog);
   const { primary, more } = splitNav(items);
   const navGroups = [
     { label: "Каталог", items: items.filter((item) => ["/", "/wheels", "/shop"].includes(item.href)) },
-    { label: "Контент", items: items.filter((item) => ["/pages", "/materials/", "/media"].includes(item.href)) },
+    { label: "Контент", items: items.filter((item) => ["/pages", "/materials/", "/seo", "/media"].includes(item.href)) },
     { label: "Работа", items: items.filter((item) => ["/requests", "/publications"].includes(item.href)) },
     { label: "Система", items: items.filter((item) => item.href === "/users") },
   ].filter((group) => group.items.length > 0);
