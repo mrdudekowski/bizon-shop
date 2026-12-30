@@ -37,7 +37,7 @@ describe("homologation page", () => {
   });
 
   it("uses the homologation canonical path", async () => {
-    expect(generateMetadata()).toMatchObject({
+    expect(await generateMetadata()).toMatchObject({
       title: "Омологация",
       description: "Адаптация под конкретные требования заказчика",
       path: "/homologation",

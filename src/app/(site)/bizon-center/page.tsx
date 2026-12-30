@@ -2,13 +2,18 @@ import { ServicePage } from "@/components/content/ServicePage";
 import { ROUTES } from "@/constants/navigation";
 import { getPublishedStubOverlay } from "@/lib/content/getPageContent";
 import { getPageRegistryEntry } from "@/lib/content/pages/registry";
-import { createPageMetadata } from "@/lib/seo/metadata";
+import { createPageMetadata, textOrFallback } from "@/lib/seo/metadata";
 
 const PAGE_KEY = "bizon-center" as const;
 
 export async function generateMetadata() {
   const entry = getPageRegistryEntry(PAGE_KEY);
-  return createPageMetadata({ title: entry.title, description: entry.description ?? entry.title, path: ROUTES.bizonCenter });
+  const page = await getPublishedStubOverlay(PAGE_KEY);
+  return createPageMetadata({
+    title: textOrFallback(page?.seoTitle, entry.title),
+    description: textOrFallback(page?.seoDescription, entry.description ?? entry.title),
+    path: ROUTES.bizonCenter,
+  });
 }
 
 export default async function BizonCenterPage() {

@@ -9,11 +9,17 @@ const PAGE_KEY = "branding" as const;
 const APPROVED_TAGLINE = "Адаптация под конкретные требования заказчика";
 const LEGACY_BRANDING_COPY = /брендирован/i;
 
-export function generateMetadata() {
+function homologationCopy(text: string | undefined, fallback: string): string {
+  const value = text?.trim();
+  return value && !LEGACY_BRANDING_COPY.test(value) ? value : fallback;
+}
+
+export async function generateMetadata() {
   const entry = getPageRegistryEntry(PAGE_KEY);
+  const page = await getPublishedStubOverlay(PAGE_KEY);
   return createPageMetadata({
-    title: entry.title,
-    description: APPROVED_TAGLINE,
+    title: homologationCopy(page?.seoTitle, entry.title),
+    description: homologationCopy(page?.seoDescription, APPROVED_TAGLINE),
     path: ROUTES.homologation,
   });
 }
@@ -21,12 +27,9 @@ export function generateMetadata() {
 export default async function HomologationPage() {
   const entry = getPageRegistryEntry(PAGE_KEY);
   const page = await getPublishedStubOverlay(PAGE_KEY);
-  const cmsTitle = page?.hero.title?.trim();
-  const title = cmsTitle && !LEGACY_BRANDING_COPY.test(cmsTitle) ? cmsTitle : entry.title;
-  const cmsLead = page?.hero.lead?.trim();
-  const description = cmsLead && !LEGACY_BRANDING_COPY.test(cmsLead) ? cmsLead : APPROVED_TAGLINE;
-  const cmsBadge = page?.notice?.body?.trim();
-  const badge = cmsBadge && !LEGACY_BRANDING_COPY.test(cmsBadge) ? cmsBadge : "coming soon";
+  const title = homologationCopy(page?.hero.title, entry.title);
+  const description = homologationCopy(page?.hero.lead, APPROVED_TAGLINE);
+  const badge = homologationCopy(page?.notice?.body, "coming soon");
   const media = page?.hero.imageUrl
     ? { src: page.hero.imageUrl, alt: page.hero.imageAlt ?? "" }
     : undefined;
