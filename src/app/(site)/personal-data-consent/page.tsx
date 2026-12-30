@@ -1,12 +1,22 @@
 import type { Metadata } from "next";
 import { ServicePage } from "@/components/content/ServicePage";
 import { ROUTES } from "@/constants/navigation";
+import { createPageMetadata } from "@/lib/seo/metadata";
 import styles from "./consent.module.css";
 
-export const metadata: Metadata = {
-  title: "Согласие на обработку персональных данных | BIZON",
+const pageTitle = "Согласие на обработку персональных данных";
+const title = `${pageTitle} | BIZON`;
+const consent = createPageMetadata({
+  title: pageTitle,
   description: "Условия согласия на обработку персональных данных пользователей сайта BIZON.",
-  alternates: { canonical: ROUTES.personalDataConsent },
+  path: ROUTES.personalDataConsent,
+});
+
+export const metadata: Metadata = {
+  ...consent,
+  title,
+  openGraph: { ...consent.openGraph, title },
+  twitter: { ...consent.twitter, title },
 };
 
 type ConsentSection = {

@@ -76,3 +76,19 @@ it("propagates a missing required homepage", async () => {
   vi.mocked(fetch).mockResolvedValue(Response.json({ code: "not_found" }, { status: 404 }));
   await expect(home()).rejects.toMatchObject({ kind: "not_found" });
 });
+
+it("uses the consent page's own canonical, title and description for social previews", async () => {
+  vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://site.test/");
+  const { metadata } = await import("@/app/(site)/personal-data-consent/page");
+  const title = "Согласие на обработку персональных данных | BIZON";
+  const description = "Условия согласия на обработку персональных данных пользователей сайта BIZON.";
+  const canonical = "https://site.test/personal-data-consent/";
+
+  expect(metadata).toMatchObject({
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: { title, description, url: canonical },
+    twitter: { title, description },
+  });
+});
