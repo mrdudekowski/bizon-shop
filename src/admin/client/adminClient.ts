@@ -4,6 +4,7 @@ import type {
   ArticleDraft,
   SeoValues,
   SeoRow,
+  SeoBuildResult,
   TireIqCategoryDraft,
   ChangeSet,
   ChangeSetStatus,
@@ -40,6 +41,7 @@ export type AdminClient = {
   logout(): Promise<void>;
   getSession(): Promise<AdminSession>;
   getSeoOverview(): Promise<SeoRow[]>;
+  getSeoBuildReport(): Promise<SeoBuildResult>;
   listTireDirections(): Promise<TireDirection[]>;
   createTireDirection(input: { name: string }): Promise<EntityRecord<TireDirectionDraft>>;
   getTireDirection(id: string): Promise<EntityRecord<TireDirectionDraft>>;

@@ -41,6 +41,32 @@ function asStubPage(draft: PageDraft): StubPageDraft {
 }
 
 describe("SEO overview", () => {
+  it("reports a missing local export only to admins", async () => {
+    await expect(createLocalAdminClient(memory()).getSeoBuildReport()).resolves.toEqual({ status: "unavailable" });
+    const storage = memory(JSON.stringify({ session: { login: "editor", role: "editor", capabilities: ["edit_site_pages"] } }));
+    await expect(createLocalAdminClient(storage).getSeoBuildReport()).rejects.toMatchObject({ code: "forbidden" });
+  });
+
+  it("reads the build report from the authenticated admin API without a public snapshot fallback", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ADMIN_API_URL", "https://admin.example.test");
+    vi.stubEnv("NEXT_PUBLIC_CONTENT_SNAPSHOT_URL", "https://site.example.test/snapshot.json");
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ ok: true, result: { status: "mismatch" } }))
+      .mockRejectedValue(new TypeError("offline"));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const client = browserAdminClient();
+      await expect(client.getSeoBuildReport()).resolves.toEqual({ status: "mismatch" });
+      expect(fetchMock).toHaveBeenCalledWith("https://admin.example.test/v1/admin", expect.objectContaining({
+        method: "POST", credentials: "include", body: JSON.stringify({ method: "getSeoBuildReport", args: [] }),
+      }));
+      await expect(client.getSeoBuildReport()).rejects.toMatchObject({ code: "network" });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it.each(["viewer", "sales_manager"])("refuses saved drafts for %s", async (role) => {
     const storage = memory(JSON.stringify({ session: { login: role, role, capabilities: ["edit_site_pages"] } }));
     await expect(createLocalAdminClient(storage).getSeoOverview()).rejects.toMatchObject({ code: "forbidden" });

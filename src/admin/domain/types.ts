@@ -118,6 +118,25 @@ export type DocumentStatus = "draft" | "on_site" | "hidden";
 export type SeoCollection = "pages" | "materials" | "tire-iq-categories" | "tire-directions"
   | "tire-models" | "wheel-types" | "wheel-models" | "shop-categories" | "shop-products";
 
+export type SeoReport = {
+  schema: 1;
+  revision: string;
+  builtAt: string;
+  confirmedByApi: boolean;
+  rows: Array<{
+    path: string;
+    title: string;
+    description: string;
+    canonical: string;
+    robots: string;
+    ogImage: string | null;
+  }>;
+};
+
+export type SeoBuildResult =
+  | { status: "matches"; report: SeoReport }
+  | { status: "mismatch" | "unavailable" };
+
 export type SeoRow = {
   collection: SeoCollection;
   id: string;

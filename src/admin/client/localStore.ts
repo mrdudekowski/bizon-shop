@@ -936,6 +936,11 @@ export function createLocalAdminClient(storage: AdminStorage): AdminClient {
       return localSeoOverview(load());
     },
 
+    async getSeoBuildReport() {
+      if (actorSession(load()).role !== "admin") throw new AdminClientError("forbidden");
+      return { status: "unavailable" };
+    },
+
     async login() {
       throw new AdminClientError("unauthorized");
     },

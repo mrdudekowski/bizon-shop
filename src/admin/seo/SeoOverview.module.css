@@ -29,6 +29,31 @@
   font-size: 14px;
 }
 
+.tabs[role="tablist"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+  max-width: 100%;
+}
+
+.tabs[role="tablist"] button {
+  padding-inline: 4px;
+  font-size: 14px;
+}
+
+.panel:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
+  gap: 16px;
+}
+
+.row :is(p, .warning) + .caption {
+  display: block;
+  margin-top: 8px;
+}
+
 .switcher button {
   flex: 1 1 auto;
   padding: 6px 10px;
@@ -115,6 +140,7 @@
 .pagination { justify-content: center; }
 
 @container (min-width: 460px) {
+  .tabs[role="tablist"] { grid-template-columns: repeat(2, minmax(0, 150px)); }
   .switcher button { flex: none; padding-inline: 16px; }
   .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

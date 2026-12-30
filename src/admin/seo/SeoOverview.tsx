@@ -5,10 +5,10 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AdminClientError } from "@/admin/client/errors";
 import { browserAdminClient } from "@/admin/client/localStore";
 import { canEditorPerform } from "@/admin/domain/editorPermissions";
-import type { DocumentStatus, SeoCollection, SeoRow } from "@/admin/domain/types";
+import type { DocumentStatus, SeoBuildResult, SeoCollection, SeoReport, SeoRow } from "@/admin/domain/types";
 import { AdminLoading } from "@/admin/ui/AdminLoading";
 import { SectionAccessNotice } from "@/admin/ui/SectionAccessNotice";
-import { diagnose, editHref, normalize, type Version } from "./diagnostics";
+import { diagnose, duplicateIndexes, editHref, normalize, type Version } from "./diagnostics";
 import styles from "./SeoOverview.module.css";
 
 const sections: Record<SeoCollection, string> = {
@@ -62,18 +62,121 @@ export function SeoOverview() {
   if (state.status === "forbidden") return <SectionAccessNotice title="SEO" icon="list" />;
   return (
     <main className={styles.page}>
-      <header className={styles.header}>
-        <h1>SEO</h1>
-        {state.status === "ready" && state.admin && <p>Данные сборки недоступны</p>}
-      </header>
+      <h1>SEO</h1>
       {state.status === "loading" && <AdminLoading label="Загружаем данные SEO…" />}
       {state.status === "error" && <div className={styles.header}>
         <p role="alert">Не удалось загрузить данные SEO.</p>
         <button type="button" onClick={() => { setState({ status: "loading" }); setAttempt(n => n + 1); }}>Повторить</button>
       </div>}
-      {state.status === "ready" && <Documents rows={state.rows} />}
+      {state.status === "ready" && (state.admin ? <SeoTabs rows={state.rows} /> : <Documents rows={state.rows} />)}
     </main>
   );
+}
+
+function SeoTabs({ rows }: { rows: SeoRow[] }) {
+  const prefix = useId();
+  const [active, setActive] = useState(0);
+  return <>
+    <nav className={`blockNav ${styles.tabs}`} role="tablist" aria-label="Источник данных SEO">
+      {["Данные CMS", "HTML сборки"].map((label, index) =>
+        <button key={label} type="button" role="tab" id={`${prefix}-tab-${index}`} aria-controls={`${prefix}-panel-${index}`}
+          aria-selected={active === index} tabIndex={active === index ? 0 : -1} onClick={() => setActive(index)}
+          onKeyDown={event => {
+            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+            event.preventDefault();
+            const next = event.key === "Home" ? 0 : event.key === "End" ? 1 : 1 - index;
+            document.getElementById(`${prefix}-tab-${next}`)?.focus();
+            setActive(next);
+          }}>{label}</button>)}
+    </nav>
+    <div className={styles.panel} role="tabpanel" tabIndex={0} id={`${prefix}-panel-0`} aria-labelledby={`${prefix}-tab-0`} hidden={active !== 0}>
+      <Documents rows={rows} />
+    </div>
+    <div className={styles.panel} role="tabpanel" tabIndex={0} id={`${prefix}-panel-1`} aria-labelledby={`${prefix}-tab-1`} hidden={active !== 1}>
+      {active === 1 && <BuildReport />}
+    </div>
+  </>;
+}
+
+function BuildReport() {
+  const [result, setResult] = useState<SeoBuildResult | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const data = await browserAdminClient().getSeoBuildReport();
+        if (active) setResult(data);
+      } catch {
+        if (active) setResult({ status: "unavailable" });
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, [attempt]);
+
+  return <>
+    <div className={styles.header}>
+      <h2>Метаданные страниц</h2>
+      <button type="button" disabled={!result} onClick={() => {
+        setResult(null);
+        setAttempt(n => n + 1);
+      }}>Обновить</button>
+    </div>
+    {!result && <AdminLoading label="Загружаем отчёт сборки…" />}
+    {result?.status === "unavailable" && <p role="status">Данные сборки недоступны</p>}
+    {result?.status === "mismatch" && <p role="status">Отчёт и сайт относятся к разным сборкам.</p>}
+    {result?.status === "matches" && <BuildRows report={result.report} />}
+  </>;
+}
+
+function BuildRows({ report }: { report: SeoReport }) {
+  const { rows, builtAt, revision, confirmedByApi } = report;
+  const [page, setPage] = useState(1);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const titles = useMemo(() => duplicateIndexes(rows.map(row => row.title)), [rows]);
+  const descriptions = useMemo(() => duplicateIndexes(rows.map(row => row.description)), [rows]);
+  const start = (page - 1) * pageSize;
+  return <>
+    <div className={styles.header}>
+      <p>Сборка от <time dateTime={builtAt}>{new Date(builtAt).toLocaleString("ru-RU")}</time></p>
+      <p title={revision}>Ревизия {revision.replace(/^sha256:/, "").slice(0, 12)}</p>
+      {confirmedByApi ? <p>Снимок получен из API</p> : <span className={styles.warning}>Использован прошлый снимок</span>}
+    </div>
+    <div className={styles.header}>
+      <h2 ref={heading} tabIndex={-1}>Страницы</h2>
+      <p role="status">Всего {rows.length} · Дубли полей {titles.size + descriptions.size}</p>
+    </div>
+    <ul className={styles.list}>
+      {rows.slice(start, start + pageSize).map((row, index) =>
+        <li key={row.path} className={styles.row}>
+          <div>
+            <span className={styles.caption}>URL</span>
+            <h3><a href={row.canonical} target="_blank" rel="noopener noreferrer">{row.path}</a></h3>
+            <span className={styles.caption}>Canonical</span>
+            <p>{row.canonical}</p>
+          </div>
+          <div>
+            <span className={styles.caption}>Заголовок</span>
+            <p>{row.title}</p>
+            {titles.has(start + index) && <span className={styles.warning}>Дубль заголовка</span>}
+            <span className={styles.caption}>Robots</span>
+            <p>{row.robots || "Не указан"}</p>
+          </div>
+          <div>
+            <span className={styles.caption}>Описание</span>
+            <p>{row.description}</p>
+            {descriptions.has(start + index) && <span className={styles.warning}>Дубль описания</span>}
+            <span className={styles.caption}>Изображение для соцсетей</span>
+            <p>{row.ogImage ?? "Не указано"}</p>
+          </div>
+        </li>)}
+    </ul>
+    <Pagination page={page} pages={Math.ceil(rows.length / pageSize)} onChange={next => {
+      setPage(next);
+      heading.current?.focus();
+    }} />
+  </>;
 }
 
 function matchesProblem(item: Item, problem: string) {
@@ -167,12 +270,17 @@ function Documents({ rows }: { rows: SeoRow[] }) {
       <ul className={styles.list}>
         {visible.map(item => <DocumentRow key={`${item.row.collection}:${item.row.id}`} item={item} />)}
       </ul>}
-    {pages > 1 && <nav className={styles.pagination} aria-label="Страницы результатов">
-      <button type="button" disabled={page <= 1} onClick={() => changePage(page - 1)}>Назад</button>
-      <span>{page} из {pages}</span>
-      <button type="button" disabled={page >= pages} onClick={() => changePage(page + 1)}>Далее</button>
-    </nav>}
+    <Pagination page={page} pages={pages} onChange={changePage} />
   </>;
+}
+
+function Pagination({ page, pages, onChange }: { page: number; pages: number; onChange: (page: number) => void }) {
+  if (pages <= 1) return null;
+  return <nav className={styles.pagination} aria-label="Страницы результатов">
+    <button type="button" disabled={page <= 1} onClick={() => onChange(page - 1)}>Назад</button>
+    <span>{page} из {pages}</span>
+    <button type="button" disabled={page >= pages} onClick={() => onChange(page + 1)}>Далее</button>
+  </nav>;
 }
 
 function DocumentRow({ item }: { item: Item }) {

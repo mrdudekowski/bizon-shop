@@ -2,18 +2,27 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AdminClientError } from "@/admin/client/errors";
-import type { AdminSession, SeoCollection, SeoRow } from "@/admin/domain/types";
+import type { AdminSession, SeoCollection, SeoReport, SeoRow } from "@/admin/domain/types";
 import { AdminShell } from "@/admin/shell/AdminShell";
 import { SeoOverview } from "./SeoOverview";
 
 const client = vi.hoisted(() => ({
-  getSession: vi.fn(), getSeoOverview: vi.fn(), login: vi.fn(), logout: vi.fn(),
+  getSession: vi.fn(), getSeoOverview: vi.fn(), getSeoBuildReport: vi.fn(), login: vi.fn(), logout: vi.fn(),
+  retrySiteDeploy: vi.fn(),
   countNewRequests: vi.fn(), storageNotice: vi.fn(),
 }));
 vi.mock("@/admin/client/localStore", () => ({ browserAdminClient: () => client }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/seo/", useRouter: () => ({}) }));
 const admin: AdminSession = { role: "admin", login: "admin", capabilities: [] };
 const editor: AdminSession = { role: "editor", login: "editor", capabilities: [] };
+const report: SeoReport = {
+  schema: 1, revision: `sha256:${"a".repeat(64)}`, builtAt: "2026-12-29T10:00:00Z", confirmedByApi: true,
+  rows: [
+    { path: "/", title: "Шины", description: "Наш каталог", canonical: "https://site.test/", robots: "", ogImage: null },
+    { path: "/tires/", title: "Шины | Bizon Tires", description: "НАШ  КАТАЛОГ", canonical: "https://site.test/tires/",
+      robots: "index,follow", ogImage: "https://site.test/logo.png" },
+  ],
+};
 
 function row(collection: SeoCollection, id: string, name: string, title = ""): SeoRow {
   const saved = { seoTitle: title, seoDescription: "" };
@@ -47,7 +56,100 @@ it("links all nine collections to the selected editor and distinguishes automati
   await screen.findByRole("link", { name: "Статья" });
   for (const [, , name, href] of routes) expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(href);
   expect(screen.getAllByText("Автоматически")).toHaveLength(18);
-  expect(screen.getByText("Данные сборки недоступны")).toBeTruthy();
+  expect(screen.getByRole("tab", { name: "Данные CMS", selected: true })).toBeTruthy();
+  expect(client.getSeoBuildReport).not.toHaveBeenCalled();
+});
+
+it("loads verified HTML only on demand and compares final values without CMS formatting or inferred editor links", async () => {
+  client.getSeoOverview.mockResolvedValue([row("pages", "home", "Главная", "Шины")]);
+  client.getSeoBuildReport.mockResolvedValueOnce({ status: "matches", report })
+    .mockResolvedValueOnce({ status: "matches", report: { ...report, confirmedByApi: false } });
+  render(<SeoOverview />);
+  const cms = await screen.findByRole("tab", { name: "Данные CMS", selected: true });
+  expect(client.getSeoBuildReport).not.toHaveBeenCalled();
+  fireEvent.keyDown(cms, { key: "ArrowRight" });
+  expect(document.activeElement).toBe(screen.getByRole("tab", { name: "HTML сборки", selected: true }));
+  const panel = within(screen.getByRole("tabpanel", { name: "HTML сборки" }));
+  await panel.findByRole("link", { name: "/tires/" });
+  expect(panel.getAllByRole("link").map(link => link.getAttribute("href"))).toEqual(report.rows.map(item => item.canonical));
+  expect(screen.queryByRole("link", { name: "Главная" })).toBeNull();
+  expect(panel.getByText(/aaaaaaaaaaaa/).textContent).not.toContain(report.revision);
+  expect(panel.getByText(new Date(report.builtAt).toLocaleString("ru-RU")).getAttribute("datetime")).toBe(report.builtAt);
+  for (const item of report.rows) {
+    expect(panel.getByText(item.canonical)).toBeTruthy();
+    expect(panel.getByText(item.title)).toBeTruthy();
+  }
+  expect(panel.getByText("Наш каталог")).toBeTruthy();
+  expect(panel.getByText("https://site.test/logo.png")).toBeTruthy();
+  expect(panel.getByText("index,follow")).toBeTruthy();
+  expect(panel.getAllByText("Дубль описания")).toHaveLength(2);
+  expect(panel.queryByText("Дубль заголовка")).toBeNull();
+  expect(panel.queryByText("Использован прошлый снимок")).toBeNull();
+  expect(client.getSeoBuildReport).toHaveBeenCalledOnce();
+  fireEvent.click(panel.getByRole("button", { name: "Обновить" }));
+  expect(await panel.findByText("Использован прошлый снимок")).toBeTruthy();
+  expect(client.getSeoBuildReport).toHaveBeenCalledTimes(2);
+  expect(client.getSeoOverview).toHaveBeenCalledOnce();
+});
+
+it("marks a duplicate HTML title on both pages of a longer report", async () => {
+  const rows = Array.from({ length: 26 }, (_, i) => ({
+    ...report.rows[0], path: `/${i}/`, canonical: `https://site.test/${i}/`,
+    title: i === 25 ? "ШИНЫ 0" : `Шины ${i}`, description: `Описание ${i}`,
+  }));
+  client.getSeoOverview.mockResolvedValue([]);
+  client.getSeoBuildReport.mockResolvedValue({ status: "matches", report: { ...report, rows } });
+  render(<SeoOverview />);
+  fireEvent.click(await screen.findByRole("tab", { name: "HTML сборки" }));
+  await screen.findByRole("link", { name: "/0/" });
+  expect(screen.getAllByText("Дубль заголовка")).toHaveLength(1);
+  expect(screen.queryByRole("link", { name: "/25/" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Далее" }));
+  expect(screen.getByRole("link", { name: "/25/" })).toBeTruthy();
+  expect(screen.getByText("Дубль заголовка")).toBeTruthy();
+  expect(client.getSeoBuildReport).toHaveBeenCalledOnce();
+});
+
+it("removes stale HTML on mismatch and leaves shell deployment status and CMS editing intact on failure", async () => {
+  client.getSeoOverview.mockResolvedValue([row("pages", "home", "Главная")]);
+  client.getSeoBuildReport.mockResolvedValueOnce({ status: "matches", report })
+    .mockResolvedValueOnce({ status: "mismatch" }).mockRejectedValueOnce(new AdminClientError("network"));
+  render(<AdminShell><SeoOverview /></AdminShell>);
+  const html = await screen.findByRole("tab", { name: "HTML сборки" });
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "глав" } });
+  fireEvent(window, new CustomEvent("bizon-site-deploy-status", { detail: { status: "failed" } }));
+  const deployNotice = await screen.findByText(/пересборку сайта запустить не удалось/);
+  fireEvent.click(html);
+  await screen.findByRole("link", { name: "/tires/" });
+  const refresh = () => fireEvent.click(screen.getByRole("button", { name: "Обновить" }));
+  refresh();
+  expect(await screen.findByText(/относятся к разным сборкам/)).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "/tires/" })).toBeNull();
+  refresh();
+  expect(await screen.findByText("Данные сборки недоступны")).toBeTruthy();
+  expect(screen.getByText(/пересборку сайта запустить не удалось/)).toBe(deployNotice);
+  expect(client.retrySiteDeploy).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("tab", { name: "Данные CMS" }));
+  expect(screen.getByDisplayValue("глав")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Главная" }).getAttribute("href")).toContain("?key=home");
+});
+
+it("reports unavailable export data separately from an empty CMS collection", async () => {
+  client.getSeoOverview.mockResolvedValue([]);
+  client.getSeoBuildReport.mockResolvedValue({ status: "unavailable" });
+  render(<SeoOverview />);
+  await screen.findByText("Нет доступных документов.");
+  fireEvent.click(screen.getByRole("tab", { name: "HTML сборки" }));
+  expect(await screen.findByText("Данные сборки недоступны")).toBeTruthy();
+});
+
+it("does not offer the build report to an editor even with permission to edit site pages", async () => {
+  client.getSession.mockResolvedValue({ ...editor, capabilities: ["edit_site_pages"] });
+  client.getSeoOverview.mockResolvedValue([row("pages", "home", "Главная")]);
+  render(<SeoOverview />);
+  await screen.findByRole("link", { name: "Главная" });
+  expect(screen.queryByRole("tab", { name: "HTML сборки" })).toBeNull();
+  expect(client.getSeoBuildReport).not.toHaveBeenCalled();
 });
 
 it("identifies the correct site for mirrored pages with the same CMS label", async () => {
