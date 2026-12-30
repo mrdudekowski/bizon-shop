@@ -4,6 +4,7 @@ import { afterTransactionCommit, getTransactionClient, withTransaction } from ".
 
 import { AdminClientError, adminCodeFromDatabaseError } from "../client/errors";
 import { mergeLegacyPageOverlay } from "./pageOverlay";
+import { readSeoOverview } from "./seoOverview";
 import { FORM_FIELD_TYPES, isPageFormKey, pageFormFieldsAreValid, readPageFormDraft, writePageForm } from "../../content/pageForm";
 import { readSiteProfile, siteChannelsAreValid, writeSiteProfileContacts, writeSiteProfileSlice, type SiteProfileSlice } from "../../content/siteProfile";
 import { mediaUsageSql, publicDocumentPageKeys, toMediaUsageRecord } from "./mediaUsage";
@@ -57,7 +58,7 @@ import type {
   WheelTypeDraft,
   WheelVariantDraft,
 } from "../domain/types";
-import { FOCAL_VIEWPORTS, PAGE_KEYS } from "../domain/types";
+import { documentStatus, FOCAL_VIEWPORTS, PAGE_KEYS } from "../domain/types";
 import { canEditorPerform, type EditorAction } from "../domain/editorPermissions";
 import {
   cancelOverlappingPacks,
@@ -469,12 +470,6 @@ async function present<T>(collection: string, id: string, mapped: T, status: str
             taxonomy: (overlay as { taxonomy?: unknown }).taxonomy ?? (published as { taxonomy?: unknown }).taxonomy } as T
         : overlay;
   return wrap(id, draft, status, published);
-}
-
-function documentStatus(record: { hidden: boolean; publishedSnapshot: unknown }): "draft" | "on_site" | "hidden" {
-  if (record.hidden) return "hidden";
-  if (record.publishedSnapshot != null) return "on_site";
-  return "draft";
 }
 
 function sameJson(left: unknown, right: unknown): boolean {
@@ -1394,6 +1389,10 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
   const adminClient: AdminClient = {
     async getSession() {
       return session;
+    },
+    async getSeoOverview() {
+      requireCatalogOrPages();
+      return readSeoOverview(query, session);
     },
     async storageNotice() {
       return null;

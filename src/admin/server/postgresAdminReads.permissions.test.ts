@@ -10,6 +10,7 @@ describe.each(deniedRoles)("draft reads for %s", (role) => {
   const client = createPostgresAdminClient({ id: "1", login: role, role, capabilities: [] });
 
   it("rejects catalog, page, and media reads before the database", async () => {
+    await expect(client.getSeoOverview()).rejects.toMatchObject({ code: "forbidden" });
     await expect(client.listTireDirections()).rejects.toMatchObject({ code: "forbidden" });
     await expect(client.getTireDirection("1")).rejects.toMatchObject({ code: "forbidden" });
     await expect(client.listTireModels()).rejects.toMatchObject({ code: "forbidden" });
