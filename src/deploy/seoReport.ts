@@ -22,10 +22,10 @@ function hasStamp(value: unknown): value is Stamp & Record<string, unknown> {
   return value.builtAt === timestamp || value.builtAt === timestamp.replace(".000Z", "Z");
 }
 
-function isPublicUrl(value: unknown, origin: string): value is string {
+function isNormalizedHttpsUrl(value: unknown): value is string {
   if (typeof value !== "string" || value.length > 8192 || !URL.canParse(value)) return false;
   const url = new URL(value);
-  return url.protocol === "https:" && url.origin === origin && !url.username && !url.password && url.href === value;
+  return url.protocol === "https:" && !url.username && !url.password && url.href === value;
 }
 
 function isRow(value: unknown, origin: string): value is Row {
@@ -34,9 +34,9 @@ function isRow(value: unknown, origin: string): value is Row {
     && typeof value.description === "string" && !!value.description.trim()
     && typeof value.robots === "string"
     && typeof value.path === "string" && /^\/(?!\/)[^?#]*$/.test(value.path)
-    && isPublicUrl(value.canonical, origin)
-    && value.canonical === origin + value.path
-    && (value.ogImage === null || isPublicUrl(value.ogImage, origin));
+    && isNormalizedHttpsUrl(value.canonical) && value.canonical === origin + value.path
+    // Product metadata can contain a CDN URL. The CMS shows it as text only.
+    && (value.ogImage === null || isNormalizedHttpsUrl(value.ogImage));
 }
 
 function isReport(value: unknown, origin: string): value is SeoReport {

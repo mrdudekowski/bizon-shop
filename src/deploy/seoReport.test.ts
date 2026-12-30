@@ -63,6 +63,22 @@ describe("admin SEO build report", () => {
     expect(await readSeoBuildReport()).toEqual({ status: "matches", report: archived });
   });
 
+  it("accepts an HTTPS CDN image as metadata without contacting its origin or trusting it for page links", async () => {
+    const product = { ...row, ogImage: "https://other.test/image.png" };
+    const withCdn = { ...report, rows: [product, report.rows[1]] };
+    fetchMock.mockResolvedValueOnce(Response.json(marker)).mockResolvedValueOnce(Response.json(withCdn));
+    expect(await readSeoBuildReport()).toEqual({ status: "matches", report: withCdn });
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
+      `${origin}/content-revision.json`, `${origin}/seo-report.json`,
+    ]);
+
+    fetchMock.mockResolvedValueOnce(Response.json(marker)).mockResolvedValueOnce(Response.json({
+      ...withCdn, rows: [{ ...product, canonical: "https://other.test/tires/" }],
+    }));
+    expect(await readSeoBuildReport()).toEqual(unavailable);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
   it.each([{ builtAt: "2026-12-29T11:00:00.000Z" }, { revision: `sha256:${"b".repeat(64)}` }])(
     "hides the rows if either release field changed (%j)", async changes => {
       fetchMock.mockResolvedValueOnce(Response.json(marker)).mockResolvedValueOnce(Response.json({ ...report, ...changes }));
@@ -97,11 +113,20 @@ describe("admin SEO build report", () => {
     { path: "//other.test/", canonical: `${origin}//other.test/` }, { path: "/shop/" },
     { path: "/tires/?sku=3", canonical: "https://site.test/tires/?sku=3" },
     { canonical: "https://other.test/tires/" }, { canonical: "https://user@site.test/tires/" },
-    { canonical: "https://site.test/tires/?sku=3" }, { ogImage: "https://other.test/image.png" },
+    { canonical: "https://site.test/tires/?sku=3" }, { ogImage: "http://other.test/image.png" },
+    { ogImage: "//other.test/image.png" }, { ogImage: "https://other.test/folder/../image.png" },
+    { ogImage: "https://user:pass@other.test/image.png" }, { ogImage: "https://bad url/image.png" },
     { ogImage: "javascript:alert(1)" }, { ogImage: "https://user@site.test/image.png" },
   ])("refuses a malformed or unsafe row (%j)", async changes => {
     fetchMock.mockResolvedValueOnce(Response.json(marker))
       .mockResolvedValueOnce(Response.json({ ...report, rows: [{ ...row, ...changes }] }));
+    expect(await readSeoBuildReport()).toEqual(unavailable);
+  });
+
+  it("rejects oversized CDN image URLs", async () => {
+    const ogImage = "https://other.test/" + "a".repeat(8192);
+    fetchMock.mockResolvedValueOnce(Response.json(marker))
+      .mockResolvedValueOnce(Response.json({ ...report, rows: [{ ...row, ogImage }] }));
     expect(await readSeoBuildReport()).toEqual(unavailable);
   });
 
