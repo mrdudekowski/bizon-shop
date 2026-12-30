@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 import { PUBLIC_OG_IMAGE } from "@/lib/readiness/publicSite";
+import { formatTitle, SITE_NAME } from "./formatTitle";
 
-const SITE_NAME = "Bizon Tires";
 const DEFAULT_DESCRIPTION =
   "Премиальная большегрузная резина BIZON — магистральные, карьерные и внедорожные решения для тяжёлой техники.";
 
@@ -52,11 +52,7 @@ export function createPageMetadata({
 }: PageMetadataInput = {}): Metadata {
   const siteUrl = getSiteUrl();
   const url = canonicalUrl(siteUrl, path);
-  const fullTitle = title === undefined
-    ? `${SITE_NAME} — Премиальная большегрузная резина`
-    : title.trim()
-      ? `${title} | ${SITE_NAME}`
-      : SITE_NAME;
+  const fullTitle = formatTitle(title);
   const ogImage = image ?? absolutePublicUrl(PUBLIC_OG_IMAGE, siteUrl);
 
   return {

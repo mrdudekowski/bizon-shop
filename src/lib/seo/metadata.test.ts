@@ -3,6 +3,21 @@ import { describe, expect, it } from "vitest";
 import { absolutePublicUrl, createPageMetadata, createProductMetadata, productSearchDescription, textOrFallback } from "./metadata";
 
 describe("createPageMetadata", () => {
+  it.each([
+    ["Каталог | Bizon Tires", "Каталог | Bizon Tires"],
+    ["Каталог | BIZON TIRES | Bizon Tires", "Каталог | Bizon Tires"],
+    ["  Каталог|bizon tires  ", "Каталог | Bizon Tires"],
+    ["Шины BIZON", "Шины BIZON | Bizon Tires"],
+    ["BIZON Shop", "BIZON Shop | Bizon Tires"],
+    ["Каталог | Bizon Tires | Шины", "Каталог | Bizon Tires | Шины | Bizon Tires"],
+    ["Bizon Tires", "Bizon Tires"],
+    ["", "Bizon Tires"],
+    [undefined, "Bizon Tires — Премиальная большегрузная резина"],
+  ])("uses one site suffix across page and social titles for %s", (title, expected) => {
+    const meta = createPageMetadata({ title });
+    expect([meta.title, meta.openGraph?.title, meta.twitter?.title]).toEqual([expected, expected, expected]);
+  });
+
   it("does not replace explicitly cleared CMS SEO with a hardcoded page title", () => {
     const metadata = createPageMetadata({ title: "", description: "", path: "/about" });
 
