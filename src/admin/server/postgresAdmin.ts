@@ -5,6 +5,7 @@ import { afterTransactionCommit, getTransactionClient, withTransaction } from ".
 import { AdminClientError, adminCodeFromDatabaseError } from "../client/errors";
 import { mergeLegacyPageOverlay } from "./pageOverlay";
 import { readSeoOverview } from "./seoOverview";
+import { readSeoBuildReport } from "../../deploy/seoReport";
 import { FORM_FIELD_TYPES, isPageFormKey, pageFormFieldsAreValid, readPageFormDraft, writePageForm } from "../../content/pageForm";
 import { readSiteProfile, siteChannelsAreValid, writeSiteProfileContacts, writeSiteProfileSlice, type SiteProfileSlice } from "../../content/siteProfile";
 import { mediaUsageSql, publicDocumentPageKeys, toMediaUsageRecord } from "./mediaUsage";
@@ -1393,6 +1394,10 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
     async getSeoOverview() {
       requireCatalogOrPages();
       return readSeoOverview(query, session);
+    },
+    async getSeoBuildReport() {
+      if (session.role !== "admin") throw new AdminClientError("forbidden");
+      return readSeoBuildReport();
     },
     async storageNotice() {
       return null;

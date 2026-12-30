@@ -132,16 +132,26 @@ export async function triggerStaticSiteDeploy(): Promise<SiteDeployResult> {
   }
 }
 
-async function verifyPublicContentRevision(expectedRevision: string): Promise<"matches" | "mismatch" | "unavailable"> {
-  if (!/^sha256:[a-f0-9]{64}$/.test(expectedRevision)) return "unavailable";
+export function publicSiteOrigin(): string | null {
   const configuredUrl = process.env.PUBLIC_SITE_URL?.trim();
-  if (!configuredUrl) return "unavailable";
-
+  if (!configuredUrl) return null;
   try {
     const siteUrl = new URL(configuredUrl);
     if (siteUrl.protocol !== "https:" || siteUrl.username || siteUrl.password || siteUrl.pathname !== "/" || siteUrl.search || siteUrl.hash) {
-      return "unavailable";
+      return null;
     }
+    return siteUrl.origin;
+  } catch {
+    return null;
+  }
+}
+
+async function verifyPublicContentRevision(expectedRevision: string): Promise<"matches" | "mismatch" | "unavailable"> {
+  if (!/^sha256:[a-f0-9]{64}$/.test(expectedRevision)) return "unavailable";
+  const siteUrl = publicSiteOrigin();
+  if (!siteUrl) return "unavailable";
+
+  try {
     const markerUrl = new URL("/content-revision.json", siteUrl);
     markerUrl.searchParams.set("expected", expectedRevision.slice("sha256:".length));
     const response = await fetch(markerUrl, {
@@ -181,7 +191,7 @@ async function verifyPublicContentRevision(expectedRevision: string): Promise<"m
   }
 }
 
-function isJsonResponse(response: Response): boolean {
+export function isJsonResponse(response: Response): boolean {
   return response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase() === "application/json";
 }
 
