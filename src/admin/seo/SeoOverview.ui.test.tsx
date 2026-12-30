@@ -92,6 +92,19 @@ it("loads verified HTML only on demand and compares final values without CMS for
   expect(client.getSeoOverview).toHaveBeenCalledOnce();
 });
 
+it("shows a product CDN image URL only as text without fetching, embedding or linking to it", async () => {
+  const product = { ...report.rows[1], ogImage: "https://cdn.test/tyre.png" };
+  client.getSeoOverview.mockResolvedValue([]);
+  client.getSeoBuildReport.mockResolvedValue({ status: "matches", report: { ...report, rows: [product] } });
+  render(<SeoOverview />);
+  fireEvent.click(await screen.findByRole("tab", { name: "HTML сборки" }));
+  const panel = screen.getByRole("tabpanel", { name: "HTML сборки" });
+  expect((await within(panel).findByText(product.ogImage)).closest("a")).toBeNull();
+  expect(within(panel).getAllByRole("link").map(link => link.getAttribute("href"))).toEqual([product.canonical]);
+  expect(panel.querySelector("[src], [srcset]")).toBeNull();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
 it("marks a duplicate HTML title on both pages of a longer report", async () => {
   const rows = Array.from({ length: 26 }, (_, i) => ({
     ...report.rows[0], path: `/${i}/`, canonical: `https://site.test/${i}/`,
