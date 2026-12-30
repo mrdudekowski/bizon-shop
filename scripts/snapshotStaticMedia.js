@@ -204,16 +204,18 @@ function isMetadataImage(content, offset, textRecord) {
 // The script referencing a long JSON-LD string may follow the string itself.
 function mapFlight(chunks, transform) {
   const stream = chunks.join("");
-  // Even the byte count can straddle two pushes. Check the decoded stream
-  // before allocating a UTF-8 buffer or scanning for JSON-LD references.
-  if (!/:T[a-f0-9]+,/.test(stream)) return null;
+  // A push boundary can split a metadata property or the URL itself, even
+  // without T records. Only a single plain chunk is safe to process directly.
+  if (chunks.length === 1 && !/:T[a-f0-9]+,/.test(stream)) return [transform(stream)];
   const references = /"type":"application\/ld\+json","dangerouslySetInnerHTML":\{"__html":"\$([a-f0-9]+)"/g;
   const jsonLdIds = new Set(Array.from(stream.matchAll(references), (match) => match[1]));
   const bytes = Buffer.from(stream);
   const output = chunks.map(() => "");
   let chunk = 0;
   let chunkOffset = 0;
+  let changed = false;
   function append(original, rewritten) {
+    if (original !== rewritten) changed = true;
     output[chunk] += rewritten;
     chunkOffset += original.length;
     while (chunk < chunks.length && chunkOffset >= chunks[chunk].length) {
@@ -240,11 +242,11 @@ function mapFlight(chunks, transform) {
     if (text) append(text, value);
     pos = end;
   }
-  return output;
+  return changed ? output : chunks;
 }
 
 function mapExport(relativePath, content, transform) {
-  if (relativePath.endsWith(".txt")) return mapFlight([content], transform)?.[0] ?? transform(content);
+  if (relativePath.endsWith(".txt")) return mapFlight([content], transform)[0];
   if (!relativePath.endsWith(".html") || !content.includes("self.__next_f.push([1,")) return transform(content);
 
   // Next can put a header and its payload in separate inline script pushes.
@@ -252,7 +254,6 @@ function mapExport(relativePath, content, transform) {
   if (!pushes.length) return transform(content);
   const chunks = pushes.map((push) => JSON.parse(push[1]));
   const mapped = mapFlight(chunks, transform);
-  if (!mapped) return transform(content);
   let cursor = 0;
   let html = "";
   for (const [index, push] of pushes.entries()) {

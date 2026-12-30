@@ -21,6 +21,35 @@ afterEach(async () => {
 });
 
 describe("static media snapshot", () => {
+  it.each(["before", "inside"])("handles a push boundary %s a URL in Flight without text records", async (boundary) => {
+    const outDir = await temporaryDirectory();
+    const sourceUrl = "https://media.example/bucket/cover.png";
+    const body = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+    const flight = (image: string, src: string) =>
+      `a:["$","meta","1",{"property":"og:image","content":"${image}"}]\n` +
+      `b:["$","img",null,{"src":"${src}"}]\n`;
+    const stream = flight(sourceUrl, sourceUrl);
+    const split = stream.indexOf(sourceUrl) + (boundary === "before" ? 0 : sourceUrl.indexOf(".png"));
+    const chunks = [stream.slice(0, split), stream.slice(split)];
+    const inline = chunks.map((chunk) => `<script>self.__next_f.push(${JSON.stringify([1, chunk])})</script>`);
+    await writeFile(path.join(outDir, "index.html"), `<meta property="og:image" content="${sourceUrl}"/>${inline.join("")}`);
+    await writeFile(path.join(outDir, "index.txt"), stream);
+    const fetchImpl = vi.fn(async () => new Response(body, { headers: { "content-type": "image/png" } }));
+
+    await createMediaSnapshot({
+      outDir, revision, publicOrigin: "https://site.test", publicMediaUrl: "https://media.example/bucket", fetchImpl,
+    });
+
+    expect(fetchImpl).toHaveBeenCalledExactlyOnceWith(sourceUrl, expect.any(Object));
+    const localPath = `/snapshot-media/${createHash("sha256").update(body).digest("hex")}.png`;
+    const image = "https://site.test" + localPath;
+    const html = await readFile(path.join(outDir, "index.html"), "utf8");
+    const embedded = [...html.matchAll(/self\.__next_f\.push\((.*?)\)<\/script>/g)].map((m) => JSON.parse(m[1])[1]).join("");
+    expect(html).toContain(`<meta property="og:image" content="${image}"/>`);
+    expect(embedded).toBe(flight(image, localPath));
+    expect(await readFile(path.join(outDir, "index.txt"), "utf8")).toBe(embedded);
+  });
+
   it("detects the only Flight text header when its byte count spans two inline pushes", async () => {
     const outDir = await temporaryDirectory();
     const sourceUrl = "https://media.example/bucket/cover.png";
