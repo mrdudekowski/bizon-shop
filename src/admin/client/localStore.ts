@@ -326,7 +326,8 @@ function localSeoOverview(state: StoreState): SeoRow[] {
         : null;
       rows.push({
         collection, id: record.id, name: name ?? record.id, status, saved, published,
-        hasUnpublishedDraft: hasUnpublishedDraft({ savedDraft: saved, publishedSnapshot: published }),
+        hasUnpublishedSeo: published !== null &&
+          (saved.seoTitle !== published.seoTitle || saved.seoDescription !== published.seoDescription),
       });
     }
   }

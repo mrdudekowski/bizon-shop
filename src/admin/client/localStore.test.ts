@@ -62,7 +62,7 @@ describe("SEO overview", () => {
     expect(await collections()).toEqual(all);
     expect(await client.getSeoOverview()).toContainEqual({
       collection: "materials", id: article.id, name: "Давление", status: "draft",
-      saved: { seoTitle: "", seoDescription: "" }, published: null, hasUnpublishedDraft: false,
+      saved: { seoTitle: "", seoDescription: "" }, published: null, hasUnpublishedSeo: false,
     });
     const state = JSON.parse(storage.read()!);
     state.users[0].role = "editor";
@@ -71,6 +71,22 @@ describe("SEO overview", () => {
     state.users[0].capabilities = ["edit_site_pages"];
     storage.write(JSON.stringify(state));
     expect(await collections()).toEqual(all);
+  });
+
+  it("keeps a title-only draft in the material list without reporting unpublished SEO", async () => {
+    const seo = { seoTitle: "Поиск", seoDescription: "Описание" };
+    const publishedSnapshot = { id: "article-4", title: "Давление", ...seo };
+    const draft = { ...publishedSnapshot, title: "Новый заголовок статьи" };
+    const client = createLocalAdminClient(memory(JSON.stringify({
+      materials: [{ id: draft.id, hidden: false, draft, savedDraft: draft, publishedSnapshot }],
+    })));
+    const [list] = await client.listMaterials();
+    expect(list).toMatchObject({ title: draft.title, status: "on_site", hasUnpublishedDraft: true });
+    expect(list).not.toHaveProperty("hasUnpublishedSeo");
+    expect(await client.getSeoOverview()).toContainEqual({
+      collection: "materials", id: draft.id, name: draft.title, status: "on_site",
+      saved: seo, published: seo, hasUnpublishedSeo: false,
+    });
   });
 
   it("reports only saved SEO changes and never exposes a hidden snapshot as live", async () => {
@@ -85,12 +101,12 @@ describe("SEO overview", () => {
     await client.savePage("home", { ...home, ...published, seoDescription: "" });
     const saved = { ...published, seoDescription: "" };
     expect(await readHome()).toEqual({
-      collection: "pages", id: "home", name: "Главная", status: "on_site", saved, published, hasUnpublishedDraft: true,
+      collection: "pages", id: "home", name: "Главная", status: "on_site", saved, published, hasUnpublishedSeo: true,
     });
     await client.savePage("home", { ...home, ...published, hero: { ...home.hero, title: "Другой H1" } });
-    expect(await readHome()).toMatchObject({ saved: published, published, hasUnpublishedDraft: false });
+    expect(await readHome()).toMatchObject({ saved: published, published, hasUnpublishedSeo: false });
     await client.changeDocumentStatus("page", "home", "hidden");
-    expect(await readHome()).toMatchObject({ status: "hidden", saved: published, published: null, hasUnpublishedDraft: false });
+    expect(await readHome()).toMatchObject({ status: "hidden", saved: published, published: null, hasUnpublishedSeo: false });
   });
 
   it("reads the persisted version, falling back to the published fields without an overlay", async () => {
@@ -106,7 +122,7 @@ describe("SEO overview", () => {
     storage.write(JSON.stringify(state));
     expect(await client.getSeoOverview()).toContainEqual({
       collection: "tire-iq-categories", id: category.id, name: "Уход", status: "on_site",
-      saved: published, published, hasUnpublishedDraft: false,
+      saved: published, published, hasUnpublishedSeo: false,
     });
   });
 
@@ -121,10 +137,10 @@ describe("SEO overview", () => {
     }));
     const rows = await createLocalAdminClient(storage).getSeoOverview();
     expect(rows.find((row) => row.collection === "wheel-types")).toMatchObject({
-      saved: { seoTitle: "Диски", seoDescription: "" }, published, hasUnpublishedDraft: true,
+      saved: { seoTitle: "Диски", seoDescription: "" }, published, hasUnpublishedSeo: true,
     });
     expect(rows.find((row) => row.collection === "tire-iq-categories")).toMatchObject({
-      saved: { seoTitle: "Уход", seoDescription: published.seoDescription }, published, hasUnpublishedDraft: true,
+      saved: { seoTitle: "Уход", seoDescription: published.seoDescription }, published, hasUnpublishedSeo: true,
     });
   });
 
