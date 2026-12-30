@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { checkSiteHost } from "./scripts/checkSiteHost.mjs";
 import { buildImageRemotePatterns } from "./src/lib/images/remotePatterns.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -17,6 +18,7 @@ if (process.env.NODE_ENV === "production") {
   if (siteUrl.protocol !== "https:" || siteUrl.username || siteUrl.password || siteUrl.pathname !== "/" || siteUrl.search || siteUrl.hash) {
     throw new Error("NEXT_PUBLIC_SITE_URL must be an HTTPS origin without credentials, path, query, or fragment.");
   }
+  checkSiteHost(siteUrl, process.env.BIZON_SEO_FIXTURE);
 }
 
 /** @type {import('next').NextConfig} */

@@ -287,6 +287,7 @@ async function runBuildWithFixture() {
     stdio: "inherit",
     env: {
       ...process.env,
+      BIZON_SEO_FIXTURE: "ci",
       CONTENT_API_URL: url,
       S3_PUBLIC_URL: `${url}/media`,
       NEXT_PUBLIC_API_URL: url,

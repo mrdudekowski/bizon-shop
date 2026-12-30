@@ -125,7 +125,7 @@ export function readCmsMediaE2EConfig(env: ProcessEnv): CmsMediaE2EConfig {
 
 function stripInheritedInfrastructure(env: ProcessEnv): ProcessEnv {
   return Object.fromEntries(Object.entries(env).filter(([key]) =>
-    !/^(?:DATABASE_URI|S3_|AWS_|TIMEWEB_|SMTP_|TELEGRAM_|REQUEST_NOTIFICATION_|PUBLIC_SITE_URL$|CONTENT_API_URL$|CONTENT_SNAPSHOT_SOURCE$|CMS_BOOTSTRAP_|CMS_MEDIA_E2E_|NEXT_DIST_DIR$|PORT$|NODE_ENV$|CMS_ALLOWED_ORIGINS$|CORS_ALLOWED_ORIGINS$|API_RATE_LIMIT_DISABLED$|NEXT_PUBLIC_)/i.test(key),
+    !/^(?:DATABASE_URI|S3_|AWS_|TIMEWEB_|SMTP_|TELEGRAM_|REQUEST_NOTIFICATION_|PUBLIC_SITE_URL$|CONTENT_API_URL$|CONTENT_SNAPSHOT_SOURCE$|BIZON_SEO_FIXTURE$|CMS_BOOTSTRAP_|CMS_MEDIA_E2E_|NEXT_DIST_DIR$|PORT$|NODE_ENV$|CMS_ALLOWED_ORIGINS$|CORS_ALLOWED_ORIGINS$|API_RATE_LIMIT_DISABLED$|NEXT_PUBLIC_)/i.test(key),
   ));
 }
 
@@ -168,6 +168,7 @@ export function createCmsMediaPublicBuildEnv(parent: ProcessEnv, config: CmsMedi
   return {
     ...stripInheritedInfrastructure(parent),
     NODE_ENV: "production",
+    BIZON_SEO_FIXTURE: "e2e",
     CONTENT_API_URL: config.apiUrl,
     NEXT_PUBLIC_API_URL: config.apiUrl,
     NEXT_PUBLIC_SITE_URL: PUBLIC_SITE_ORIGIN_FOR_BUILD,
