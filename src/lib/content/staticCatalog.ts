@@ -132,6 +132,8 @@ type BackendTireModel = {
   tireTypeName: string;
   applicationTypes?: string[];
   brand?: string;
+  seoTitle?: string;
+  seoDescription?: string;
   descriptionShort?: string;
   descriptionLong?: string;
   imageUrl?: string | null;
@@ -237,6 +239,7 @@ function normalizeTireType(raw: BackendTireType): CmsTireType {
 }
 
 function normalizeTireModel(raw: BackendTireModel): CmsTireModel {
+  if (seoProblem(raw)) throw new PublishedApiError("invalid_payload");
   const applicationTypes = asStringArray(raw.applicationTypes);
   return {
     id: String(raw.id),
@@ -246,6 +249,8 @@ function normalizeTireModel(raw: BackendTireModel): CmsTireModel {
     tireTypeName: raw.tireTypeName,
     applicationTypes,
     brand: raw.brand ?? "",
+    seoTitle: raw.seoTitle,
+    seoDescription: raw.seoDescription,
     descriptionShort: raw.descriptionShort ?? "",
     descriptionLong: raw.descriptionLong ?? "",
     imageUrl: raw.imageUrl,
