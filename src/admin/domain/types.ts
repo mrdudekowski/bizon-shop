@@ -123,7 +123,7 @@ export type SeoRow = {
   name: string;
   status: DocumentStatus;
   /** True only when saved SEO fields differ from an active publication. */
-  hasUnpublishedDraft: boolean;
+  hasUnpublishedSeo: boolean;
   saved: Required<SeoFields>;
   published: Required<SeoFields> | null;
 };

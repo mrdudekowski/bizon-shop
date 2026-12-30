@@ -49,9 +49,9 @@ function projectRow(row: Record<string, unknown>): SeoRow {
     seoTitle: String(row.draft_title ?? fallback?.seoTitle ?? ""),
     seoDescription: String(row.draft_description ?? fallback?.seoDescription ?? ""),
   };
-  const hasUnpublishedDraft = published !== null &&
+  const hasUnpublishedSeo = published !== null &&
     (saved.seoTitle !== published.seoTitle || saved.seoDescription !== published.seoDescription);
-  return { collection, id, name, status, hasUnpublishedDraft, saved, published };
+  return { collection, id, name, status, hasUnpublishedSeo, saved, published };
 }
 
 export async function readSeoOverview(query: Query, session: AdminSession): Promise<SeoRow[]> {

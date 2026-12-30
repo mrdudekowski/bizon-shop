@@ -77,14 +77,14 @@ describe("SEO projection", () => {
     const rows = await createPostgresAdminClient(admin).getSeoOverview();
     const original = {
       collection: "materials", id: "article-4", name: "Давление", status: "on_site",
-      saved: published, published, hasUnpublishedDraft: false,
+      saved: published, published, hasUnpublishedSeo: false,
     };
     expect(rows).toEqual([
       original,
-      { ...original, id: "article-5", name: "Переименовано", saved: { ...published, seoTitle: "" }, hasUnpublishedDraft: true },
+      { ...original, id: "article-5", name: "Переименовано", saved: { ...published, seoTitle: "" }, hasUnpublishedSeo: true },
       { ...original, id: "article-6" },
       { ...original, id: "article-7", name: "Изменено только название" },
-      { ...original, id: "home", collection: "pages", name: "Главная", saved: { ...published, seoDescription: "Изменено" }, hasUnpublishedDraft: true },
+      { ...original, id: "home", collection: "pages", name: "Главная", saved: { ...published, seoDescription: "Изменено" }, hasUnpublishedSeo: true },
     ]);
     expect(query).toHaveBeenCalledTimes(1);
   });
@@ -95,8 +95,8 @@ describe("SEO projection", () => {
       { ...base, status: "archived", has_overlay: true, draft_title: "После снятия" },
     ] });
     expect(await createPostgresAdminClient(admin).getSeoOverview()).toMatchObject([
-      { status: "draft", saved: { seoTitle: "", seoDescription: "" }, published: null, hasUnpublishedDraft: false },
-      { status: "hidden", saved: { ...published, seoTitle: "После снятия" }, published: null, hasUnpublishedDraft: false },
+      { status: "draft", saved: { seoTitle: "", seoDescription: "" }, published: null, hasUnpublishedSeo: false },
+      { status: "hidden", saved: { ...published, seoTitle: "После снятия" }, published: null, hasUnpublishedSeo: false },
     ]);
   });
 
@@ -106,19 +106,39 @@ describe("SEO projection", () => {
       { ...base, collection: "tire-iq-categories", id: "9", has_overlay: true, draft_title: "Уход" },
     ] });
     expect(await createPostgresAdminClient(admin).getSeoOverview()).toMatchObject([
-      { saved: { seoTitle: "Диски", seoDescription: "" }, published, hasUnpublishedDraft: true },
-      { saved: { seoTitle: "Уход", seoDescription: published.seoDescription }, published, hasUnpublishedDraft: true },
+      { saved: { seoTitle: "Диски", seoDescription: "" }, published, hasUnpublishedSeo: true },
+      { saved: { seoTitle: "Уход", seoDescription: published.seoDescription }, published, hasUnpublishedSeo: true },
     ]);
   });
 
+  it("keeps a title-only draft in the material list without reporting unpublished SEO", async () => {
+    const client = createPostgresAdminClient(admin);
+    const title = "Новый заголовок статьи";
+    query.mockImplementation(async (sql: string) => {
+      if (sql.includes("UNION ALL")) return { rows: [{ ...base, name: title, has_overlay: true }] };
+      if (sql.includes("FROM tire_iq_articles")) return { rows: [{
+        id: 4, title: base.name, status: base.status, seo_seo_title: base.base_title, seo_seo_description: base.base_description,
+      }] };
+      if (sql.includes("FROM cms_drafts")) return { rows: [{ draft: { title } }] };
+      return { rows: [] };
+    });
+    const [list] = await client.listMaterials();
+    const [overview] = await client.getSeoOverview();
+    expect(list).toMatchObject({ title, status: "on_site", hasUnpublishedDraft: true });
+    expect(list).not.toHaveProperty("hasUnpublishedSeo");
+    expect(overview).toEqual({
+      collection: "materials", id: list.id, name: title, status: "on_site", saved: published, published, hasUnpublishedSeo: false,
+    });
+  });
+
   it.each([
-    ["draft", "Черновик"],
-    ["published", null],
-    ["published", "Другое значение"],
-    ["published", ""],
-    ["published", published.seoTitle],
-    ["archived", "Скрытая запись"],
-  ])("agrees with the article editor and list for %s, saved title %s", async (status, title) => {
+    ["draft", "Черновик", false],
+    ["published", null, false],
+    ["published", "Другое значение", true],
+    ["published", "", true],
+    ["published", published.seoTitle, false],
+    ["archived", "Скрытая запись", false],
+  ])("agrees with the article editor and list for %s, saved SEO title %s", async (status, title, changed) => {
     const client = createPostgresAdminClient(admin);
     const article = {
       id: 4, title: base.name, status, seo_seo_title: base.base_title, seo_seo_description: base.base_description,
@@ -132,9 +152,8 @@ describe("SEO projection", () => {
     const [overview] = await client.getSeoOverview();
     const [list] = await client.listMaterials();
     const record = await client.getMaterial(overview.id);
-    expect(overview).toMatchObject({
-      id: list.id, name: list.title, status: list.status, hasUnpublishedDraft: list.hasUnpublishedDraft,
-    });
+    expect(list.hasUnpublishedDraft).toBe(changed);
+    expect(overview).toMatchObject({ id: list.id, name: list.title, status: list.status, hasUnpublishedSeo: changed });
     expect(record.savedDraft).toMatchObject(overview.saved);
     if (overview.published) expect(record.publishedSnapshot).toMatchObject(overview.published);
     else expect(record.publishedSnapshot).toBeNull();
