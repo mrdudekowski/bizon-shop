@@ -26,7 +26,7 @@ describe("SiteFooter navigation", () => {
     expect(main).not.toContain("География поставок");
     expect(main).not.toContain("Есть вопросы?");
     expect(main).toContain('aria-label="BIZON — на главную"');
-    expect(main).toMatch(/logo-navbar-white\.png/);
+    expect(main).toContain('/brand/bizon-wordmark-white.svg');
     expect(main).not.toContain("Шины для коммерческого транспорта и тяжёлой техники.");
     expect(main).not.toContain(">Компания</p>");
     expect(main).not.toContain(">Сервисы</p>");

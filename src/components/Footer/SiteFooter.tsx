@@ -161,7 +161,7 @@ export function SiteFooter({
             </strong>
           ) : (
             <Link className={styles.wordmarkLink} href={ROUTES.home} aria-label="BIZON — на главную">
-              <Image src="/brand/logo-navbar-white.png" alt="BIZON" width={300} height={69} />
+              <Image src="/brand/bizon-wordmark-white.svg" alt="BIZON" width={752} height={172} unoptimized />
             </Link>
           )}
           {config.description ? <p>{config.description}</p> : null}
