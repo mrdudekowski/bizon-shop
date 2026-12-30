@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { access, mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { htmlEscapeJsonString } from "next/dist/shared/lib/htmlescape.js";
 
 export const MAX_SNAPSHOT_MEDIA_BYTES = 20 * 1024 * 1024;
 export const SNAPSHOT_MEDIA_TYPES = new Set([
@@ -181,8 +182,9 @@ async function reusePreviousMedia(sourceUrl, previousOutputDir, previousFiles, m
 
 // Next exports metadata as HTML, React props in .txt, and those props escaped
 // once more inside self.__next_f.push. The same file can also be a local asset.
-function isMetadataImage(content, offset) {
+function isMetadataImage(content, offset, textRecord) {
   const prefix = content.slice(Math.max(0, offset - 80), offset).replaceAll("\\", "");
+  if (textRecord) return textRecord === "jsonld" && /"(?:image|logo)"\s*:\s*"$/.test(prefix);
   if (/<meta\s+(?:property="og:image"|name="twitter:image")\s+content="$/.test(prefix)) return true;
   if (/(?:\{"property":"og:image"|\{"name":"twitter:image"),"content":"$/.test(prefix)) return true;
   if (!/"(?:image|logo)"\s*:\s*"$/.test(prefix)) return false;
@@ -196,6 +198,67 @@ function isMetadataImage(content, offset) {
   if (context.startsWith('">')) return !context.includes("</script>");
   const props = context.startsWith('\\"') ? context.replace(/\\(["\\])/g, "$1") : context;
   return /^","dangerouslySetInnerHTML":\{"__html":"(?:[^"\\]|\\.)*$/.test(props);
+}
+
+// Flight T records have a hexadecimal UTF-8 byte count and no trailing newline.
+// The script referencing a long JSON-LD string may follow the string itself.
+function mapFlight(chunks, transform) {
+  const stream = chunks.join("");
+  const references = /"type":"application\/ld\+json","dangerouslySetInnerHTML":\{"__html":"\$([a-f0-9]+)"/g;
+  const jsonLdIds = new Set(Array.from(stream.matchAll(references), (match) => match[1]));
+  const bytes = Buffer.from(stream);
+  const output = chunks.map(() => "");
+  let chunk = 0;
+  let chunkOffset = 0;
+  function append(original, rewritten) {
+    output[chunk] += rewritten;
+    chunkOffset += original.length;
+    while (chunk < chunks.length && chunkOffset >= chunks[chunk].length) {
+      chunkOffset -= chunks[chunk++].length;
+    }
+  }
+
+  for (let pos = 0; pos < bytes.length;) {
+    const header = /^([a-f0-9]+):T([a-f0-9]+),/.exec(bytes.toString("utf8", pos, pos + 32));
+    if (!header) {
+      const newline = bytes.indexOf(10, pos);
+      const end = newline === -1 ? bytes.length : newline + 1;
+      const row = bytes.toString("utf8", pos, end);
+      append(row, transform(row));
+      pos = end;
+      continue;
+    }
+    const start = pos + header[0].length;
+    const end = start + parseInt(header[2], 16);
+    if (end > bytes.length) throw new Error("Truncated Flight text record in static export");
+    const text = bytes.toString("utf8", start, end);
+    const value = transform(text, jsonLdIds.has(header[1]) ? "jsonld" : "text");
+    append(header[0], header[1] + ":T" + Buffer.byteLength(value).toString(16) + ",");
+    if (text) append(text, value);
+    pos = end;
+  }
+  return output;
+}
+
+function mapExport(relativePath, content, transform) {
+  if (!/:T[a-f0-9]+,/.test(content)) return transform(content);
+  if (relativePath.endsWith(".txt")) return mapFlight([content], transform)[0];
+  if (!relativePath.endsWith(".html")) return transform(content);
+
+  // Next can put a header and its payload in separate inline script pushes.
+  const pushes = [...content.matchAll(/self\.__next_f\.push\(\[1,("[^<]*?")\]\)<\/script>/g)];
+  if (!pushes.length) return transform(content);
+  const chunks = pushes.map((push) => JSON.parse(push[1]));
+  const mapped = mapFlight(chunks, transform);
+  let cursor = 0;
+  let html = "";
+  for (const [index, push] of pushes.entries()) {
+    html += transform(content.slice(cursor, push.index));
+    html += chunks[index] === mapped[index] ? push[0]
+      : push[0].replace(push[1], () => htmlEscapeJsonString(JSON.stringify(mapped[index])));
+    cursor = push.index + push[0].length;
+  }
+  return html + transform(content.slice(cursor));
 }
 
 /** Copy managed files to the export, keeping ordinary asset paths local to the serving host. */
@@ -223,10 +286,13 @@ export async function createMediaSnapshot({
   for (const relativePath of textFiles) {
     const content = await readFile(path.join(outDir, relativePath), "utf8");
     contents.set(relativePath, content);
-    for (const match of content.matchAll(/https?:\/\/[^\s"'<>\\]+/g)) {
-      const url = managedMediaUrl(canonicalUrl(match[0]), base);
-      if (url) referencedUrls.add(url);
-    }
+    mapExport(relativePath, content, (segment) => {
+      for (const match of segment.matchAll(/https?:\/\/[^\s"'<>\\]+/g)) {
+        const url = managedMediaUrl(canonicalUrl(match[0]), base);
+        if (url) referencedUrls.add(url);
+      }
+      return segment;
+    });
   }
 
   const files = [];
@@ -266,13 +332,13 @@ export async function createMediaSnapshot({
 
   for (const [relativePath, original] of contents) {
     const page = publicOrigin && /\.(?:html|txt)$/i.test(relativePath);
-    const rewritten = original.replace(/https?:\/\/[^\s"'<>\\]+/g, (raw, offset) => {
+    const rewritten = mapExport(relativePath, original, (segment, textRecord) => segment.replace(/https?:\/\/[^\s"'<>\\]+/g, (raw, offset) => {
       const sourceUrl = managedMediaUrl(canonicalUrl(raw), base);
       const localPath = sourceUrl ? replacements.get(sourceUrl) : undefined;
       if (!localPath) return raw;
-      const url = page && isMetadataImage(original, offset) ? new URL(localPath, publicOrigin).href : localPath;
+      const url = page && isMetadataImage(segment, offset, textRecord) ? new URL(localPath, publicOrigin).href : localPath;
       return url + trailingMarkupSuffix(raw);
-    });
+    }));
     const remaining = [...rewritten.matchAll(/https?:\/\/[^\s"'<>\\]+/g)]
       .map(([url]) => managedMediaUrl(canonicalUrl(url), base))
       .filter(Boolean);

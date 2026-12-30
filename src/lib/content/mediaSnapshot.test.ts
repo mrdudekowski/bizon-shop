@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMediaSnapshot } from "../../../scripts/snapshotStaticMedia.js";
 import { runAtomicStaticBuild } from "../../../scripts/buildWithContentRevision.js";
-import { createProductStructuredData, jsonLdScriptContent } from "../seo/structuredData";
+import { createArticleStructuredData, createProductStructuredData, jsonLdScriptContent } from "../seo/structuredData";
 
 const temporaryDirectories: string[] = [];
 const revision = `sha256:${"a".repeat(64)}`;
@@ -21,6 +21,56 @@ afterEach(async () => {
 });
 
 describe("static media snapshot", () => {
+  it("preserves UTF-8 Flight text framing for long JSON-LD and ordinary content across inline chunks and .txt", async () => {
+    const outDir = await temporaryDirectory();
+    const sourceUrl = "https://media.example/bucket/tyre.png";
+    const body = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+    const publicOrigin = "https://site.test";
+    const article = createArticleStructuredData({
+      path: "/tire-iq/tyre", title: "Ресурс шины", image: sourceUrl,
+      excerpt: "Проверьте давление в шинах 🛞. ".repeat(50),
+    });
+    const schema = jsonLdScriptContent(article);
+    const text = `<p>${"Описание ".repeat(130)}</p>\n<img src="${sourceUrl}"></script>`;
+    const ref = JSON.stringify(["$", "script", "0", {
+      type: "application/ld+json", dangerouslySetInnerHTML: { __html: "$1a" },
+    }]);
+    const chunks = [
+      `1:"$Sreact.fragment"\n1a:T${Buffer.byteLength(schema).toString(16)},`,
+      schema,
+      `1b:T${Buffer.byteLength(text).toString(16)},`,
+      text,
+      `6:[${ref},{"body":"$1b","image":"${sourceUrl}"}]\n`,
+    ];
+    await writeFile(path.join(outDir, "index.txt"), chunks.join(""));
+    const inline = chunks.map((chunk) => {
+      const push = JSON.stringify([1, chunk]).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e");
+      return `<script>self.__next_f.push(${push})</script>`;
+    });
+    await writeFile(path.join(outDir, "index.html"), `<script type="application/ld+json">${schema}</script>${inline.join("")}`);
+
+    await createMediaSnapshot({
+      outDir, revision, publicOrigin, publicMediaUrl: "https://media.example/bucket",
+      fetchImpl: vi.fn().mockResolvedValue(new Response(body, { headers: { "content-type": "image/png" } })),
+    });
+
+    const localPath = `/snapshot-media/${createHash("sha256").update(body).digest("hex")}.png`;
+    const html = await readFile(path.join(outDir, "index.html"), "utf8");
+    const flight = await readFile(path.join(outDir, "index.txt"), "utf8");
+    const embedded = [...html.matchAll(/self\.__next_f\.push\((.*?)\)<\/script>/g)].map((m) => JSON.parse(m[1])[1]).join("");
+    expect(embedded).toEqual(flight);
+    expect(html).not.toContain(sourceUrl);
+    expect(html).not.toContain("</p>");
+    const expectedSchema = jsonLdScriptContent({ ...article, image: publicOrigin + localPath });
+    expect(html).toContain(`<script type="application/ld+json">${expectedSchema}</script>`);
+    const expectedText = text.replace(sourceUrl, localPath);
+    expect(flight).toEqual(
+      `1:"$Sreact.fragment"\n1a:T${Buffer.byteLength(expectedSchema).toString(16)},${expectedSchema}` +
+      `1b:T${Buffer.byteLength(expectedText).toString(16)},${expectedText}` +
+      `6:[${ref},{"body":"$1b","image":"${localPath}"}]\n`,
+    );
+  });
+
   it.each([undefined, "https://site.test"])("keeps assets local and uses %s for HTML and React metadata", async (publicOrigin) => {
     const outDir = await temporaryDirectory();
     const sourceUrl = "https://media.example/bucket/bizon/media/wheel.png";
