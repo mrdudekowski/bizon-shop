@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   fetchPreviousMediaFile,
   fetchPreviousMediaManifest,
@@ -6,7 +9,9 @@ import {
   fetchPublishedSnapshot,
   fetchRevision,
   resolvePublishedBuildSnapshot,
+  runAtomicStaticBuild,
   runStableRevisionBuild,
+  runValidatedExport,
 } from "../../../scripts/buildWithContentRevision.js";
 
 const before = { schema: 1, revision: `sha256:${"a".repeat(64)}` };
@@ -20,6 +25,87 @@ const snapshotContent = {
   wheels: { types: [], byType: [] },
   shop: { categories: [], products: [] },
 };
+
+describe("SEO report and static release", () => {
+  async function releaseFixture(confirmedByApi = true) {
+    const root = await mkdtemp(path.join(os.tmpdir(), "bizon-release-"));
+    onTestFinished(() => rm(root, { recursive: true, force: true }));
+    const outDir = path.join(root, "out");
+    const siteUrl = "https://site.test";
+    const snapshot = { ...before, content: snapshotContent };
+    const runBuild = async () => {
+      await mkdir(outDir, { recursive: true });
+      await writeFile(path.join(outDir, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml`);
+      await writeFile(path.join(outDir, "sitemap.xml"), `<urlset><url><loc>${siteUrl}/</loc></url></urlset>`);
+      await writeFile(path.join(outDir, "media-manifest.json"), JSON.stringify({ ...before, files: [] }));
+      await writeFile(path.join(outDir, "index.html"), `<html><head><title>Главная</title>
+        <meta name="description" content="Шины"><link rel="canonical" href="${siteUrl}/">
+        </head><body><h1>Каталог</h1></body></html>`);
+    };
+    return {
+      outDir, siteUrl, runBuild,
+      resolved: { snapshot, confirmedByApi },
+      fetchRevision: vi.fn().mockResolvedValue(before),
+      runSnapshot: async () => ({ mediaCount: 0 }),
+    };
+  }
+
+  it.each([true, false])("binds the HTML report to the marker with confirmedByApi=%s", async (confirmedByApi) => {
+    const options = await releaseFixture(confirmedByApi);
+    await runValidatedExport(options);
+    const readJson = async (file: string) => JSON.parse(await readFile(path.join(options.outDir, file), "utf8"));
+    const marker = await readJson("content-revision.json");
+    expect(options.fetchRevision).toHaveBeenCalledTimes(confirmedByApi ? 1 : 0);
+    expect(marker).toMatchObject({ ...before, mediaSnapshot: { mediaCount: 0 }, contentSnapshotPath: "/content-snapshot.json" });
+    expect(new Date(marker.builtAt).toISOString()).toBe(marker.builtAt);
+    expect(await readJson("content-snapshot.json")).toEqual(options.resolved.snapshot);
+    expect(await readJson("seo-report.json")).toStrictEqual({
+      schema: 1, revision: marker.revision, builtAt: marker.builtAt, confirmedByApi,
+      rows: [{
+        path: "/", title: "Главная", description: "Шины", canonical: "https://site.test/", robots: "", ogImage: null,
+      }],
+    });
+    expect(await readdir(options.outDir)).not.toContain("seo-report.json.tmp");
+  });
+
+  it("discards parsed rows on revision drift before writing either file", async () => {
+    const options = await releaseFixture();
+    options.fetchRevision.mockResolvedValueOnce(after);
+    await expect(runValidatedExport(options)).rejects.toThrow("Published content changed during the static build");
+    const files = await readdir(options.outDir);
+    expect(files).not.toContain("seo-report.json");
+    expect(files).not.toContain("content-revision.json");
+    await runValidatedExport(options);
+    const report = JSON.parse(await readFile(path.join(options.outDir, "seo-report.json"), "utf8"));
+    expect(report.rows).toHaveLength(1);
+  });
+
+  it("restores both earlier outputs if the report cannot be written before the marker", async () => {
+    const options = await releaseFixture();
+    const { outDir } = options;
+    const previousDir = path.join(path.dirname(outDir), "previous");
+    await mkdir(outDir);
+    await mkdir(previousDir);
+    await writeFile(path.join(outDir, "seo-report.json"), "active report");
+    await writeFile(path.join(outDir, "content-revision.json"), "active marker");
+    await writeFile(path.join(previousDir, "index.html"), "previous page");
+    await expect(runAtomicStaticBuild({
+      outDir, previousDir,
+      runBuild: async () => {
+        await mkdir(path.join(outDir, "seo-report.json.tmp"), { recursive: true });
+        try {
+          await runValidatedExport(options);
+        } finally {
+          expect(await readdir(outDir)).not.toContain("content-revision.json");
+        }
+      },
+      runSnapshot: async () => undefined,
+    })).rejects.toThrow("seo-report.json.tmp");
+    expect(await readFile(path.join(outDir, "seo-report.json"), "utf8")).toBe("active report");
+    expect(await readFile(path.join(outDir, "content-revision.json"), "utf8")).toBe("active marker");
+    expect(await readFile(path.join(previousDir, "index.html"), "utf8")).toBe("previous page");
+  });
+});
 
 describe("static build revision guard", () => {
   it("retries a transient 503 and returns the valid revision", async () => {

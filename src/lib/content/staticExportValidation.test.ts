@@ -66,6 +66,35 @@ describe("static export validation", () => {
       .resolves.toEqual({ routeCount: 1, mediaCount: 0 });
   });
 
+  it("collects only sitemap pages and emits a row only after the page's local assets pass", async () => {
+    const outDir = await makeExport();
+    const html = await readFile(path.join(outDir, "index.html"), "utf8");
+    const shop = path.join(outDir, "shop");
+    await mkdir(shop);
+    await writeFile(path.join(outDir, "unlisted.html"), html.replace("Home page", "Unlisted"));
+    await writeFile(path.join(shop, "index.html"), html
+      .replace("site.test/", "site.test/shop/")
+      .replace("Home page", "Shop")
+      .replace("card.png", "shop.png"));
+    await writeFile(path.join(outDir, "sitemap.xml"),
+      "<urlset><url><loc>https://site.test/</loc></url><url><loc>https://site.test/shop/</loc></url></urlset>");
+    const rows: ReturnType<typeof readSeoRow>[] = [];
+    const options = {
+      outDir, siteUrl: "https://site.test/", revision,
+      onSeoRow: (row: ReturnType<typeof readSeoRow>) => rows.push(row),
+    };
+    const home = {
+      path: "/", title: "Home page", description: "Описание", canonical: "https://site.test/", robots: "", ogImage: null,
+    };
+    await expect(validateStaticExport(options)).rejects.toThrow("image for /shop/");
+    expect(rows).toStrictEqual([home]);
+
+    rows.length = 0;
+    await writeFile(path.join(outDir, "images", "shop.png"), "fixture image");
+    await expect(validateStaticExport(options)).resolves.toEqual({ routeCount: 2, mediaCount: 0 });
+    expect(rows).toStrictEqual([home, { ...home, path: "/shop/", title: "Shop", canonical: "https://site.test/shop/" }]);
+  });
+
   it("rejects an incorrect canonical before a release can be marked ready", async () => {
     const outDir = await makeExport();
     const file = path.join(outDir, "index.html");
@@ -130,7 +159,9 @@ describe("static export validation", () => {
       .rejects.toThrow(/robots.*\/shop\//i);
   });
 
-  it.each(["https://site.test/shop", "https://user@site.test/"])("rejects an unclean sitemap URL %s", async (url) => {
+  it.each([
+    "https://site.test/shop", "https://user@site.test/", "https://site.test/?", "https://site.test/#",
+  ])("rejects an unclean sitemap URL %s", async (url) => {
     const outDir = await makeExport();
     await writeFile(path.join(outDir, "sitemap.xml"), `<urlset><url><loc>${url}</loc></url></urlset>`);
     await expect(validateStaticExport({ outDir, siteUrl: "https://site.test/", revision }))

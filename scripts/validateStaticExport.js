@@ -74,7 +74,7 @@ function resolveLocalFile(reference, baseUrl, siteOrigin, outDir) {
 }
 
 /** Check the SEO and local-file contract before a static release can be marked ready. */
-export async function validateStaticExport({ outDir, siteUrl, revision }) {
+export async function validateStaticExport({ outDir, siteUrl, revision, onSeoRow = undefined }) {
   if (!outDir || !revision || !/^sha256:[a-f0-9]{64}$/.test(revision)) {
     throw new Error("Static export validation requires an output directory and published revision");
   }
@@ -107,7 +107,7 @@ export async function validateStaticExport({ outDir, siteUrl, revision }) {
     const parsedRoute = URL.canParse(routeUrl) ? new URL(routeUrl) : null;
     if (!parsedRoute || parsedRoute.origin !== siteOrigin || parsedRoute.protocol !== "https:"
       || parsedRoute.username || parsedRoute.password || parsedRoute.search || parsedRoute.hash
-      || !parsedRoute.pathname.endsWith("/") || routeUrl !== parsedRoute.href) {
+      || !parsedRoute.pathname.endsWith("/") || routeUrl !== parsedRoute.origin + parsedRoute.pathname) {
       throw new Error(`Sitemap route is not a clean URL on the configured site: ${routeUrl}`);
     }
     if (blockedPaths.some((rule) => rule.test(parsedRoute.pathname))) {
@@ -121,7 +121,7 @@ export async function validateStaticExport({ outDir, siteUrl, revision }) {
     const rootHtmlPath = routeSegments.length === 0 ? path.join(outDir, "index.html") : htmlPath;
     await requireFile(rootHtmlPath, `sitemap page ${parsedRoute.pathname}`);
     const html = await readFile(rootHtmlPath, "utf8");
-    readSeoRow(html, routeUrl);
+    const row = readSeoRow(html, routeUrl);
     const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1];
     if (!h1 || h1.replace(/<[^>]+>/g, "").replace(/&nbsp;|&#160;/gi, " ").trim().length === 0) {
       throw new Error(`Static page has no rendered H1: ${parsedRoute.pathname}`);
@@ -146,11 +146,12 @@ export async function validateStaticExport({ outDir, siteUrl, revision }) {
       }
     }
 
-    for (const [, tag] of html.matchAll(/<img\b[^>]*>/gi)) {
+    for (const [tag] of html.matchAll(/<img\b[^>]*>/gi)) {
       const src = htmlAttribute(tag, "src");
       const localPath = src ? resolveLocalFile(src, parsedRoute, siteOrigin, outDir) : null;
       if (localPath) await requireFile(localPath, `image for ${parsedRoute.pathname}`);
     }
+    onSeoRow?.(row);
   }
 
   for (const item of mediaManifest.files) {

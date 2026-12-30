@@ -7,16 +7,13 @@ import { randomUUID } from "node:crypto";
 import nextEnv from "@next/env";
 import { publishedSnapshotProblem } from "../src/lib/content/snapshotContract.js";
 import { EMPTY_TIRE_IQ_SLUG } from "../src/lib/content/tireIqStaticParams.js";
+import { makeSeoReport } from "./seoExport.js";
 import { createMediaSnapshot } from "./snapshotStaticMedia.js";
 import { validateStaticExport } from "./validateStaticExport.js";
 
 const { loadEnvConfig } = nextEnv;
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const markerPath = path.join(root, "out", "content-revision.json");
-const markerTempPath = `${markerPath}.tmp`;
-const contentSnapshotPath = path.join(root, "out", "content-snapshot.json");
-const contentSnapshotTempPath = `${contentSnapshotPath}.tmp`;
 const outDir = path.join(root, "out");
 const previousSnapshotPath = path.join(root, ".content-snapshot-previous");
 const MAX_REVISION_ATTEMPTS = 3;
@@ -284,8 +281,29 @@ export async function runStableRevisionBuild({
   else await writeMarker(after, mediaSnapshot, snapshot);
 }
 
-async function writeRevisionMarker(revision, mediaSnapshot, contentSnapshot) {
-  await mkdir(path.dirname(markerPath), { recursive: true });
+/** Keep collected HTML rows local to a single revision check and its output directory. */
+export function runValidatedExport({ resolved, outDir, siteUrl, ...build }) {
+  const seoRows = [];
+  return runStableRevisionBuild({
+    ...build,
+    fetchSnapshot: async () => resolved.snapshot,
+    skipLiveRevisionCheck: !resolved.confirmedByApi,
+    validateExport: ({ revision }) => validateStaticExport({
+      outDir, siteUrl, revision,
+      onSeoRow: (row) => seoRows.push(row),
+    }),
+    writeMarker: (revision, mediaSnapshot, contentSnapshot) => writeRevisionMarker(
+      revision, mediaSnapshot, contentSnapshot, { rows: seoRows, confirmedByApi: resolved.confirmedByApi }, outDir,
+    ),
+  });
+}
+
+async function writeRevisionMarker(revision, mediaSnapshot, contentSnapshot, seo, outDir) {
+  const markerPath = path.join(outDir, "content-revision.json");
+  const markerTempPath = `${markerPath}.tmp`;
+  const contentSnapshotPath = path.join(outDir, "content-snapshot.json");
+  const contentSnapshotTempPath = `${contentSnapshotPath}.tmp`;
+  await mkdir(outDir, { recursive: true });
   if (contentSnapshot) {
     await writeFile(contentSnapshotTempPath, `${JSON.stringify(contentSnapshot, null, 2)}\n`, "utf8");
     await rename(contentSnapshotTempPath, contentSnapshotPath);
@@ -296,6 +314,10 @@ async function writeRevisionMarker(revision, mediaSnapshot, contentSnapshot) {
     ...(mediaSnapshot ? { mediaSnapshot } : {}),
     ...(contentSnapshot ? { contentSnapshotPath: "/content-snapshot.json" } : {}),
   };
+  const reportPath = path.join(outDir, "seo-report.json");
+  const report = makeSeoReport(marker, seo.rows, seo.confirmedByApi);
+  await writeFile(`${reportPath}.tmp`, `${JSON.stringify(report)}\n`, "utf8");
+  await rename(`${reportPath}.tmp`, reportPath);
   await writeFile(markerTempPath, `${JSON.stringify(marker, null, 2)}\n`, "utf8");
   await rename(markerTempPath, markerPath);
 }
@@ -426,10 +448,11 @@ async function main() {
     await runAtomicStaticBuild({
       outDir,
       previousDir: previousSnapshotPath,
-      runBuild: ({ previousOutputDir } = {}) => runStableRevisionBuild({
+      runBuild: ({ previousOutputDir } = {}) => runValidatedExport({
+        resolved,
+        outDir,
+        siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
         fetchRevision,
-        fetchSnapshot: async () => resolved.snapshot,
-        skipLiveRevisionCheck: !resolved.confirmedByApi,
         runBuild: runNextBuild,
         previousOutputDir,
         runSnapshot: (revision, { previousOutputDir: previousReleaseDirectory } = {}) => createMediaSnapshot({
@@ -443,12 +466,6 @@ async function main() {
           publicMediaUrl: process.env.S3_PUBLIC_URL,
           publicOrigin: new URL(process.env.NEXT_PUBLIC_SITE_URL).origin,
         }),
-        validateExport: (revision) => validateStaticExport({
-          outDir,
-          siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
-          revision: revision.revision,
-        }),
-        writeMarker: writeRevisionMarker,
       }),
       runSnapshot: async () => undefined,
     });

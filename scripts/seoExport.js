@@ -54,3 +54,15 @@ export function readSeoRow(html, routeUrl) {
   const image = meta.find((tag) => attr(tag, "property").toLowerCase() === "og:image");
   return { path, title, description, canonical, robots, ogImage: attr(image, "content") || null };
 }
+
+/** Only the release stamp and validated public head fields belong in this file. */
+export function makeSeoReport({ revision, builtAt }, rows, confirmedByApi) {
+  return {
+    schema: 1,
+    revision,
+    builtAt,
+    confirmedByApi: confirmedByApi === true,
+    rows: rows.map(({ path, title, description, canonical, robots, ogImage }) =>
+      ({ path, title, description, canonical, robots, ogImage })),
+  };
+}
