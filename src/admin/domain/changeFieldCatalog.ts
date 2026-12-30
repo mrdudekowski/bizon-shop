@@ -323,6 +323,8 @@ const CATALOGS: Record<StatusEntity, { section: string; root: Record<string, Cat
       title: { tab: "Карточка", field: "Заголовок" },
       slug: { tab: "Карточка", field: "Адрес" },
       excerpt: { tab: "Карточка", field: "Анонс" },
+      seoTitle: { tab: "Для поиска", field: "Заголовок в поиске" },
+      seoDescription: { tab: "Для поиска", field: "Описание в поиске" },
       body: { tab: "Карточка", field: "Текст" },
       imageConfigured: { tab: "Фото", field: "Системная обложка" },
       showInMenu: { tab: "Карточка", field: "Показывать в меню" },

@@ -10,7 +10,8 @@ import Link from "next/link";
 import { Icon } from "@/admin/ui/Icon";
 import { useState } from "react";
 import { browserAdminClient } from "@/admin/client/localStore";
-import type { TireIqCategoryDraft } from "@/admin/domain/types";
+import type { SeoValues, TireIqCategoryDraft } from "@/admin/domain/types";
+import { SeoFields } from "@/admin/seo/SeoFields";
 import styles from "./TireIqCategoryEditor.module.css";
 
 export function TireIqCategoryEditor({ id }: { id: string }) {
@@ -24,6 +25,7 @@ function Editor({ id }: { id: string }) {
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [sortOrder, setSortOrder] = useState(0);
+  const [seo, setSeo] = useState<SeoValues>({});
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -32,6 +34,7 @@ function Editor({ id }: { id: string }) {
     setName(current.name);
     setSlug(current.slug);
     setSortOrder(current.sortOrder);
+    setSeo({ seoTitle: current.seoTitle, seoDescription: current.seoDescription });
   }
 
   const loadError = useInitialEditorLoad(async () => {
@@ -51,16 +54,19 @@ function Editor({ id }: { id: string }) {
     try {
       const client = browserAdminClient();
       const currentId = id || category?.id;
+      const fields = { name, slug, sortOrder, ...seo };
       const saved = currentId
-        ? await client.saveTireIqCategory(currentId, { id: currentId, name, slug, sortOrder, status: category?.status ?? "draft" })
-        : await client.createTireIqCategory({ name, slug, sortOrder });
+        ? await client.saveTireIqCategory(currentId, { id: currentId, ...fields, status: category?.status ?? "draft" })
+        : await client.createTireIqCategory(fields);
       populate(saved);
       setMessage("Категория сохранена.");
     } catch { setMessage("Не удалось сохранить категорию. Проверьте название и адрес."); }
     finally { setSaving(false); }
   }
 
-  const dirty = category ? name !== category.name || slug !== category.slug || sortOrder !== category.sortOrder : !!(name || slug || sortOrder);
+  const dirty = name !== (category?.name ?? "") || slug !== (category?.slug ?? "") || sortOrder !== (category?.sortOrder ?? 0)
+    || (seo.seoTitle ?? "") !== (category?.seoTitle ?? "")
+    || (seo.seoDescription ?? "") !== (category?.seoDescription ?? "");
   async function publish() {
     if (!category || dirty || saving || role !== "admin") return;
     if (!await ask({ title: "Опубликовать категорию?", message: `Категория «${category.name}» будет опубликована отдельно от статей.`, action: "Опубликовать" })) return;
@@ -79,6 +85,7 @@ function Editor({ id }: { id: string }) {
     <section className={styles.fields}>
       <label>Название<input disabled={saving} value={name} onChange={(event) => setName(event.target.value)} /></label>
       <label>Адрес<input disabled={saving} value={slug} onChange={(event) => setSlug(event.target.value)} /><span className="fieldHint">Часть ссылки на категорию. После публикации изменение адреса поменяет её URL.</span></label>
+      <SeoFields value={seo} disabled={saving} onChange={(patch) => setSeo((current) => ({ ...current, ...patch }))} />
       <details><summary>Порядок отображения</summary><label>Порядок<input disabled={saving} type="number" value={sortOrder} onChange={(event) => setSortOrder(Number(event.target.value))} /><span className="fieldHint">Категории с меньшим числом идут выше.</span></label></details>
     </section>
     <p className="fieldHint">Категории публикует администратор отдельно от статей. Сохранённые черновики видны в разделе «Публикации».</p>

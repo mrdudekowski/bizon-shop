@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { AdminClientError } from "./errors";
 import { createLocalAdminClient, type AdminStorage } from "./localStore";
+import { publishedSnapshotReads } from "./publishedSnapshotAdmin";
 import type { AdminUser, PageDraft, PageKey, StubPageDraft, TireModelDraft } from "@/admin/domain/types";
 
 const SERVICE_PAGE_TWINS: readonly (readonly [PageKey, PageKey])[] = [
@@ -40,6 +41,48 @@ function asStubPage(draft: PageDraft): StubPageDraft {
 }
 
 describe("createLocalAdminClient", () => {
+  it("preserves Tire IQ search fields across reloads and older saves that omit them", async () => {
+    const storage = memory();
+    const client = createLocalAdminClient(storage);
+    const categorySeo = { seoTitle: "Обслуживание", seoDescription: "Как ухаживать за шинами" };
+    const articleSeo = { seoTitle: "Давление в шинах", seoDescription: "Как проверить давление" };
+    const category = await client.createTireIqCategory({ name: "Уход", slug: "care", ...categorySeo });
+    const article = await client.createMaterial({ title: "Давление", kind: "article", categoryId: category.id });
+    await client.saveMaterial(article.id, { ...article.draft, ...articleSeo });
+
+    const again = createLocalAdminClient(storage);
+    expect(await again.listTireIqCategories()).toContainEqual(expect.objectContaining({ id: category.id, ...categorySeo }));
+    expect((await again.getMaterial(article.id)).savedDraft).toMatchObject(articleSeo);
+    const { id, name, slug, status } = category;
+    expect(await again.saveTireIqCategory(id, { id, name, slug, status, sortOrder: 2 })).toMatchObject(categorySeo);
+    const updated = await again.saveMaterial(article.id, { ...article.draft, excerpt: "Новый анонс" });
+    expect(updated.savedDraft).toMatchObject({ ...articleSeo, excerpt: "Новый анонс" });
+  });
+
+  it("clears only explicitly emptied Tire IQ fields", async () => {
+    const storage = memory();
+    const client = createLocalAdminClient(storage);
+    const seo = { seoTitle: "Поиск", seoDescription: "Описание" };
+    const { id, name, slug, status, sortOrder } = await client.createTireIqCategory({ name: "Уход", ...seo });
+    const article = await client.createMaterial({ title: "Шины", kind: "article", categoryId: id });
+    await client.saveMaterial(article.id, { ...article.draft, ...seo });
+    await client.saveTireIqCategory(id, { id, name, slug, status, sortOrder, seoTitle: "" });
+    await client.saveMaterial(article.id, { ...article.draft, seoDescription: "" });
+
+    const again = createLocalAdminClient(storage);
+    expect(await again.listTireIqCategories()).toContainEqual(expect.objectContaining({ id, ...seo, seoTitle: "" }));
+    expect((await again.getMaterial(article.id)).draft).toMatchObject({ ...seo, seoDescription: "" });
+  });
+
+  it("reads article search fields separately from the title and excerpt in a published snapshot", async () => {
+    const article = { slug: "care", title: "Уход", excerpt: "Анонс", seoTitle: "Обслуживание", seoDescription: "Описание" };
+    const reads = publishedSnapshotReads({
+      schema: 1, revision: `sha256:${"a".repeat(64)}`, content: { articles: [article, { slug: "legacy" }] },
+    });
+    expect((await reads.getMaterial!("care")).draft).toMatchObject(article);
+    expect((await reads.getMaterial!("legacy")).draft).toMatchObject({ seoTitle: "", seoDescription: "" });
+  });
+
   it("keeps the article category in list summaries used by Tire IQ", async () => {
     const client = createLocalAdminClient(memory());
     const category = await client.createTireIqCategory({ name: "Уход", slug: "uhod" });

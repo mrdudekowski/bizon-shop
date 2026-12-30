@@ -16,6 +16,7 @@ import { articlePublishBlockers } from "@/admin/domain/publishRules";
 import type { ArticleDraft, EntityRecord, TireIqCategoryDraft } from "@/admin/domain/types";
 import { normalizeArticleBody } from "@/admin/domain/articleBody";
 import { ArticleBodyEditor } from "@/admin/materials/ArticleBodyEditor";
+import { SeoFields } from "@/admin/seo/SeoFields";
 import { Icon } from "@/admin/ui/Icon";
 import { PlacementFields } from "@/admin/media/PlacementFields";
 import type { PublishBlockerHint } from "@/admin/ui/documentTabs";
@@ -28,6 +29,13 @@ const BLOCKER_TEXT: Record<string, PublishBlockerHint> = {
   body: { text: "Добавьте текст", tab: "Карточка", field: "Текст" },
   category: { text: "Выберите категорию Tire IQ", tab: "Карточка", field: "Категория" },
 };
+
+function comparableDraft(draft: ArticleDraft | null) {
+  // Legacy drafts omit SEO. Compare empty controls equally without changing the save payload.
+  if (!draft) return null;
+  const { seoTitle = "", seoDescription = "", ...content } = draft;
+  return JSON.stringify({ seoTitle, seoDescription, ...content });
+}
 
 export function MaterialEditor({ id, returnHref = "/materials/?view=articles" }: { id: string; returnHref?: string }) {
   const session = useAdminSession();
@@ -60,7 +68,7 @@ export function MaterialEditor({ id, returnHref = "/materials/?view=articles" }:
   if (session == null || record == null) return <main><AdminLoading /></main>;
   if (!canEditorPerform(session, "edit_site_pages")) return <SectionAccessNotice title="Материалы" icon="materials" />;
   const draft = record.draft;
-  const dirty = JSON.stringify(draft) !== JSON.stringify(record.savedDraft);
+  const dirty = comparableDraft(draft) !== comparableDraft(record.savedDraft);
   const blockers = articlePublishBlockers(draft);
   const savedBlockers = record.savedDraft == null ? [] : articlePublishBlockers(record.savedDraft);
 
@@ -138,6 +146,7 @@ export function MaterialEditor({ id, returnHref = "/materials/?view=articles" }:
           Анонс
           <textarea value={draft.excerpt} onChange={(event) => patch({ excerpt: event.target.value })} />
         </label>
+        <SeoFields value={draft} onChange={patch} disabled={saving || publishing} />
         <ArticleBodyEditor value={normalizeArticleBody(draft.body)} onChange={(body) => patch({ body })} disabled={saving || publishing} />
         <label>
           <input type="checkbox" checked={draft.showInMenu} onChange={(event) => patch({ showInMenu: event.target.checked })} />

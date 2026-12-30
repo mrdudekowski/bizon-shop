@@ -29,6 +29,7 @@ import type {
   WheelModelDraft,
   WheelTypeDraft,
   ArticleDraft,
+  SeoValues,
   TireIqCategoryDraft,
   PageCta,
   PageDraft,
@@ -343,7 +344,15 @@ function createNamed<T extends { id: string; slug: string; name?: string; title?
   return record;
 }
 
-function saveNamed<T extends { id: string; slug: string; name?: string; title?: string }>(
+// Match the API for older Tire IQ editors that omit either field. An explicit "" clears it.
+function tireIqSeo(input: SeoValues, previous: SeoValues = {}): SeoValues {
+  return {
+    seoTitle: input.seoTitle ?? previous.seoTitle,
+    seoDescription: input.seoDescription ?? previous.seoDescription,
+  };
+}
+
+function saveNamed<T extends { id: string; slug: string; name?: string; title?: string } & SeoValues>(
   load: () => StoreState,
   save: (state: StoreState) => void,
   pick: (state: StoreState) => EntityRecord<T>[],
@@ -363,7 +372,7 @@ function saveNamed<T extends { id: string; slug: string; name?: string; title?: 
   );
   if (taken) throw new AdminClientError("slug_taken");
   const before = record.savedDraft ?? record.publishedSnapshot;
-  const next = clampDeep({ ...draft, id });
+  const next = clampDeep({ ...draft, id, ...(entityType === "material" && tireIqSeo(draft, record.draft)) });
   record.draft = next;
   record.savedDraft = next;
   record.lastSavedBy = state.session.login;
@@ -1498,7 +1507,7 @@ export function createLocalAdminClient(storage: AdminStorage): AdminClient {
         .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "ru"));
     },
 
-    async createTireIqCategory(input: { name: string; slug?: string; sortOrder?: number }) {
+    async createTireIqCategory(input: { name: string; slug?: string; sortOrder?: number } & SeoValues) {
       const state = load();
       requirePermission(state, "edit_site_pages");
       const name = input.name.trim();
@@ -1506,7 +1515,9 @@ export function createLocalAdminClient(storage: AdminStorage): AdminClient {
       if (!name || !isValidSlug(slug)) throw new AdminClientError("invalid_slug");
       if (state.tireIqCategories.some((record) => record.draft.slug === slug)) throw new AdminClientError("slug_taken");
       const id = crypto.randomUUID();
-      const draft: TireIqCategoryDraft = { id, name, slug, sortOrder: Math.trunc(input.sortOrder ?? 0), status: "draft" };
+      const draft: TireIqCategoryDraft = {
+        id, name, slug, sortOrder: Math.trunc(input.sortOrder ?? 0), status: "draft", ...tireIqSeo(input),
+      };
       const record: EntityRecord<TireIqCategoryDraft> = { id, draft, savedDraft: draft, publishedSnapshot: null, hidden: false, slugLocked: false, lastSavedBy: state.session.login, lastPublishedBy: null };
       state.tireIqCategories.push(record);
       save(state);
@@ -1519,7 +1530,9 @@ export function createLocalAdminClient(storage: AdminStorage): AdminClient {
       const record = requireNamed(state.tireIqCategories, id);
       if (!draft.name.trim() || !isValidSlug(draft.slug)) throw new AdminClientError("invalid_slug");
       if (state.tireIqCategories.some((item) => item.id !== id && item.draft.slug === draft.slug)) throw new AdminClientError("slug_taken");
-      record.draft = { ...draft, id, name: draft.name.trim(), sortOrder: Math.trunc(draft.sortOrder) };
+      record.draft = {
+        ...draft, id, name: draft.name.trim(), sortOrder: Math.trunc(draft.sortOrder), ...tireIqSeo(draft, record.draft),
+      };
       record.savedDraft = record.draft;
       record.lastSavedBy = state.session.login;
       save(state);

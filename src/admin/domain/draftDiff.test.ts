@@ -64,6 +64,15 @@ describe("locateField", () => {
 });
 
 describe("diffDraft", () => {
+  it("labels article SEO changes without changing the article title", () => {
+    const before = { title: "Давление", excerpt: "Анонс" };
+    const after = { ...before, seoTitle: "Как проверить давление", seoDescription: "Пошаговая инструкция" };
+    expect(diffDraft(before, after, "material")).toMatchObject([
+      { path: "seoTitle", location: { document: before.title, tab: "Для поиска", field: "Заголовок в поиске" } },
+      { path: "seoDescription", location: { document: before.title, tab: "Для поиска", field: "Описание в поиске" } },
+    ]);
+  });
+
   it("records a text change with a human location", () => {
     const changes = diffDraft(tireModel(), tireModel({ name: "LH01 next" }), "tire-model");
     expect(changes).toHaveLength(1);

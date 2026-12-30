@@ -471,6 +471,8 @@ export function publishedSnapshotReads(snapshot: unknown): SnapshotReads {
       title: text(article.title),
       slug: text(article.slug),
       excerpt: text(article.excerpt),
+      seoTitle: text(article.seoTitle),
+      seoDescription: text(article.seoDescription),
       body: normalizeArticleBody(article.content),
       image: placement(article.imageUrl),
       imageConfigured: article.imageConfigured === true,
