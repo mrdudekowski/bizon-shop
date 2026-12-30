@@ -1,0 +1,33 @@
+name: SEO title formatter parity
+
+on:
+  push:
+    branches: [main-app]
+  pull_request:
+    branches: [main-app]
+  workflow_dispatch:
+    inputs:
+      cms_ref:
+        description: CMS branch or candidate commit SHA
+        type: string
+        default: refs/heads/frontend-cms-push
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Compare the public and CMS title formatters
+        env:
+          CMS_REF: ${{ inputs.cms_ref || 'refs/heads/frontend-cms-push' }}
+        run: |
+          git fetch --no-tags --depth=1 -- origin "$CMS_REF"
+          export SEO_CMS_FORMAT="$RUNNER_TEMP/cms-formatTitle.ts"
+          git show FETCH_HEAD:src/admin/seo/formatTitle.ts > "$SEO_CMS_FORMAT"
+          node --test scripts/seoParity.test.mjs
