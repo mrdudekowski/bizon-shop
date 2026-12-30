@@ -71,6 +71,7 @@ import {
   assertCanSubmitChangeSet,
 } from "../domain/changeSetTransitions";
 import { assertDraftVersion } from "../domain/draftConcurrency";
+import { readSeoInput } from "../domain/tireIqSeo";
 import { publishPackAtomically } from "./publishPackAtomically";
 import { getObjectStore } from "../../storage/objectStore";
 import { articleBodyToLexical, normalizeArticleBody } from "../../articleBody";
@@ -455,6 +456,10 @@ async function present<T>(collection: string, id: string, mapped: T, status: str
   );
   const published = restoreImagePositions(mapped, positionRows as ImagePosition[]);
   const overlay = await readOverlay<T>(collection, id);
+  if (collection === "tire-iq-categories" && overlay != null) {
+    // The base supplies SEO for legacy drafts and keeps the key order stable for sameJson.
+    return wrap(id, { ...published, ...overlay }, status, published);
+  }
   const draft = overlay == null
     ? published
     : collection === "pages"
@@ -814,6 +819,28 @@ async function presentCategory(row: Row, status = str(row.status)): Promise<Enti
   };
 }
 
+const TIRE_IQ_CATEGORY_COLUMNS = "id, name, slug, sort_order, status, seo_seo_title, seo_seo_description";
+
+function mapTireIqCategory(row: Row) {
+  return {
+    id: str(row.id),
+    name: str(row.name),
+    slug: str(row.slug),
+    sortOrder: num(row.sort_order) ?? 0,
+    seoTitle: str(row.seo_seo_title),
+    seoDescription: str(row.seo_seo_description),
+  };
+}
+
+async function readTireIqCategoryForUpdate(id: string) {
+  // Serialize the row and its overlay across saves and publication in the surrounding transaction.
+  const [row] = await query(`SELECT ${TIRE_IQ_CATEGORY_COLUMNS} FROM tire_iq_categories WHERE id=$1 FOR UPDATE`, [Number(id)]);
+  if (!row) throw new AdminClientError("not_found");
+  const base = mapTireIqCategory(row);
+  const record = await present("tire-iq-categories", id, base, str(row.status));
+  return { base, record };
+}
+
 function mapArticle(row: Row): ArticleDraft {
   const taxonomy = Array.isArray(row.taxonomy)
     ? row.taxonomy.filter((value): value is string => typeof value === "string")
@@ -823,6 +850,8 @@ function mapArticle(row: Row): ArticleDraft {
     kind: "article",
     title: str(row.title),
     slug: str(row.slug),
+    seoTitle: str(row.seo_seo_title),
+    seoDescription: str(row.seo_seo_description),
     excerpt: str(row.excerpt),
     body: normalizeArticleBody(row.content),
     image: placement(row.featured_image_id, str(row.featured_image_alt ?? "")) ?? null,
@@ -2613,12 +2642,11 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
     },
     async listTireIqCategories() {
       requirePermission("edit_site_pages");
-      const rows = await query("SELECT id, name, slug, sort_order, status FROM tire_iq_categories ORDER BY sort_order, name, id");
+      const rows = await query(`SELECT ${TIRE_IQ_CATEGORY_COLUMNS} FROM tire_iq_categories ORDER BY sort_order, name, id`);
       const categories: TireIqCategoryDraft[] = [];
       for (const row of rows) {
         const id = str(row.id);
-        const base = { id, name: str(row.name), slug: str(row.slug), sortOrder: num(row.sort_order) ?? 0 };
-        const record = await present("tire-iq-categories", id, base, str(row.status));
+        const record = await present("tire-iq-categories", id, mapTireIqCategory(row), str(row.status));
         categories.push({ ...record.draft, status: documentStatus(record), hasUnpublishedDraft: record.publishedSnapshot != null && !sameJson(record.draft, record.publishedSnapshot) });
       }
       return categories;
@@ -2629,44 +2657,59 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
       const slug = input.slug?.trim() || slugifyTitle(name);
       if (!name || !isValidSlug(slug)) throw new AdminClientError("invalid_slug");
       const sortOrder = Math.trunc(input.sortOrder ?? 0);
-      const [row] = await query("INSERT INTO tire_iq_categories (name, slug, sort_order) VALUES ($1, $2, $3) RETURNING id, name, slug, sort_order, status", [name, slug, sortOrder]);
-      return { id: str(row.id), name: str(row.name), slug: str(row.slug), sortOrder: num(row.sort_order) ?? 0, status: "draft" };
+      const seo = readSeoInput(input);
+      const [row] = await query(
+        `INSERT INTO tire_iq_categories (name, slug, sort_order, seo_seo_title, seo_seo_description)
+         VALUES ($1, $2, $3, $4, $5) RETURNING ${TIRE_IQ_CATEGORY_COLUMNS}`,
+        [name, slug, sortOrder, seo.seoTitle, seo.seoDescription],
+      );
+      return { ...mapTireIqCategory(row), status: "draft" };
     },
     async saveTireIqCategory(id, draft) {
       requirePermission("edit_site_pages");
       const name = draft.name.trim();
       if (!name || !isValidSlug(draft.slug)) throw new AdminClientError("invalid_slug");
-      const [current] = await query("SELECT status FROM tire_iq_categories WHERE id=$1", [Number(id)]);
-      if (!current) throw new AdminClientError("not_found");
-      const next = { id, name, slug: draft.slug, sortOrder: Math.trunc(draft.sortOrder) };
-      if (str(current.status) === "published") {
+      const { record } = await readTireIqCategoryForUpdate(id);
+      const next = { id, name, slug: draft.slug, sortOrder: Math.trunc(draft.sortOrder), ...readSeoInput(draft, record.draft) };
+      if (record.publishedSnapshot != null) {
         await writeOverlay("tire-iq-categories", id, next);
-        return { ...next, status: "on_site" as const, hasUnpublishedDraft: true };
+        return { ...next, status: "on_site" as const, hasUnpublishedDraft: !sameJson(next, record.publishedSnapshot) };
       }
-      const [row] = await query("UPDATE tire_iq_categories SET name=$2, slug=$3, sort_order=$4, updated_at=now() WHERE id=$1 RETURNING id, name, slug, sort_order, status", [Number(id), name, draft.slug, Math.trunc(draft.sortOrder)]);
+      const [row] = await query(
+        `UPDATE tire_iq_categories SET name=$2, slug=$3, sort_order=$4,
+           seo_seo_title=$5, seo_seo_description=$6, updated_at=now()
+         WHERE id=$1 RETURNING ${TIRE_IQ_CATEGORY_COLUMNS}`,
+        [Number(id), name, next.slug, next.sortOrder, next.seoTitle, next.seoDescription],
+      );
       if (!row) throw new AdminClientError("not_found");
-      return { id: str(row.id), name: str(row.name), slug: str(row.slug), sortOrder: num(row.sort_order) ?? 0, status: str(row.status) === "published" ? "on_site" : str(row.status) === "archived" ? "hidden" : "draft", hasUnpublishedDraft: false };
+      if (record.hidden) await clearOverlay("tire-iq-categories", id);
+      return { ...mapTireIqCategory(row), status: documentStatus(record), hasUnpublishedDraft: false };
     },
     async publishTireIqCategory(id) {
       requirePermission("publish");
-      const [current] = await query("SELECT id, name, slug, sort_order, status FROM tire_iq_categories WHERE id=$1", [Number(id)]);
-      if (!current) throw new AdminClientError("not_found");
-      const base = { id: str(current.id), name: str(current.name), slug: str(current.slug), sortOrder: num(current.sort_order) ?? 0 };
-      const record = await present("tire-iq-categories", id, base, str(current.status));
+      const { base, record } = await readTireIqCategoryForUpdate(id);
       const draft = record.draft;
       if (!draft.name.trim() || !isValidSlug(draft.slug)) throw new AdminClientError("publish_blocked");
-      const [row] = await query("UPDATE tire_iq_categories SET name=$2, slug=$3, sort_order=$4, status='published', published_at=COALESCE(published_at, now()), updated_at=now() WHERE id=$1 RETURNING id, name, slug, sort_order, status", [Number(id), draft.name.trim(), draft.slug, Math.trunc(draft.sortOrder)]);
+      const seo = readSeoInput(draft, base);
+      const [row] = await query(
+        `UPDATE tire_iq_categories SET name=$2, slug=$3, sort_order=$4,
+           seo_seo_title=$5, seo_seo_description=$6, status='published',
+           published_at=COALESCE(published_at, now()), updated_at=now()
+         WHERE id=$1 RETURNING ${TIRE_IQ_CATEGORY_COLUMNS}`,
+        [Number(id), draft.name.trim(), draft.slug, Math.trunc(draft.sortOrder), seo.seoTitle, seo.seoDescription],
+      );
       if (!row) throw new AdminClientError("not_found");
       await clearOverlay("tire-iq-categories", id);
-      return { id: str(row.id), name: str(row.name), slug: str(row.slug), sortOrder: num(row.sort_order) ?? 0, status: "on_site" };
+      return { ...mapTireIqCategory(row), status: "on_site" };
     },
     async hideTireIqCategory(id) {
       requirePermission("hide");
       const children = await query("SELECT id FROM tire_iq_articles WHERE tire_iq_category_id=$1 AND status='published' LIMIT 1", [Number(id)]);
       if (children.length) throw new AdminClientError("publish_blocked");
-      const [row] = await query("UPDATE tire_iq_categories SET status='archived', updated_at=now() WHERE id=$1 RETURNING id, name, slug, sort_order", [Number(id)]);
+      const [row] = await query(`UPDATE tire_iq_categories SET status='archived', updated_at=now() WHERE id=$1 RETURNING ${TIRE_IQ_CATEGORY_COLUMNS}`, [Number(id)]);
       if (!row) throw new AdminClientError("not_found");
-      return { id: str(row.id), name: str(row.name), slug: str(row.slug), sortOrder: num(row.sort_order) ?? 0, status: "hidden" };
+      const record = await present("tire-iq-categories", id, mapTireIqCategory(row), str(row.status));
+      return { ...record.draft, status: documentStatus(record) };
     },
     async deleteTireIqCategory(id) {
       requirePermission("delete");
@@ -2721,7 +2764,7 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
       }
       const current = await this.getMaterial(id);
       assertDraftVersion(expectedSavedDraft, current.savedDraft);
-      const next = { ...draft, id };
+      const next = { ...draft, id, ...readSeoInput(draft, current.draft) };
       await writeOverlay("materials", id, next);
       await rememberMutation({
         entityType: "material",
@@ -2737,6 +2780,7 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
       requirePermission("publish");
       const current = await this.getMaterial(id);
       const draft = assertSaved(current);
+      const seo = readSeoInput(draft, current.publishedSnapshot ?? {});
       if (articlePublishBlockers(draft).length > 0) throw new AdminClientError("publish_blocked");
       if (!draft.categoryId) throw new AdminClientError("publish_blocked");
       const [category] = await query("SELECT id FROM tire_iq_categories WHERE id=$1 AND status='published'", [Number(draft.categoryId)]);
@@ -2744,8 +2788,13 @@ export function createPostgresAdminClient(account: AuthenticatedAccount): AdminC
       await applyPendingMediaReplacements(draft);
       const rawId = id.slice("article-".length);
       await query(
-        "UPDATE tire_iq_articles SET title=$2, slug=$3, excerpt=$4, content=$5::jsonb, featured_image_id=$6, featured_image_alt=$7, featured_image_configured=$8, show_in_menu=$9, menu_order=$10, tire_iq_category_id=$11, status='published', published_at=COALESCE(published_at, now()), updated_at=now() WHERE id=$1",
-        [Number(rawId), draft.title, draft.slug, draft.excerpt, JSON.stringify(articleBodyToLexical(draft.body)), draft.image ? Number(draft.image.assetId) : null, draft.image?.alt ?? null, draft.imageConfigured, draft.showInMenu, draft.menuOrder, Number(draft.categoryId)],
+        `UPDATE tire_iq_articles SET title=$2, slug=$3, excerpt=$4, content=$5::jsonb, featured_image_id=$6,
+           featured_image_alt=$7, featured_image_configured=$8, show_in_menu=$9, menu_order=$10,
+           tire_iq_category_id=$11, seo_seo_title=$12, seo_seo_description=$13,
+           status='published', published_at=COALESCE(published_at, now()), updated_at=now() WHERE id=$1`,
+        [Number(rawId), draft.title, draft.slug, draft.excerpt, JSON.stringify(articleBodyToLexical(draft.body)),
+          draft.image ? Number(draft.image.assetId) : null, draft.image?.alt ?? null, draft.imageConfigured,
+          draft.showInMenu, draft.menuOrder, Number(draft.categoryId), seo.seoTitle, seo.seoDescription],
       );
       await clearOverlay("materials", id, true);
       await releaseLocks("material", id);

@@ -496,7 +496,9 @@ export type ShopHomePageDraft = {
 
 export type PageDraft = HomePageDraft | ShopHomePageDraft | StubPageDraft;
 
-export type ArticleDraft = {
+export type SeoFields = { seoTitle?: string; seoDescription?: string };
+
+export type ArticleDraft = SeoFields & {
   id: string;
   kind: "article";
   title: string;
@@ -513,7 +515,7 @@ export type ArticleDraft = {
   taxonomy: string[];
 };
 
-export type TireIqCategoryDraft = {
+export type TireIqCategoryDraft = SeoFields & {
   id: string;
   name: string;
   slug: string;

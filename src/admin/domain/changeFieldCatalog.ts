@@ -319,6 +319,8 @@ const CATALOGS: Record<StatusEntity, { section: string; root: Record<string, Cat
   material: {
     section: "Материалы",
     root: {
+      seoTitle: { tab: "Для поиска", field: "Заголовок в поиске" },
+      seoDescription: { tab: "Для поиска", field: "Описание в поиске" },
       kind: { tab: "Карточка", field: "Тип" },
       title: { tab: "Карточка", field: "Заголовок" },
       slug: { tab: "Карточка", field: "Адрес" },

@@ -2,6 +2,7 @@ import type {
   AdminSession,
   AdminUser,
   ArticleDraft,
+  SeoFields,
   TireIqCategoryDraft,
   ChangeSet,
   ChangeSetStatus,
@@ -74,7 +75,7 @@ export type AdminClient = {
   hideShopCategory(id: string): Promise<EntityRecord<ShopCategoryDraft>>;
   deleteShopCategory(id: string): Promise<void>;
   listTireIqCategories(): Promise<TireIqCategoryDraft[]>;
-  createTireIqCategory(input: { name: string; slug?: string; sortOrder?: number }): Promise<TireIqCategoryDraft>;
+  createTireIqCategory(input: { name: string; slug?: string; sortOrder?: number } & SeoFields): Promise<TireIqCategoryDraft>;
   saveTireIqCategory(id: string, draft: TireIqCategoryDraft): Promise<TireIqCategoryDraft>;
   publishTireIqCategory(id: string): Promise<TireIqCategoryDraft>;
   hideTireIqCategory(id: string): Promise<TireIqCategoryDraft>;
