@@ -1,14 +1,52 @@
 import { createHash } from "node:crypto";
 import { access, readFile } from "node:fs/promises";
 import path from "node:path";
+import { readSeoRow } from "./seoExport.js";
 
 function xmlText(value) {
   return value.replaceAll("&amp;", "&").replaceAll("&lt;", "<").replaceAll("&gt;", ">").trim();
 }
 
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function htmlAttribute(tag, name) {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`\\b${escaped}=["']([^"']+)["']`, "i").exec(tag)?.[1] ?? null;
+  return new RegExp(`\\b${escapeRegex(name)}=["']([^"']+)["']`, "i").exec(tag)?.[1] ?? null;
+}
+
+/** Check the generated wildcard policy and explicit Googlebot restrictions. */
+function readRobotsRules(robots, siteOrigin) {
+  let agents = [];
+  let inRules = false;
+  let allowPublic = false;
+  const blocked = [];
+  const sitemaps = [];
+  for (const line of robots.split(/\r?\n/)) {
+    const match = /^([\w-]+)\s*:\s*(.*)$/.exec(line.split("#", 1)[0].trim());
+    if (!match) continue;
+    const key = match[1].toLowerCase();
+    const value = match[2];
+    if (key === "sitemap") sitemaps.push(value);
+    if (key === "user-agent") {
+      if (inRules) agents = [];
+      agents.push(value.toLowerCase());
+      inRules = false;
+    }
+    if (key !== "allow" && key !== "disallow") continue;
+    inRules = true;
+    if (key === "allow" && agents.includes("*") && value === "/") allowPublic = true;
+    if (key === "disallow" && value && (agents.includes("*") || agents.includes("googlebot"))) {
+      const end = value.endsWith("$") ? "$" : "";
+      const pattern = value.replace(/\$$/, "").split("*").map(escapeRegex).join(".*");
+      blocked.push(new RegExp(`^${pattern}${end}`));
+    }
+  }
+  if (!allowPublic) throw new Error("robots.txt must allow public-site crawling");
+  if (!sitemaps.length || sitemaps.some((value) => value !== `${siteOrigin}/sitemap.xml`)) {
+    throw new Error("robots.txt must point to the configured sitemap URL");
+  }
+  return blocked;
 }
 
 async function requireFile(filePath, description) {
@@ -60,20 +98,20 @@ export async function validateStaticExport({ outDir, siteUrl, revision }) {
   if (mediaManifest?.schema !== 1 || mediaManifest.revision !== revision || !Array.isArray(mediaManifest.files)) {
     throw new Error("Static media manifest does not match the published revision");
   }
-  if (!/^User-Agent:\s*\*/im.test(robots) || !/^Allow:\s*\//im.test(robots)) {
-    throw new Error("robots.txt must allow public-site crawling");
-  }
-  if (!robots.includes(`${siteOrigin}/sitemap.xml`)) {
-    throw new Error("robots.txt must point to the configured sitemap URL");
-  }
+  const blockedPaths = readRobotsRules(robots, siteOrigin);
 
   const routeUrls = [...sitemap.matchAll(/<loc>([\s\S]*?)<\/loc>/gi)].map(([, value]) => xmlText(value));
   if (routeUrls.length === 0) throw new Error("Static sitemap contains no public routes");
   const uniqueRoutes = new Set();
   for (const routeUrl of routeUrls) {
-    const parsedRoute = new URL(routeUrl);
-    if (parsedRoute.origin !== siteOrigin || parsedRoute.protocol !== "https:" || parsedRoute.search || parsedRoute.hash) {
+    const parsedRoute = URL.canParse(routeUrl) ? new URL(routeUrl) : null;
+    if (!parsedRoute || parsedRoute.origin !== siteOrigin || parsedRoute.protocol !== "https:"
+      || parsedRoute.username || parsedRoute.password || parsedRoute.search || parsedRoute.hash
+      || !parsedRoute.pathname.endsWith("/") || routeUrl !== parsedRoute.href) {
       throw new Error(`Sitemap route is not a clean URL on the configured site: ${routeUrl}`);
+    }
+    if (blockedPaths.some((rule) => rule.test(parsedRoute.pathname))) {
+      throw new Error(`robots.txt blocks sitemap route: ${parsedRoute.pathname}`);
     }
     if (uniqueRoutes.has(parsedRoute.href)) throw new Error(`Sitemap contains a duplicate route: ${parsedRoute.href}`);
     uniqueRoutes.add(parsedRoute.href);
@@ -83,14 +121,7 @@ export async function validateStaticExport({ outDir, siteUrl, revision }) {
     const rootHtmlPath = routeSegments.length === 0 ? path.join(outDir, "index.html") : htmlPath;
     await requireFile(rootHtmlPath, `sitemap page ${parsedRoute.pathname}`);
     const html = await readFile(rootHtmlPath, "utf8");
-    if (!/<title>\s*[^<\s][\s\S]*?<\/title>/i.test(html)) {
-      throw new Error(`Static page has no non-empty title: ${parsedRoute.pathname}`);
-    }
-    const canonicalTag = /<link\b[^>]*\brel=["']canonical["'][^>]*>/i.exec(html)?.[0];
-    const canonicalHref = canonicalTag ? htmlAttribute(canonicalTag, "href") : null;
-    if (!canonicalHref || new URL(canonicalHref, parsedSiteUrl).href !== parsedRoute.href) {
-      throw new Error(`Static page canonical does not match its sitemap route: ${parsedRoute.pathname}`);
-    }
+    readSeoRow(html, routeUrl);
     const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1];
     if (!h1 || h1.replace(/<[^>]+>/g, "").replace(/&nbsp;|&#160;/gi, " ").trim().length === 0) {
       throw new Error(`Static page has no rendered H1: ${parsedRoute.pathname}`);
